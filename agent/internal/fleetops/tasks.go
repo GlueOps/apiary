@@ -38,6 +38,16 @@ type Env struct {
 	Logf    func(stream, format string, args ...any)
 	Phase   func(phase string)
 	Declare func(ctx context.Context, d time.Duration, reason string) error
+	// SetResult records the task's structured outcome (a JSON object), sent with
+	// its terminal report. Nil in executors that have none to give.
+	SetResult func(v any)
+}
+
+// setResult calls e.SetResult when there is one.
+func (e *Env) setResult(v any) {
+	if e != nil && e.SetResult != nil {
+		e.SetResult(v)
+	}
 }
 
 // Deps are the collaborators an executor needs.
@@ -60,6 +70,11 @@ type Deps struct {
 	// their own systemd units. Nil falls back to running them as the agent's
 	// children, which is what tests and hosts without systemd get.
 	Detached DetachedRunner
+
+	// StateDir is persistent storage beside the detached step records, for
+	// state a task must carry across an agent restart (a drain's plan and
+	// progress). Empty means none: such a task then starts over if interrupted.
+	StateDir string
 
 	// Node is this host's Proxmox node name, used when pmxcfs cannot be read.
 	// Prefer Cluster.NodeName(), which is the value the cluster itself keys on.

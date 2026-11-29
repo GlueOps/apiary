@@ -91,7 +91,7 @@ var startCmd = &cobra.Command{
 // fake cluster rather than a hypervisor.
 func executors(d fleetops.Deps, cfg Config) map[string]bee.Executor {
 	adapt := func(e *bee.Env) *fleetops.Env {
-		return &fleetops.Env{Logf: e.Logf, Phase: e.Phase, Declare: e.Declare}
+		return &fleetops.Env{Logf: e.Logf, Phase: e.Phase, Declare: e.Declare, SetResult: e.SetResult}
 	}
 	return map[string]bee.Executor{
 		"fleet.host.ping": func(_ context.Context, _ store.Task, e *bee.Env) error {
@@ -119,6 +119,14 @@ func executors(d fleetops.Deps, cfg Config) map[string]bee.Executor {
 		// never needed the control plane to dial in.
 		fleetops.KindDisarm: func(ctx context.Context, t store.Task, e *bee.Env) error {
 			return fleetops.Disarm(ctx, d, adapt(e), t.Spec)
+		},
+		// Guest migration for maintenance drain. TaskID keys its detached steps,
+		// so a restarted agent re-attaches to a migration in flight instead of
+		// starting a second one.
+		fleetops.KindMigrateGuests: func(ctx context.Context, t store.Task, e *bee.Env) error {
+			env := adapt(e)
+			env.TaskID = t.ID
+			return fleetops.MigrateGuests(ctx, d, env, t.Spec)
 		},
 		// Not routed through fleetops: it touches no hypervisor and needs the
 		// agent's own configuration and credential, which fleetops.Deps has no
@@ -160,6 +168,7 @@ func fleetDeps(cfg Config) fleetops.Deps {
 			"agent restart", "error", err)
 	} else {
 		d.Detached = det
+		d.StateDir = dir
 	}
 	return d
 }

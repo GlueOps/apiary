@@ -53,6 +53,11 @@ type Env struct {
 	// proceed believing the declaration landed, because the entire point is that
 	// the control plane knows before the silence starts.
 	Declare func(ctx context.Context, d time.Duration, reason string) error
+	// SetResult records the task's structured outcome — a JSON object — which is
+	// sent with its terminal report. Stored locally as it is set, so a result
+	// survives the agent dying before the report lands. Call it again to replace
+	// it; the last value wins. A value that does not marshal is logged and dropped.
+	SetResult func(v any)
 }
 
 type Options struct {
@@ -536,6 +541,9 @@ func (b *Bee) reportTerminal(ctx context.Context) error {
 	if t.Error != "" {
 		body.SetError(t.Error)
 	}
+	if r := resultForReport(t.Result); r != nil {
+		body.SetResult(r)
+	}
 
 	if _, _, err := b.opts.Client.FleetAPI.FleetBeeReportTask(ctx, t.ID).
 		ReportRequestBody(body).Execute(); err != nil {
@@ -579,6 +587,19 @@ func (b *Bee) execute(ctx context.Context, t store.Task) {
 			// wait 0: the declaration must not be delayed behind a long poll.
 			_, err := b.heartbeat(ctx, heartbeatOpts{unavailableFor: d, unavailableReason: reason})
 			return err
+		},
+		SetResult: func(v any) {
+			raw, err := json.Marshal(v)
+			if err != nil {
+				slog.ErrorContext(ctx, "could not record a task result", "task_id", t.ID, "error", err)
+				return
+			}
+			// WithoutCancel: an executor often records its result in the same
+			// breath as returning because the agent is stopping, and a write that
+			// shared the cancelled context would lose exactly that result.
+			if err := b.opts.Store.SetResult(context.WithoutCancel(ctx), t.ID, string(raw)); err != nil {
+				slog.ErrorContext(ctx, "could not store a task result", "task_id", t.ID, "error", err)
+			}
 		},
 	}
 
