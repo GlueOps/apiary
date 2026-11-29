@@ -199,6 +199,50 @@ describe('MaintenanceLogDetail', () => {
     );
   });
 
+  it('lists the guests moved out and back, with what failed', async () => {
+    stubApi((url) =>
+      url.pathname.endsWith('/fleet/maintenance/runs/d1')
+        ? json(
+            aRun('d1', {
+              drain_mode: 'return-home',
+              nodes: [
+                {
+                  hypervisor_id: 'a',
+                  name: 'hv01',
+                  status: 'succeeded',
+                  left_cordoned: false,
+                  migrations: [
+                    {
+                      vmid: '101',
+                      name: 'web',
+                      from: 'hv01',
+                      to: 'hv02',
+                      direction: 'out',
+                      status: 'moved',
+                    },
+                    {
+                      vmid: '101',
+                      name: 'web',
+                      from: 'hv02',
+                      to: 'hv01',
+                      direction: 'back',
+                      status: 'failed',
+                      reason: 'not enough memory on hv01',
+                    },
+                  ],
+                },
+              ],
+            }),
+          )
+        : undefined,
+    );
+    renderAt('/fleet/maintenance-logs/d1');
+    expect(await screen.findByText('Guests moved')).toBeTruthy();
+    expect(screen.getByText('hv01 → hv02')).toBeTruthy();
+    expect(screen.getByText('hv02 → hv01')).toBeTruthy();
+    expect(screen.getByText('not enough memory on hv01')).toBeTruthy();
+  });
+
   it('says so when the run does not exist', async () => {
     stubApi((url) =>
       url.pathname.endsWith('/fleet/maintenance/runs/nope')

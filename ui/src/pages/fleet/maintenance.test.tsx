@@ -38,6 +38,14 @@ function stubApi(runs: unknown[] = [], schedules: unknown[] = [], strikes: unkno
       if (input.url.includes('/fleet/maintenance/strikes')) return json({ hypervisors: strikes });
       if (input.url.includes('/fleet/maintenance/schedules')) return json({ schedules });
       if (input.url.includes('/fleet/maintenance/runs')) return json({ runs });
+      if (input.url.includes('/fleet/hypervisors')) {
+        return json({
+          hypervisors: [
+            { id: 'hvA', name: 'hv01', hive_id: 'h1' },
+            { id: 'hvB', name: 'hv02', hive_id: 'h1' },
+          ],
+        });
+      }
       if (input.url.includes('/fleet/hives')) {
         return json({ hives: [{ id: 'h1', name: 'dc1', provider: 'proxmox' }] });
       }
@@ -305,6 +313,51 @@ describe('Maintenance', () => {
     // Free text is never committed: the window keeps the zone it had.
     expect(sent.find((s) => s.method === 'PUT')!.body).toMatchObject({
       timezone: 'Europe/Helsinki',
+    });
+  });
+
+  it('sets a window to move guests away and back, onto the ticked hypervisors', async () => {
+    const sent = stubApi();
+    renderPage();
+    await screen.findByText('dc1');
+    await userEvent.click(screen.getByRole('button', { name: /new window/i }));
+    await userEvent.type(await screen.findByLabelText('Name'), 'patch with drain');
+
+    await userEvent.click(screen.getByLabelText('Move guests first'));
+    await userEvent.click(await screen.findByRole('option', { name: 'Move away and back' }));
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'hv02' }));
+    await userEvent.clear(screen.getByLabelText('Bandwidth limit (MiB/s)'));
+    await userEvent.type(screen.getByLabelText('Bandwidth limit (MiB/s)'), '200');
+    await userEvent.type(screen.getByLabelText('Migration network'), '10.212.0.0/24');
+    await userEvent.click(screen.getByRole('button', { name: 'Schedule' }));
+
+    await waitFor(() => expect(sent.some((s) => s.method === 'POST')).toBe(true));
+    expect(sent.find((s) => s.method === 'POST')!.body).toMatchObject({
+      hive_id: 'h1',
+      drain_mode: 'return-home',
+      drain_targets: ['hvB'],
+      drain_bwlimit_mib: 200,
+      migration_network: '10.212.0.0/24',
+    });
+  });
+
+  it('turning drain off on an edit clears its targets', async () => {
+    const sent = stubApi(
+      [],
+      [{ ...weekly, drain_mode: 'one-way', drain_targets: ['hvA'], drain_bwlimit_mib: 50 }],
+    );
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit weekly' }));
+    expect(await screen.findByRole('checkbox', { name: 'hv01' })).toBeChecked();
+
+    await userEvent.click(screen.getByLabelText('Move guests first'));
+    await userEvent.click(await screen.findByRole('option', { name: 'Off' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent.some((s) => s.method === 'PUT')).toBe(true));
+    expect(sent.find((s) => s.method === 'PUT')!.body).toMatchObject({
+      drain_mode: 'off',
+      drain_targets: [],
+      drain_bwlimit_mib: 0,
     });
   });
 

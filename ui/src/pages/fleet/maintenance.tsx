@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { type Dispatch, type SetStateAction, useEffect, useMemo, useState } from 'react';
 
 import { IconPencil, IconPlayerPlay, IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -43,6 +43,7 @@ import type {
 } from '@/sdk';
 import {
   fleetHivesListOptions,
+  fleetHypervisorsListOptions,
   fleetMaintenanceAcknowledgeMutation,
   fleetMaintenanceRunsListOptions,
   fleetMaintenanceRunsListQueryKey,
@@ -138,6 +139,8 @@ export function NodeBadge({ status, step }: { status: string; step?: string }) {
   if (status === 'failed') return <Badge variant="destructive">failed</Badge>;
   // The first step of a turn whose agent was behind the control plane's build.
   if (status === 'upgrading' && step === 'agent') return <Badge>upgrading agent</Badge>;
+  if (status === 'upgrading' && step === 'drain') return <Badge>moving guests off</Badge>;
+  if (status === 'upgrading' && step === 'return') return <Badge>moving guests back</Badge>;
   if (status === 'upgrading') return <Badge>upgrading</Badge>;
   if (status === 'succeeded') return <Badge variant="outline">done</Badge>;
   if (status === 'skipped') return <Badge variant="secondary">skipped</Badge>;
@@ -155,7 +158,31 @@ type Draft = {
   reboot: 'if-needed' | 'always' | 'never';
   maxNodes: number;
   pct: number;
+  drainMode: DrainMode;
+  drainTargets: string[];
+  bwlimit: number;
+  network: string;
 };
+
+type DrainMode = 'off' | 'return-home' | 'one-way';
+
+const DRAIN_MODES: { value: DrainMode; label: string; help: string }[] = [
+  {
+    value: 'off',
+    label: 'Off',
+    help: 'Guests go down with their hypervisor while it reboots.',
+  },
+  {
+    value: 'return-home',
+    label: 'Move away and back',
+    help: 'Each hypervisor’s guests are live-migrated to other nodes before it is upgraded, and moved back once it is verified. A guest that cannot go back stays running where it is and is named on the run.',
+  },
+  {
+    value: 'one-way',
+    label: 'Move onto upgraded nodes',
+    help: 'Hypervisors are taken emptiest first; guests move only onto nodes this run has already upgraded, and stay there. Needs an empty hypervisor to start from.',
+  },
+];
 
 function blankDraft(): Draft {
   return {
@@ -169,6 +196,10 @@ function blankDraft(): Draft {
     reboot: 'if-needed',
     maxNodes: 0,
     pct: 0,
+    drainMode: 'off',
+    drainTargets: [],
+    bwlimit: 0,
+    network: '',
   };
 }
 
@@ -198,6 +229,10 @@ function draftFrom(s: MaintenanceScheduleView): Draft {
     reboot: s.reboot as Draft['reboot'],
     maxNodes: s.max_nodes_per_run ?? 0,
     pct: s.maintenance_pct ?? 0,
+    drainMode: (s.drain_mode ?? 'off') as DrainMode,
+    drainTargets: [...(s.drain_targets ?? [])],
+    bwlimit: s.drain_bwlimit_mib ?? 0,
+    network: s.migration_network ?? '',
   };
 }
 
@@ -266,6 +301,23 @@ function WindowDialog({
       ? { weekdays: d.weekdays, start_time: d.startTime, timezone: d.timezone }
       : { once_at: d.onceAt ? new Date(d.onceAt).toISOString() : undefined };
 
+  // Draining is cluster-only; a no-cluster window always sends off.
+  const clusterId = editing
+    ? editing.standalone
+      ? ''
+      : (editing.hive_id ?? '')
+    : scope === STANDALONE
+      ? ''
+      : scope;
+  const drainBody = clusterId
+    ? {
+        drain_mode: d.drainMode,
+        drain_targets: d.drainMode === 'off' ? [] : d.drainTargets,
+        drain_bwlimit_mib: d.drainMode === 'off' ? 0 : d.bwlimit,
+        migration_network: d.drainMode === 'off' ? '' : d.network.trim(),
+      }
+    : { drain_mode: 'off' as const };
+
   const submit = () => {
     if (editing) {
       // The whole window, because the update replaces it. Scope is not
@@ -281,6 +333,7 @@ function WindowDialog({
           enabled: editing.enabled,
           max_nodes_per_run: d.maxNodes,
           maintenance_pct: d.pct,
+          ...drainBody,
           ...timing,
         },
       });
@@ -294,6 +347,7 @@ function WindowDialog({
       enabled: true,
       max_nodes_per_run: d.maxNodes,
       maintenance_pct: d.pct,
+      ...drainBody,
       ...(scope === STANDALONE ? { standalone: true } : { hive_id: scope }),
       ...timing,
     };
@@ -462,6 +516,7 @@ function WindowDialog({
             only while the cluster keeps a vote to spare. A hypervisor that fails in two runs in a
             row is skipped until someone acknowledges it.
           </p>
+          <DrainFields d={d} setD={setD} clusterId={clusterId} />
           <p className="text-xs text-muted-foreground">
             A hypervisor already rebooting when the window closes is allowed to finish; no new one
             starts.
@@ -483,6 +538,113 @@ function WindowDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * Whether, and where, a window moves each hypervisor's guests off before
+ * upgrading it. Only for a cluster: guests live-migrate within one.
+ */
+function DrainFields({
+  d,
+  setD,
+  clusterId,
+}: {
+  d: Draft;
+  setD: Dispatch<SetStateAction<Draft>>;
+  clusterId: string;
+}) {
+  const hvs = useQuery({
+    ...fleetHypervisorsListOptions({ query: { hive_id: clusterId } }),
+    enabled: !!clusterId && d.drainMode !== 'off',
+  });
+  if (!clusterId) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        Guests can only be moved within a cluster, so hypervisors in no cluster are upgraded with
+        their guests on them.
+      </p>
+    );
+  }
+  const mode = DRAIN_MODES.find((m) => m.value === d.drainMode) ?? DRAIN_MODES[0];
+  const nodes = (hvs.data?.hypervisors ?? []).filter((h) => !!h && !!h.name);
+  const toggle = (id: string) =>
+    setD((cur) => ({
+      ...cur,
+      drainTargets: cur.drainTargets.includes(id)
+        ? cur.drainTargets.filter((x) => x !== id)
+        : [...cur.drainTargets, id],
+    }));
+  return (
+    <div className="space-y-3 rounded-lg border p-3">
+      <div className="space-y-2">
+        <Label htmlFor="mw-drain">Move guests first</Label>
+        <Select
+          value={d.drainMode}
+          onValueChange={(v) => setD((cur) => ({ ...cur, drainMode: (v ?? 'off') as DrainMode }))}
+        >
+          <SelectTrigger id="mw-drain" className="w-full">
+            <SelectValue>{mode.label}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {DRAIN_MODES.map((m) => (
+              <SelectItem key={m.value} value={m.value}>
+                {m.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-muted-foreground">{mode.help}</p>
+      </div>
+      {d.drainMode === 'off' ? null : (
+        <>
+          <fieldset className="space-y-1">
+            <legend className="text-sm font-medium">May move to</legend>
+            <p className="text-xs text-muted-foreground">
+              None ticked means any other hypervisor in the cluster. Cordoned hypervisors are never
+              used. A hypervisor with a guest that cannot be moved or placed is not upgraded.
+            </p>
+            <div className="grid max-h-40 grid-cols-1 gap-1 overflow-y-auto sm:grid-cols-2">
+              {hvs.isLoading ? (
+                <p className="text-xs text-muted-foreground">Loading…</p>
+              ) : (
+                nodes.map((h) => (
+                  <label key={h.id} className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={d.drainTargets.includes(h.id)}
+                      onChange={() => toggle(h.id)}
+                    />
+                    <span className="font-mono text-xs">{h.name}</span>
+                  </label>
+                ))
+              )}
+            </div>
+          </fieldset>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label htmlFor="mw-bwlimit">Bandwidth limit (MiB/s)</Label>
+              <Input
+                id="mw-bwlimit"
+                type="number"
+                min={0}
+                value={d.bwlimit}
+                onChange={(e) => setD((cur) => ({ ...cur, bwlimit: Number(e.target.value) }))}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="mw-network">Migration network</Label>
+              <Input
+                id="mw-network"
+                placeholder="cluster default"
+                value={d.network}
+                onChange={(e) => setD((cur) => ({ ...cur, network: e.target.value }))}
+              />
+            </div>
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -658,6 +820,11 @@ function ScheduleRow({ s }: { s: MaintenanceScheduleView }) {
       <TableCell className="text-sm break-words whitespace-normal">{describe(s)}</TableCell>
       <TableCell className="text-sm whitespace-normal text-muted-foreground">
         {REBOOTS.find((r) => r.value === s.reboot)?.label ?? s.reboot}
+        {s.drain_mode && s.drain_mode !== 'off' ? (
+          <div className="text-xs">
+            {DRAIN_MODES.find((m) => m.value === s.drain_mode)?.label ?? s.drain_mode}
+          </div>
+        ) : null}
       </TableCell>
       <TableCell className="text-sm break-words whitespace-normal text-muted-foreground">
         {describeBudget(s)}

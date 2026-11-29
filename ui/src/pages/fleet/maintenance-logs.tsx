@@ -412,6 +412,70 @@ export const MaintenanceLogDetail = () => {
           ) : null}
         </CardContent>
       </Card>
+
+      <GuestMoves nodes={nodes} />
     </div>
   );
 };
+
+/** Every guest moved for the run, out before each upgrade and back after. */
+function GuestMoves({ nodes }: { nodes: NonNullable<MaintenanceRunView['nodes']> }) {
+  const moves = nodes.flatMap((n) => (n?.migrations ?? []).map((m) => ({ node: n!.name, ...m })));
+  if (moves.length === 0) return null;
+  return (
+    <Card className="min-w-0">
+      <CardHeader>
+        <CardTitle className="text-base">Guests moved</CardTitle>
+        <CardDescription>
+          Out before each hypervisor was upgraded, and back after. A guest that could not go back is
+          still running where it was moved to.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>For</TableHead>
+                <TableHead>Guest</TableHead>
+                <TableHead>Move</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Detail</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {moves.map((m, i) => (
+                <TableRow key={`${m.node}-${m.vmid}-${m.direction}-${i}`}>
+                  <TableCell className="font-mono text-sm">{m.node}</TableCell>
+                  <TableCell>
+                    {m.name ? `${m.name} ` : ''}
+                    <span className="text-muted-foreground">({m.vmid})</span>
+                  </TableCell>
+                  <TableCell className="text-sm">
+                    {m.direction === 'back' ? 'back ' : 'out '}
+                    <span className="font-mono text-xs">
+                      {m.from || '?'} → {m.to || '?'}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <MoveBadge status={m.status} />
+                  </TableCell>
+                  <TableCell className="max-w-xl text-xs break-words whitespace-normal text-muted-foreground">
+                    {m.reason || ''}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function MoveBadge({ status }: { status: string }) {
+  if (status === 'moved') return <Badge variant="outline">moved</Badge>;
+  if (status === 'failed') return <Badge variant="destructive">failed</Badge>;
+  if (status === 'refused') return <Badge variant="secondary">not moved</Badge>;
+  return <Badge variant="secondary">{status}</Badge>;
+}
