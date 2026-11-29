@@ -133,8 +133,10 @@ function RunBadge({ status }: { status: string }) {
   return <Badge variant="secondary">{status}</Badge>;
 }
 
-function NodeBadge({ status }: { status: string }) {
+function NodeBadge({ status, step }: { status: string; step?: string }) {
   if (status === 'failed') return <Badge variant="destructive">failed</Badge>;
+  // The first step of a turn whose agent was behind the control plane's build.
+  if (status === 'upgrading' && step === 'agent') return <Badge>upgrading agent</Badge>;
   if (status === 'upgrading') return <Badge>upgrading</Badge>;
   if (status === 'succeeded') return <Badge variant="outline">done</Badge>;
   if (status === 'skipped') return <Badge variant="secondary">skipped</Badge>;
@@ -830,7 +832,7 @@ function RunCard({ run }: { run: MaintenanceRunView }) {
                     <TableCell className="font-mono text-sm">{n.name}</TableCell>
                     <TableCell>
                       <div className="flex flex-wrap items-center gap-1">
-                        <NodeBadge status={n.status} />
+                        <NodeBadge status={n.status} step={n.step} />
                         {n.left_cordoned ? <Badge variant="outline">left cordoned</Badge> : null}
                       </div>
                     </TableCell>

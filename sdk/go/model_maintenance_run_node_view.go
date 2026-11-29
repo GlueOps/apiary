@@ -32,6 +32,8 @@ type MaintenanceRunNodeView struct {
 	Reason *string `json:"reason,omitempty"`
 	StartedAt *time.Time `json:"started_at,omitempty"`
 	Status string `json:"status"`
+	// Which part of an upgrading node's turn task_id belongs to: agent (its agent is being brought to the control plane's build first) or upgrade (the dist-upgrade and reboot). Absent on runs from before agents were upgraded first.
+	Step *string `json:"step,omitempty"`
 	TaskId *string `json:"task_id,omitempty"`
 }
 
@@ -282,6 +284,38 @@ func (o *MaintenanceRunNodeView) SetStatus(v string) {
 	o.Status = v
 }
 
+// GetStep returns the Step field value if set, zero value otherwise.
+func (o *MaintenanceRunNodeView) GetStep() string {
+	if o == nil || IsNil(o.Step) {
+		var ret string
+		return ret
+	}
+	return *o.Step
+}
+
+// GetStepOk returns a tuple with the Step field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *MaintenanceRunNodeView) GetStepOk() (*string, bool) {
+	if o == nil || IsNil(o.Step) {
+		return nil, false
+	}
+	return o.Step, true
+}
+
+// HasStep returns a boolean if a field has been set.
+func (o *MaintenanceRunNodeView) HasStep() bool {
+	if o != nil && !IsNil(o.Step) {
+		return true
+	}
+
+	return false
+}
+
+// SetStep gets a reference to the given string and assigns it to the Step field.
+func (o *MaintenanceRunNodeView) SetStep(v string) {
+	o.Step = &v
+}
+
 // GetTaskId returns the TaskId field value if set, zero value otherwise.
 func (o *MaintenanceRunNodeView) GetTaskId() string {
 	if o == nil || IsNil(o.TaskId) {
@@ -340,6 +374,9 @@ func (o MaintenanceRunNodeView) ToMap() (map[string]interface{}, error) {
 		toSerialize["started_at"] = o.StartedAt
 	}
 	toSerialize["status"] = o.Status
+	if !IsNil(o.Step) {
+		toSerialize["step"] = o.Step
+	}
 	if !IsNil(o.TaskId) {
 		toSerialize["task_id"] = o.TaskId
 	}

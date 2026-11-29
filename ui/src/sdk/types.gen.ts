@@ -1595,6 +1595,10 @@ export type MaintenanceRunNodeView = {
     reason?: string;
     started_at?: string;
     status: 'pending' | 'upgrading' | 'succeeded' | 'failed' | 'skipped';
+    /**
+     * Which part of an upgrading node's turn task_id belongs to: agent (its agent is being brought to the control plane's build first) or upgrade (the dist-upgrade and reboot). Absent on runs from before agents were upgraded first.
+     */
+    step?: 'agent' | 'upgrade';
     task_id?: string;
 };
 

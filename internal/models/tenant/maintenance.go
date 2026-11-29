@@ -61,6 +61,15 @@ const (
 	MaintenanceNodeSkipped   = "skipped"
 )
 
+// Steps within an upgrading node's turn.
+const (
+	// MaintenanceStepAgent: the node's agent is being brought to the control
+	// plane's build first, so the OS upgrade runs on today's agent.
+	MaintenanceStepAgent = "agent"
+	// MaintenanceStepUpgrade: the dist-upgrade (and reboot) itself.
+	MaintenanceStepUpgrade = "upgrade"
+)
+
 // Bounds on the budget. A run of more than a thousand hypervisors is a typo,
 // and a budget that tolerates most of the run failing is no budget: by the time
 // half the nodes have failed on the same packages, the next one will too.
@@ -202,6 +211,15 @@ type MaintenanceRunNode struct {
 	Reason string `gorm:"type:text;not null" json:"reason,omitempty"`
 
 	TaskID *uuid.UUID `gorm:"type:uuid" json:"task_id,omitempty"`
+	// Step is which part of the turn TaskID belongs to: MaintenanceStepAgent or
+	// MaintenanceStepUpgrade. Empty on rows from before agents were upgraded
+	// first, which only ever had the upgrade.
+	//
+	// default:'' is needed so the column can be added to a table that already
+	// has rows. It is safe despite GORM dropping a zero value from an INSERT on a
+	// field with a default: the default IS the zero value, so the stored value
+	// cannot differ from the one the struct asked for.
+	Step string `gorm:"type:varchar(16);not null;default:''" json:"step,omitempty"`
 
 	// CordonedAt is set when THIS RUN (or a failed run before it, whose cordon
 	// this one inherited) cordoned the machine. A node it finds already cordoned

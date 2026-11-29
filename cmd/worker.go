@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"log/slog"
 	"os"
 	"os/signal"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/glueops/apiary/internal/agentdist"
+	"github.com/glueops/apiary/internal/buildinfo"
 	"github.com/glueops/apiary/internal/config"
 	"github.com/glueops/apiary/internal/database"
 	"github.com/glueops/apiary/internal/jobs"
@@ -470,10 +472,24 @@ func runWorker() error {
 		// existing.
 		// Scheduled maintenance. Database work only — each node's upgrade is a
 		// task its own agent runs — so it needs no insert closure.
+		// The agent build this control plane ships, so each node's maintenance
+		// turn can bring its agent up to it first. A build with no embedded
+		// agents (a dev build) leaves the digests empty, which skips that step.
+		maintAgentVersion, maintAgentDigests := buildinfo.Version, map[string]bool{}
+		if dist, derr := agentdist.Catalogue(buildinfo.Version); derr == nil {
+			for _, b := range dist.Builds {
+				maintAgentDigests[b.SHA256] = true
+			}
+		} else {
+			slog.Warn("maintenance: no embedded agent builds, so runs will not upgrade agents first",
+				"error", derr)
+		}
 		river.AddWorker(workers, jobs.NewMaintenanceTickWorker(controlDB, fleetRepoFor,
 			jobs.MaintenanceConfig{
 				ObservationMaxAge: cfg.FleetObservationMaxAge,
 				RunRetention:      time.Duration(cfg.MaintenanceRunRetentionDays) * 24 * time.Hour,
+				AgentVersion:      maintAgentVersion,
+				AgentDigests:      maintAgentDigests,
 			}))
 
 		river.AddWorker(workers, jobs.NewClaimPendingOnboardsWorker(controlDB, fleetRepoFor,

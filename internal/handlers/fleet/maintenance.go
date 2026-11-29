@@ -95,6 +95,7 @@ type MaintenanceRunNodeView struct {
 	Status       string `json:"status" enum:"pending,upgrading,succeeded,failed,skipped"`
 	Reason       string `json:"reason,omitempty" doc:"Why it was skipped or failed, or why it was left cordoned."`
 	TaskID       string `json:"task_id,omitempty" format:"uuid"`
+	Step         string `json:"step,omitempty" enum:"agent,upgrade" doc:"Which part of an upgrading node's turn task_id belongs to: agent (its agent is being brought to the control plane's build first) or upgrade (the dist-upgrade and reboot). Absent on runs from before agents were upgraded first."`
 	LeftCordoned bool   `json:"left_cordoned" doc:"The run cordoned this node and has not handed the cordon back: it failed, or somebody cordoned it by hand meanwhile."`
 	StartedAt    string `json:"started_at,omitempty" format:"date-time"`
 	Deadline     string `json:"deadline,omitempty" format:"date-time"`
@@ -699,6 +700,7 @@ func runView(r tenant.MaintenanceRun, schedules map[uuid.UUID]string) Maintenanc
 	for _, n := range r.Nodes {
 		nv := MaintenanceRunNodeView{
 			HypervisorID: n.HypervisorID.String(), Name: n.Name, Status: n.Status, Reason: n.Reason,
+			Step:         n.Step,
 			LeftCordoned: n.CordonedAt != nil && !n.Restored && n.Status != tenant.MaintenanceNodeUpgrading,
 			StartedAt:    ts(n.StartedAt), Deadline: ts(n.Deadline), FinishedAt: ts(n.FinishedAt),
 		}

@@ -12,6 +12,7 @@ Name | Type | Description | Notes
 **Reason** | Pointer to **string** | Why it was skipped or failed, or why it was left cordoned. | [optional] 
 **StartedAt** | Pointer to **time.Time** |  | [optional] 
 **Status** | **string** |  | 
+**Step** | Pointer to **string** | Which part of an upgrading node&#39;s turn task_id belongs to: agent (its agent is being brought to the control plane&#39;s build first) or upgrade (the dist-upgrade and reboot). Absent on runs from before agents were upgraded first. | [optional] 
 **TaskId** | Pointer to **string** |  | [optional] 
 
 ## Methods
@@ -212,6 +213,31 @@ and a boolean to check if the value has been set.
 
 SetStatus sets Status field to given value.
 
+
+### GetStep
+
+`func (o *MaintenanceRunNodeView) GetStep() string`
+
+GetStep returns the Step field if non-nil, zero value otherwise.
+
+### GetStepOk
+
+`func (o *MaintenanceRunNodeView) GetStepOk() (*string, bool)`
+
+GetStepOk returns a tuple with the Step field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetStep
+
+`func (o *MaintenanceRunNodeView) SetStep(v string)`
+
+SetStep sets Step field to given value.
+
+### HasStep
+
+`func (o *MaintenanceRunNodeView) HasStep() bool`
+
+HasStep returns a boolean if a field has been set.
 
 ### GetTaskId
 

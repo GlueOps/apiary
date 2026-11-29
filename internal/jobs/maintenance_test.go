@@ -46,6 +46,7 @@ type mfleet struct {
 	db   *gorm.DB
 	now  time.Time
 	hive *tenant.Hive
+	cfg  *MaintenanceConfig // nil means maintCfg
 }
 
 func newFleet(t *testing.T, hiveName string) *mfleet {
@@ -146,7 +147,11 @@ func (f *mfleet) window(hive *tenant.Hive) tenant.MaintenanceSchedule {
 
 func (f *mfleet) tick() {
 	f.t.Helper()
-	if err := AdvanceMaintenance(context.Background(), f.db, maintCfg, f.now); err != nil {
+	cfg := maintCfg
+	if f.cfg != nil {
+		cfg = *f.cfg
+	}
+	if err := AdvanceMaintenance(context.Background(), f.db, cfg, f.now); err != nil {
 		f.t.Fatalf("advance: %v", err)
 	}
 }

@@ -314,6 +314,43 @@ describe('Maintenance', () => {
     );
   });
 
+  it('says when a node is upgrading its agent before the OS', async () => {
+    stubApi([
+      {
+        id: 'r1',
+        hive_id: 'h1',
+        standalone: false,
+        status: 'running',
+        reboot: 'if-needed',
+        max_nodes_per_run: 0,
+        maintenance_pct: 0,
+        window_start: '2026-11-29T22:00:00Z',
+        window_end: '2026-11-30T02:00:00Z',
+        started_at: '2026-11-29T22:00:00Z',
+        stop_requested: false,
+        nodes: [
+          {
+            hypervisor_id: 'hv1',
+            name: 'hv01',
+            status: 'upgrading',
+            step: 'agent',
+            left_cordoned: false,
+          },
+          {
+            hypervisor_id: 'hv2',
+            name: 'hv02',
+            status: 'upgrading',
+            step: 'upgrade',
+            left_cordoned: false,
+          },
+        ],
+      },
+    ]);
+    renderPage();
+    expect(await screen.findByText('upgrading agent')).toBeTruthy();
+    expect(screen.getByText('upgrading')).toBeTruthy();
+  });
+
   it('lists a flagged hypervisor in scope and acknowledges it by id', async () => {
     const sent = stubApi(
       [],

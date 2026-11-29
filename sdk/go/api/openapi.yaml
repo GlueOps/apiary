@@ -8271,6 +8271,7 @@ components:
             reason: reason
             started_at: 2000-01-23T04:56:07.000+00:00
             status: pending
+            step: agent
             task_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           - deadline: 2000-01-23T04:56:07.000+00:00
             finished_at: 2000-01-23T04:56:07.000+00:00
@@ -8280,6 +8281,7 @@ components:
             reason: reason
             started_at: 2000-01-23T04:56:07.000+00:00
             status: pending
+            step: agent
             task_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           reboot: reboot
           schedule_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
@@ -8306,6 +8308,7 @@ components:
             reason: reason
             started_at: 2000-01-23T04:56:07.000+00:00
             status: pending
+            step: agent
             task_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           - deadline: 2000-01-23T04:56:07.000+00:00
             finished_at: 2000-01-23T04:56:07.000+00:00
@@ -8315,6 +8318,7 @@ components:
             reason: reason
             started_at: 2000-01-23T04:56:07.000+00:00
             status: pending
+            step: agent
             task_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           reboot: reboot
           schedule_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
@@ -9113,6 +9117,7 @@ components:
         reason: reason
         started_at: 2000-01-23T04:56:07.000+00:00
         status: pending
+        step: agent
         task_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
       properties:
         deadline:
@@ -9144,6 +9149,15 @@ components:
           - failed
           - skipped
           type: string
+        step:
+          description: "Which part of an upgrading node's turn task_id belongs to:\
+            \ agent (its agent is being brought to the control plane's build first)\
+            \ or upgrade (the dist-upgrade and reboot). Absent on runs from before\
+            \ agents were upgraded first."
+          enum:
+          - agent
+          - upgrade
+          type: string
         task_id:
           format: uuid
           type: string
@@ -9171,6 +9185,7 @@ components:
           reason: reason
           started_at: 2000-01-23T04:56:07.000+00:00
           status: pending
+          step: agent
           task_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
         - deadline: 2000-01-23T04:56:07.000+00:00
           finished_at: 2000-01-23T04:56:07.000+00:00
@@ -9180,6 +9195,7 @@ components:
           reason: reason
           started_at: 2000-01-23T04:56:07.000+00:00
           status: pending
+          step: agent
           task_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
         reboot: reboot
         schedule_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
