@@ -438,13 +438,33 @@ func budgetError(b tenant.MaintenanceBudget, failed, planned int, last tenant.Ma
 // budget decides whether the run carries on, not whether a failed node counts.
 // A run that rebooted a node which did not come back must not read as a success
 // on the page or the trail.
+//
+// A run that upgraded NOTHING is not a success either. Every node skipped —
+// agents restarting after an agent upgrade, all offline, all flagged — used to
+// finish "succeeded" with "0 of 5 upgraded", which reads as a maintained cluster
+// when not one host was touched.
 func (d *runDriver) finishWorked(nodes []tenant.MaintenanceRunNode, failed, planned int,
 	last tenant.MaintenanceRunNode, pendingReason string) error {
+	if worked, _, _ := tally(nodes); worked == 0 && len(nodes) > 0 {
+		return d.finish(nodes, tenant.MaintenanceRunFailed, nothingUpgraded(nodes), pendingReason)
+	}
 	if failed == 0 {
 		return d.finish(nodes, tenant.MaintenanceRunSucceeded, "", pendingReason)
 	}
 	return d.finish(nodes, tenant.MaintenanceRunFailed,
 		budgetError(d.run.MaintenanceBudget, failed, planned, last, true), pendingReason)
+}
+
+// nothingUpgraded says why a run touched no host, naming the first skip, which
+// is usually the reason for all of them.
+func nothingUpgraded(nodes []tenant.MaintenanceRunNode) string {
+	why := fmt.Sprintf("no hypervisor was upgraded: all %d were skipped", len(nodes))
+	for _, n := range nodes {
+		if n.Status == tenant.MaintenanceNodeSkipped && n.Reason != "" {
+			return why + "; " + n.Name + ": " + n.Reason
+		}
+	}
+	return why
 }
 
 // startNode decides whether a node may have its turn and, if so, cordons it and
