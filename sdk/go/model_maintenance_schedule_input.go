@@ -24,6 +24,12 @@ var _ MappedNullable = &MaintenanceScheduleInput{}
 type MaintenanceScheduleInput struct {
 	// A URL to the JSON Schema for this object.
 	Schema *string `json:"$schema,omitempty"`
+	// Per-migration bandwidth limit in MiB/s; 0 is no limit.
+	DrainBwlimitMib *int64 `json:"drain_bwlimit_mib,omitempty"`
+	// Move each node's guests off before upgrading it. off (the default): guests go down with the reboot. return-home: guests are live-migrated to other nodes and moved back once the node is upgraded. one-way: nodes are taken emptiest first and guests move only onto nodes this run has already upgraded, where they stay. A node with a guest that cannot be moved or placed fails before anything moves. Clusters only.
+	DrainMode *string `json:"drain_mode,omitempty"`
+	// Hypervisor ids in this window's cluster that guests may move to. Empty means any other node in the cluster.
+	DrainTargets []string `json:"drain_targets,omitempty"`
 	// How long the window stays open. A node already rebooting when it closes is allowed to finish; no new node starts.
 	DurationMinutes int64 `json:"duration_minutes"`
 	Enabled bool `json:"enabled"`
@@ -32,6 +38,8 @@ type MaintenanceScheduleInput struct {
 	MaintenancePct *int64 `json:"maintenance_pct,omitempty"`
 	// The most nodes one run works; 0 (the default) is all of them. The rest are left for the next window, which starts with the least recently maintained.
 	MaxNodesPerRun *int64 `json:"max_nodes_per_run,omitempty"`
+	// CIDR for migration traffic, e.g. the cluster's private network; empty uses the cluster default.
+	MigrationNetwork *string `json:"migration_network,omitempty"`
 	Name string `json:"name"`
 	// When a one-off window opens. A time in the past still opens the window now, provided the window has not already closed.
 	OnceAt *time.Time `json:"once_at,omitempty"`
@@ -99,6 +107,103 @@ func (o *MaintenanceScheduleInput) HasSchema() bool {
 // SetSchema gets a reference to the given string and assigns it to the Schema field.
 func (o *MaintenanceScheduleInput) SetSchema(v string) {
 	o.Schema = &v
+}
+
+// GetDrainBwlimitMib returns the DrainBwlimitMib field value if set, zero value otherwise.
+func (o *MaintenanceScheduleInput) GetDrainBwlimitMib() int64 {
+	if o == nil || IsNil(o.DrainBwlimitMib) {
+		var ret int64
+		return ret
+	}
+	return *o.DrainBwlimitMib
+}
+
+// GetDrainBwlimitMibOk returns a tuple with the DrainBwlimitMib field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *MaintenanceScheduleInput) GetDrainBwlimitMibOk() (*int64, bool) {
+	if o == nil || IsNil(o.DrainBwlimitMib) {
+		return nil, false
+	}
+	return o.DrainBwlimitMib, true
+}
+
+// HasDrainBwlimitMib returns a boolean if a field has been set.
+func (o *MaintenanceScheduleInput) HasDrainBwlimitMib() bool {
+	if o != nil && !IsNil(o.DrainBwlimitMib) {
+		return true
+	}
+
+	return false
+}
+
+// SetDrainBwlimitMib gets a reference to the given int64 and assigns it to the DrainBwlimitMib field.
+func (o *MaintenanceScheduleInput) SetDrainBwlimitMib(v int64) {
+	o.DrainBwlimitMib = &v
+}
+
+// GetDrainMode returns the DrainMode field value if set, zero value otherwise.
+func (o *MaintenanceScheduleInput) GetDrainMode() string {
+	if o == nil || IsNil(o.DrainMode) {
+		var ret string
+		return ret
+	}
+	return *o.DrainMode
+}
+
+// GetDrainModeOk returns a tuple with the DrainMode field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *MaintenanceScheduleInput) GetDrainModeOk() (*string, bool) {
+	if o == nil || IsNil(o.DrainMode) {
+		return nil, false
+	}
+	return o.DrainMode, true
+}
+
+// HasDrainMode returns a boolean if a field has been set.
+func (o *MaintenanceScheduleInput) HasDrainMode() bool {
+	if o != nil && !IsNil(o.DrainMode) {
+		return true
+	}
+
+	return false
+}
+
+// SetDrainMode gets a reference to the given string and assigns it to the DrainMode field.
+func (o *MaintenanceScheduleInput) SetDrainMode(v string) {
+	o.DrainMode = &v
+}
+
+// GetDrainTargets returns the DrainTargets field value if set, zero value otherwise (both if not set or set to explicit null).
+func (o *MaintenanceScheduleInput) GetDrainTargets() []string {
+	if o == nil {
+		var ret []string
+		return ret
+	}
+	return o.DrainTargets
+}
+
+// GetDrainTargetsOk returns a tuple with the DrainTargets field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *MaintenanceScheduleInput) GetDrainTargetsOk() ([]string, bool) {
+	if o == nil || IsNil(o.DrainTargets) {
+		return nil, false
+	}
+	return o.DrainTargets, true
+}
+
+// HasDrainTargets returns a boolean if a field has been set.
+func (o *MaintenanceScheduleInput) HasDrainTargets() bool {
+	if o != nil && !IsNil(o.DrainTargets) {
+		return true
+	}
+
+	return false
+}
+
+// SetDrainTargets gets a reference to the given []string and assigns it to the DrainTargets field.
+func (o *MaintenanceScheduleInput) SetDrainTargets(v []string) {
+	o.DrainTargets = v
 }
 
 // GetDurationMinutes returns the DurationMinutes field value
@@ -235,6 +340,38 @@ func (o *MaintenanceScheduleInput) HasMaxNodesPerRun() bool {
 // SetMaxNodesPerRun gets a reference to the given int64 and assigns it to the MaxNodesPerRun field.
 func (o *MaintenanceScheduleInput) SetMaxNodesPerRun(v int64) {
 	o.MaxNodesPerRun = &v
+}
+
+// GetMigrationNetwork returns the MigrationNetwork field value if set, zero value otherwise.
+func (o *MaintenanceScheduleInput) GetMigrationNetwork() string {
+	if o == nil || IsNil(o.MigrationNetwork) {
+		var ret string
+		return ret
+	}
+	return *o.MigrationNetwork
+}
+
+// GetMigrationNetworkOk returns a tuple with the MigrationNetwork field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *MaintenanceScheduleInput) GetMigrationNetworkOk() (*string, bool) {
+	if o == nil || IsNil(o.MigrationNetwork) {
+		return nil, false
+	}
+	return o.MigrationNetwork, true
+}
+
+// HasMigrationNetwork returns a boolean if a field has been set.
+func (o *MaintenanceScheduleInput) HasMigrationNetwork() bool {
+	if o != nil && !IsNil(o.MigrationNetwork) {
+		return true
+	}
+
+	return false
+}
+
+// SetMigrationNetwork gets a reference to the given string and assigns it to the MigrationNetwork field.
+func (o *MaintenanceScheduleInput) SetMigrationNetwork(v string) {
+	o.MigrationNetwork = &v
 }
 
 // GetName returns the Name field value
@@ -427,6 +564,15 @@ func (o MaintenanceScheduleInput) ToMap() (map[string]interface{}, error) {
 	if !IsNil(o.Schema) {
 		toSerialize["$schema"] = o.Schema
 	}
+	if !IsNil(o.DrainBwlimitMib) {
+		toSerialize["drain_bwlimit_mib"] = o.DrainBwlimitMib
+	}
+	if !IsNil(o.DrainMode) {
+		toSerialize["drain_mode"] = o.DrainMode
+	}
+	if o.DrainTargets != nil {
+		toSerialize["drain_targets"] = o.DrainTargets
+	}
 	toSerialize["duration_minutes"] = o.DurationMinutes
 	toSerialize["enabled"] = o.Enabled
 	toSerialize["kind"] = o.Kind
@@ -435,6 +581,9 @@ func (o MaintenanceScheduleInput) ToMap() (map[string]interface{}, error) {
 	}
 	if !IsNil(o.MaxNodesPerRun) {
 		toSerialize["max_nodes_per_run"] = o.MaxNodesPerRun
+	}
+	if !IsNil(o.MigrationNetwork) {
+		toSerialize["migration_network"] = o.MigrationNetwork
 	}
 	toSerialize["name"] = o.Name
 	if !IsNil(o.OnceAt) {

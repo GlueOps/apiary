@@ -6,6 +6,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **Schema** | Pointer to **string** | A URL to the JSON Schema for this object. | [optional] [readonly] 
 **Counts** | [**MaintenanceRunCounts**](MaintenanceRunCounts.md) |  | 
+**DrainMode** | **string** | The drain mode the run started with. | 
 **Error** | Pointer to **string** |  | [optional] 
 **FinishedAt** | Pointer to **time.Time** |  | [optional] 
 **HiveId** | Pointer to **string** |  | [optional] 
@@ -29,7 +30,7 @@ Name | Type | Description | Notes
 
 ### NewMaintenanceRunView
 
-`func NewMaintenanceRunView(counts MaintenanceRunCounts, id string, maintenancePct int64, maxNodesPerRun int64, nodes []MaintenanceRunNodeView, reboot string, standalone bool, startedAt time.Time, status string, stopRequested bool, windowEnd time.Time, windowStart time.Time, ) *MaintenanceRunView`
+`func NewMaintenanceRunView(counts MaintenanceRunCounts, drainMode string, id string, maintenancePct int64, maxNodesPerRun int64, nodes []MaintenanceRunNodeView, reboot string, standalone bool, startedAt time.Time, status string, stopRequested bool, windowEnd time.Time, windowStart time.Time, ) *MaintenanceRunView`
 
 NewMaintenanceRunView instantiates a new MaintenanceRunView object
 This constructor will assign default values to properties that have it defined,
@@ -87,6 +88,26 @@ and a boolean to check if the value has been set.
 `func (o *MaintenanceRunView) SetCounts(v MaintenanceRunCounts)`
 
 SetCounts sets Counts field to given value.
+
+
+### GetDrainMode
+
+`func (o *MaintenanceRunView) GetDrainMode() string`
+
+GetDrainMode returns the DrainMode field if non-nil, zero value otherwise.
+
+### GetDrainModeOk
+
+`func (o *MaintenanceRunView) GetDrainModeOk() (*string, bool)`
+
+GetDrainModeOk returns a tuple with the DrainMode field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetDrainMode
+
+`func (o *MaintenanceRunView) SetDrainMode(v string)`
+
+SetDrainMode sets DrainMode field to given value.
 
 
 ### GetError

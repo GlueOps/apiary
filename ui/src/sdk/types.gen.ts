@@ -433,6 +433,18 @@ export type CreateMaintenanceScheduleRequestBody = {
      */
     readonly $schema?: string;
     /**
+     * Per-migration bandwidth limit in MiB/s; 0 is no limit.
+     */
+    drain_bwlimit_mib?: number;
+    /**
+     * Move each node's guests off before upgrading it. off (the default): guests go down with the reboot. return-home: guests are live-migrated to other nodes and moved back once the node is upgraded. one-way: nodes are taken emptiest first and guests move only onto nodes this run has already upgraded, where they stay. A node with a guest that cannot be moved or placed fails before anything moves. Clusters only.
+     */
+    drain_mode?: 'off' | 'return-home' | 'one-way';
+    /**
+     * Hypervisor ids in this window's cluster that guests may move to. Empty means any other node in the cluster.
+     */
+    drain_targets?: Array<string> | null;
+    /**
      * How long the window stays open. A node already rebooting when it closes is allowed to finish; no new node starts.
      */
     duration_minutes: number;
@@ -450,6 +462,10 @@ export type CreateMaintenanceScheduleRequestBody = {
      * The most nodes one run works; 0 (the default) is all of them. The rest are left for the next window, which starts with the least recently maintained.
      */
     max_nodes_per_run?: number;
+    /**
+     * CIDR for migration traffic, e.g. the cluster's private network; empty uses the cluster default.
+     */
+    migration_network?: string;
     name: string;
     /**
      * When a one-off window opens. A time in the past still opens the window now, provided the window has not already closed.
@@ -1581,6 +1597,20 @@ export type MfaVerifyResponseBody = {
     token_type: string;
 };
 
+export type MaintenanceMigrationView = {
+    direction: 'out' | 'back';
+    from?: string;
+    name?: string;
+    reason?: string;
+    status: 'moved' | 'failed' | 'refused' | 'absent';
+    to?: string;
+    /**
+     * qemu or lxc.
+     */
+    type?: string;
+    vmid: string;
+};
+
 export type MaintenanceRunCounts = {
     failed: number;
     pending: number;
@@ -1601,6 +1631,10 @@ export type MaintenanceRunNodeView = {
      * The run cordoned this node and has not handed the cordon back: it failed, or somebody cordoned it by hand meanwhile.
      */
     left_cordoned: boolean;
+    /**
+     * Every guest moved for this node's turn: out before the upgrade, back after it.
+     */
+    migrations: Array<MaintenanceMigrationView> | null;
     name: string;
     /**
      * Why it was skipped or failed, or why it was left cordoned.
@@ -1611,7 +1645,7 @@ export type MaintenanceRunNodeView = {
     /**
      * Which part of an upgrading node's turn task_id belongs to: agent (its agent is being brought to the control plane's build first) or upgrade (the dist-upgrade and reboot). Absent on runs from before agents were upgraded first.
      */
-    step?: 'agent' | 'upgrade';
+    step?: 'agent' | 'drain' | 'upgrade' | 'return';
     task_id?: string;
 };
 
@@ -1621,6 +1655,10 @@ export type MaintenanceRunView = {
      */
     readonly $schema?: string;
     counts: MaintenanceRunCounts;
+    /**
+     * The drain mode the run started with.
+     */
+    drain_mode: 'off' | 'return-home' | 'one-way';
     error?: string;
     finished_at?: string;
     hive_id?: string;
@@ -1659,6 +1697,18 @@ export type MaintenanceScheduleInput = {
      */
     readonly $schema?: string;
     /**
+     * Per-migration bandwidth limit in MiB/s; 0 is no limit.
+     */
+    drain_bwlimit_mib?: number;
+    /**
+     * Move each node's guests off before upgrading it. off (the default): guests go down with the reboot. return-home: guests are live-migrated to other nodes and moved back once the node is upgraded. one-way: nodes are taken emptiest first and guests move only onto nodes this run has already upgraded, where they stay. A node with a guest that cannot be moved or placed fails before anything moves. Clusters only.
+     */
+    drain_mode?: 'off' | 'return-home' | 'one-way';
+    /**
+     * Hypervisor ids in this window's cluster that guests may move to. Empty means any other node in the cluster.
+     */
+    drain_targets?: Array<string> | null;
+    /**
      * How long the window stays open. A node already rebooting when it closes is allowed to finish; no new node starts.
      */
     duration_minutes: number;
@@ -1672,6 +1722,10 @@ export type MaintenanceScheduleInput = {
      * The most nodes one run works; 0 (the default) is all of them. The rest are left for the next window, which starts with the least recently maintained.
      */
     max_nodes_per_run?: number;
+    /**
+     * CIDR for migration traffic, e.g. the cluster's private network; empty uses the cluster default.
+     */
+    migration_network?: string;
     name: string;
     /**
      * When a one-off window opens. A time in the past still opens the window now, provided the window has not already closed.
@@ -1700,6 +1754,9 @@ export type MaintenanceScheduleView = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
+    drain_bwlimit_mib: number;
+    drain_mode: 'off' | 'return-home' | 'one-way';
+    drain_targets: Array<string> | null;
     duration_minutes: number;
     enabled: boolean;
     hive_id?: string;
@@ -1712,6 +1769,7 @@ export type MaintenanceScheduleView = {
      * 0 is every node in scope.
      */
     max_nodes_per_run: number;
+    migration_network?: string;
     name: string;
     /**
      * The next three times the window opens, UTC.
@@ -2930,6 +2988,18 @@ export type CreateHiveRequestBodyWritable = {
 
 export type CreateMaintenanceScheduleRequestBodyWritable = {
     /**
+     * Per-migration bandwidth limit in MiB/s; 0 is no limit.
+     */
+    drain_bwlimit_mib?: number;
+    /**
+     * Move each node's guests off before upgrading it. off (the default): guests go down with the reboot. return-home: guests are live-migrated to other nodes and moved back once the node is upgraded. one-way: nodes are taken emptiest first and guests move only onto nodes this run has already upgraded, where they stay. A node with a guest that cannot be moved or placed fails before anything moves. Clusters only.
+     */
+    drain_mode?: 'off' | 'return-home' | 'one-way';
+    /**
+     * Hypervisor ids in this window's cluster that guests may move to. Empty means any other node in the cluster.
+     */
+    drain_targets?: Array<string> | null;
+    /**
      * How long the window stays open. A node already rebooting when it closes is allowed to finish; no new node starts.
      */
     duration_minutes: number;
@@ -2947,6 +3017,10 @@ export type CreateMaintenanceScheduleRequestBodyWritable = {
      * The most nodes one run works; 0 (the default) is all of them. The rest are left for the next window, which starts with the least recently maintained.
      */
     max_nodes_per_run?: number;
+    /**
+     * CIDR for migration traffic, e.g. the cluster's private network; empty uses the cluster default.
+     */
+    migration_network?: string;
     name: string;
     /**
      * When a one-off window opens. A time in the past still opens the window now, provided the window has not already closed.
@@ -3645,6 +3719,10 @@ export type MfaVerifyResponseBodyWritable = {
 
 export type MaintenanceRunViewWritable = {
     counts: MaintenanceRunCounts;
+    /**
+     * The drain mode the run started with.
+     */
+    drain_mode: 'off' | 'return-home' | 'one-way';
     error?: string;
     finished_at?: string;
     hive_id?: string;
@@ -3679,6 +3757,18 @@ export type MaintenanceRunViewWritable = {
 
 export type MaintenanceScheduleInputWritable = {
     /**
+     * Per-migration bandwidth limit in MiB/s; 0 is no limit.
+     */
+    drain_bwlimit_mib?: number;
+    /**
+     * Move each node's guests off before upgrading it. off (the default): guests go down with the reboot. return-home: guests are live-migrated to other nodes and moved back once the node is upgraded. one-way: nodes are taken emptiest first and guests move only onto nodes this run has already upgraded, where they stay. A node with a guest that cannot be moved or placed fails before anything moves. Clusters only.
+     */
+    drain_mode?: 'off' | 'return-home' | 'one-way';
+    /**
+     * Hypervisor ids in this window's cluster that guests may move to. Empty means any other node in the cluster.
+     */
+    drain_targets?: Array<string> | null;
+    /**
      * How long the window stays open. A node already rebooting when it closes is allowed to finish; no new node starts.
      */
     duration_minutes: number;
@@ -3692,6 +3782,10 @@ export type MaintenanceScheduleInputWritable = {
      * The most nodes one run works; 0 (the default) is all of them. The rest are left for the next window, which starts with the least recently maintained.
      */
     max_nodes_per_run?: number;
+    /**
+     * CIDR for migration traffic, e.g. the cluster's private network; empty uses the cluster default.
+     */
+    migration_network?: string;
     name: string;
     /**
      * When a one-off window opens. A time in the past still opens the window now, provided the window has not already closed.
@@ -3716,6 +3810,9 @@ export type MaintenanceScheduleInputWritable = {
 };
 
 export type MaintenanceScheduleViewWritable = {
+    drain_bwlimit_mib: number;
+    drain_mode: 'off' | 'return-home' | 'one-way';
+    drain_targets: Array<string> | null;
     duration_minutes: number;
     enabled: boolean;
     hive_id?: string;
@@ -3728,6 +3825,7 @@ export type MaintenanceScheduleViewWritable = {
      * 0 is every node in scope.
      */
     max_nodes_per_run: number;
+    migration_network?: string;
     name: string;
     /**
      * The next three times the window opens, UTC.

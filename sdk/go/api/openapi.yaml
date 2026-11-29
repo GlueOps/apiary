@@ -5850,12 +5850,18 @@ components:
       additionalProperties: false
       example:
         $schema: https://openapi-generator.tech
-        duration_minutes: 71
+        drain_bwlimit_mib: 8008
+        drain_mode: "off"
+        drain_targets:
+        - drain_targets
+        - drain_targets
+        duration_minutes: 439
         enabled: true
         hive_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
         kind: recurring
-        maintenance_pct: 30
-        max_nodes_per_run: 146
+        maintenance_pct: 7
+        max_nodes_per_run: 596
+        migration_network: migration_network
         name: name
         once_at: 2000-01-23T04:56:07.000+00:00
         reboot: if-needed
@@ -5871,6 +5877,32 @@ components:
           format: uri
           readOnly: true
           type: string
+        drain_bwlimit_mib:
+          description: Per-migration bandwidth limit in MiB/s; 0 is no limit.
+          format: int64
+          maximum: 100000
+          minimum: 0
+          type: integer
+        drain_mode:
+          description: "Move each node's guests off before upgrading it. off (the\
+            \ default): guests go down with the reboot. return-home: guests are live-migrated\
+            \ to other nodes and moved back once the node is upgraded. one-way: nodes\
+            \ are taken emptiest first and guests move only onto nodes this run has\
+            \ already upgraded, where they stay. A node with a guest that cannot be\
+            \ moved or placed fails before anything moves. Clusters only."
+          enum:
+          - "off"
+          - return-home
+          - one-way
+          type: string
+        drain_targets:
+          description: Hypervisor ids in this window's cluster that guests may move
+            to. Empty means any other node in the cluster.
+          items:
+            type: string
+          nullable: true
+          type: array
+          default: null
         duration_minutes:
           description: How long the window stays open. A node already rebooting when
             it closes is allowed to finish; no new node starts.
@@ -5906,6 +5938,11 @@ components:
           maximum: 1000
           minimum: 0
           type: integer
+        migration_network:
+          description: "CIDR for migration traffic, e.g. the cluster's private network;\
+            \ empty uses the cluster default."
+          maxLength: 64
+          type: string
         name:
           maxLength: 100
           type: string
@@ -8357,6 +8394,7 @@ components:
             total: 5
             upgraded: 5
             upgrading: 2
+          drain_mode: "off"
           error: error
           finished_at: 2000-01-23T04:56:07.000+00:00
           hive_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
@@ -8369,6 +8407,23 @@ components:
             finished_at: 2000-01-23T04:56:07.000+00:00
             hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
             left_cordoned: true
+            migrations:
+            - direction: out
+              from: from
+              name: name
+              reason: reason
+              status: moved
+              to: to
+              type: type
+              vmid: vmid
+            - direction: out
+              from: from
+              name: name
+              reason: reason
+              status: moved
+              to: to
+              type: type
+              vmid: vmid
             name: name
             reason: reason
             started_at: 2000-01-23T04:56:07.000+00:00
@@ -8379,6 +8434,23 @@ components:
             finished_at: 2000-01-23T04:56:07.000+00:00
             hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
             left_cordoned: true
+            migrations:
+            - direction: out
+              from: from
+              name: name
+              reason: reason
+              status: moved
+              to: to
+              type: type
+              vmid: vmid
+            - direction: out
+              from: from
+              name: name
+              reason: reason
+              status: moved
+              to: to
+              type: type
+              vmid: vmid
             name: name
             reason: reason
             started_at: 2000-01-23T04:56:07.000+00:00
@@ -8403,6 +8475,7 @@ components:
             total: 5
             upgraded: 5
             upgrading: 2
+          drain_mode: "off"
           error: error
           finished_at: 2000-01-23T04:56:07.000+00:00
           hive_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
@@ -8415,6 +8488,23 @@ components:
             finished_at: 2000-01-23T04:56:07.000+00:00
             hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
             left_cordoned: true
+            migrations:
+            - direction: out
+              from: from
+              name: name
+              reason: reason
+              status: moved
+              to: to
+              type: type
+              vmid: vmid
+            - direction: out
+              from: from
+              name: name
+              reason: reason
+              status: moved
+              to: to
+              type: type
+              vmid: vmid
             name: name
             reason: reason
             started_at: 2000-01-23T04:56:07.000+00:00
@@ -8425,6 +8515,23 @@ components:
             finished_at: 2000-01-23T04:56:07.000+00:00
             hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
             left_cordoned: true
+            migrations:
+            - direction: out
+              from: from
+              name: name
+              reason: reason
+              status: moved
+              to: to
+              type: type
+              vmid: vmid
+            - direction: out
+              from: from
+              name: name
+              reason: reason
+              status: moved
+              to: to
+              type: type
+              vmid: vmid
             name: name
             reason: reason
             started_at: 2000-01-23T04:56:07.000+00:00
@@ -8464,15 +8571,21 @@ components:
         $schema: https://openapi-generator.tech
         schedules:
         - $schema: https://openapi-generator.tech
-          duration_minutes: 0
+          drain_bwlimit_mib: 0
+          drain_mode: "off"
+          drain_targets:
+          - drain_targets
+          - drain_targets
+          duration_minutes: 6
           enabled: true
           hive_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           hive_name: hive_name
           id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           kind: recurring
           last_window_at: 2000-01-23T04:56:07.000+00:00
-          maintenance_pct: 6
-          max_nodes_per_run: 1
+          maintenance_pct: 1
+          max_nodes_per_run: 5
+          migration_network: migration_network
           name: name
           next_openings:
           - next_openings
@@ -8487,15 +8600,21 @@ components:
           - 5
           - 5
         - $schema: https://openapi-generator.tech
-          duration_minutes: 0
+          drain_bwlimit_mib: 0
+          drain_mode: "off"
+          drain_targets:
+          - drain_targets
+          - drain_targets
+          duration_minutes: 6
           enabled: true
           hive_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           hive_name: hive_name
           id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           kind: recurring
           last_window_at: 2000-01-23T04:56:07.000+00:00
-          maintenance_pct: 6
-          max_nodes_per_run: 1
+          maintenance_pct: 1
+          max_nodes_per_run: 5
+          migration_network: migration_network
           name: name
           next_openings:
           - next_openings
@@ -9221,6 +9340,47 @@ components:
       - refresh_expires_in
       - refresh_token
       - token_type
+    MaintenanceMigrationView:
+      additionalProperties: false
+      example:
+        direction: out
+        from: from
+        name: name
+        reason: reason
+        status: moved
+        to: to
+        type: type
+        vmid: vmid
+      properties:
+        direction:
+          enum:
+          - out
+          - back
+          type: string
+        from:
+          type: string
+        name:
+          type: string
+        reason:
+          type: string
+        status:
+          enum:
+          - moved
+          - failed
+          - refused
+          - absent
+          type: string
+        to:
+          type: string
+        type:
+          description: qemu or lxc.
+          type: string
+        vmid:
+          type: string
+      required:
+      - direction
+      - status
+      - vmid
     MaintenanceRunCounts:
       additionalProperties: false
       example:
@@ -9264,6 +9424,23 @@ components:
         finished_at: 2000-01-23T04:56:07.000+00:00
         hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
         left_cordoned: true
+        migrations:
+        - direction: out
+          from: from
+          name: name
+          reason: reason
+          status: moved
+          to: to
+          type: type
+          vmid: vmid
+        - direction: out
+          from: from
+          name: name
+          reason: reason
+          status: moved
+          to: to
+          type: type
+          vmid: vmid
         name: name
         reason: reason
         started_at: 2000-01-23T04:56:07.000+00:00
@@ -9284,6 +9461,14 @@ components:
           description: "The run cordoned this node and has not handed the cordon back:\
             \ it failed, or somebody cordoned it by hand meanwhile."
           type: boolean
+        migrations:
+          description: "Every guest moved for this node's turn: out before the upgrade,\
+            \ back after it."
+          items:
+            $ref: "#/components/schemas/MaintenanceMigrationView"
+          nullable: true
+          type: array
+          default: null
         name:
           type: string
         reason:
@@ -9307,7 +9492,9 @@ components:
             \ agents were upgraded first."
           enum:
           - agent
+          - drain
           - upgrade
+          - return
           type: string
         task_id:
           format: uuid
@@ -9315,6 +9502,7 @@ components:
       required:
       - hypervisor_id
       - left_cordoned
+      - migrations
       - name
       - status
     MaintenanceRunView:
@@ -9328,6 +9516,7 @@ components:
           total: 5
           upgraded: 5
           upgrading: 2
+        drain_mode: "off"
         error: error
         finished_at: 2000-01-23T04:56:07.000+00:00
         hive_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
@@ -9340,6 +9529,23 @@ components:
           finished_at: 2000-01-23T04:56:07.000+00:00
           hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           left_cordoned: true
+          migrations:
+          - direction: out
+            from: from
+            name: name
+            reason: reason
+            status: moved
+            to: to
+            type: type
+            vmid: vmid
+          - direction: out
+            from: from
+            name: name
+            reason: reason
+            status: moved
+            to: to
+            type: type
+            vmid: vmid
           name: name
           reason: reason
           started_at: 2000-01-23T04:56:07.000+00:00
@@ -9350,6 +9556,23 @@ components:
           finished_at: 2000-01-23T04:56:07.000+00:00
           hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           left_cordoned: true
+          migrations:
+          - direction: out
+            from: from
+            name: name
+            reason: reason
+            status: moved
+            to: to
+            type: type
+            vmid: vmid
+          - direction: out
+            from: from
+            name: name
+            reason: reason
+            status: moved
+            to: to
+            type: type
+            vmid: vmid
           name: name
           reason: reason
           started_at: 2000-01-23T04:56:07.000+00:00
@@ -9374,6 +9597,13 @@ components:
           type: string
         counts:
           $ref: "#/components/schemas/MaintenanceRunCounts"
+        drain_mode:
+          description: The drain mode the run started with.
+          enum:
+          - "off"
+          - return-home
+          - one-way
+          type: string
         error:
           type: string
         finished_at:
@@ -9442,6 +9672,7 @@ components:
           type: string
       required:
       - counts
+      - drain_mode
       - id
       - maintenance_pct
       - max_nodes_per_run
@@ -9457,11 +9688,17 @@ components:
       additionalProperties: false
       example:
         $schema: https://openapi-generator.tech
-        duration_minutes: 71
+        drain_bwlimit_mib: 8008
+        drain_mode: "off"
+        drain_targets:
+        - drain_targets
+        - drain_targets
+        duration_minutes: 439
         enabled: true
         kind: recurring
-        maintenance_pct: 30
-        max_nodes_per_run: 146
+        maintenance_pct: 7
+        max_nodes_per_run: 596
+        migration_network: migration_network
         name: name
         once_at: 2000-01-23T04:56:07.000+00:00
         reboot: if-needed
@@ -9476,6 +9713,32 @@ components:
           format: uri
           readOnly: true
           type: string
+        drain_bwlimit_mib:
+          description: Per-migration bandwidth limit in MiB/s; 0 is no limit.
+          format: int64
+          maximum: 100000
+          minimum: 0
+          type: integer
+        drain_mode:
+          description: "Move each node's guests off before upgrading it. off (the\
+            \ default): guests go down with the reboot. return-home: guests are live-migrated\
+            \ to other nodes and moved back once the node is upgraded. one-way: nodes\
+            \ are taken emptiest first and guests move only onto nodes this run has\
+            \ already upgraded, where they stay. A node with a guest that cannot be\
+            \ moved or placed fails before anything moves. Clusters only."
+          enum:
+          - "off"
+          - return-home
+          - one-way
+          type: string
+        drain_targets:
+          description: Hypervisor ids in this window's cluster that guests may move
+            to. Empty means any other node in the cluster.
+          items:
+            type: string
+          nullable: true
+          type: array
+          default: null
         duration_minutes:
           description: How long the window stays open. A node already rebooting when
             it closes is allowed to finish; no new node starts.
@@ -9507,6 +9770,11 @@ components:
           maximum: 1000
           minimum: 0
           type: integer
+        migration_network:
+          description: "CIDR for migration traffic, e.g. the cluster's private network;\
+            \ empty uses the cluster default."
+          maxLength: 64
+          type: string
         name:
           maxLength: 100
           type: string
@@ -9547,15 +9815,21 @@ components:
       additionalProperties: false
       example:
         $schema: https://openapi-generator.tech
-        duration_minutes: 0
+        drain_bwlimit_mib: 0
+        drain_mode: "off"
+        drain_targets:
+        - drain_targets
+        - drain_targets
+        duration_minutes: 6
         enabled: true
         hive_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
         hive_name: hive_name
         id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
         kind: recurring
         last_window_at: 2000-01-23T04:56:07.000+00:00
-        maintenance_pct: 6
-        max_nodes_per_run: 1
+        maintenance_pct: 1
+        max_nodes_per_run: 5
+        migration_network: migration_network
         name: name
         next_openings:
         - next_openings
@@ -9575,6 +9849,21 @@ components:
           format: uri
           readOnly: true
           type: string
+        drain_bwlimit_mib:
+          format: int64
+          type: integer
+        drain_mode:
+          enum:
+          - "off"
+          - return-home
+          - one-way
+          type: string
+        drain_targets:
+          items:
+            type: string
+          nullable: true
+          type: array
+          default: null
         duration_minutes:
           format: int64
           type: integer
@@ -9603,6 +9892,8 @@ components:
           description: 0 is every node in scope.
           format: int64
           type: integer
+        migration_network:
+          type: string
         name:
           type: string
         next_openings:
@@ -9634,6 +9925,9 @@ components:
           type: array
           default: null
       required:
+      - drain_bwlimit_mib
+      - drain_mode
+      - drain_targets
       - duration_minutes
       - enabled
       - id

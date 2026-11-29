@@ -632,6 +632,11 @@ const KindDisarm = "fleet.datacenter.disarm"
 // silently matches nothing.
 const KindDistUpgrade = "fleet.host.dist-upgrade"
 
+// KindMigrateGuests moves guests off a node (mode out) or back to it (mode
+// return), for maintenance drain. Spec and result shapes: see
+// jobs/maintenance_drain.go.
+const KindMigrateGuests = "fleet.host.migrate-guests"
+
 // ObservedMembershipWindow is how recently an agent must have reported its
 // cluster membership to be counted as a member.
 const ObservedMembershipWindow = 5 * time.Minute

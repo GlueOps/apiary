@@ -5,6 +5,9 @@
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **Schema** | Pointer to **string** | A URL to the JSON Schema for this object. | [optional] [readonly] 
+**DrainBwlimitMib** | **int64** |  | 
+**DrainMode** | **string** |  | 
+**DrainTargets** | **[]string** |  | 
 **DurationMinutes** | **int64** |  | 
 **Enabled** | **bool** |  | 
 **HiveId** | Pointer to **string** |  | [optional] 
@@ -14,6 +17,7 @@ Name | Type | Description | Notes
 **LastWindowAt** | Pointer to **time.Time** |  | [optional] 
 **MaintenancePct** | **int64** |  | 
 **MaxNodesPerRun** | **int64** | 0 is every node in scope. | 
+**MigrationNetwork** | Pointer to **string** |  | [optional] 
 **Name** | **string** |  | 
 **NextOpenings** | **[]string** | The next three times the window opens, UTC. | 
 **OnceAt** | Pointer to **time.Time** |  | [optional] 
@@ -28,7 +32,7 @@ Name | Type | Description | Notes
 
 ### NewMaintenanceScheduleView
 
-`func NewMaintenanceScheduleView(durationMinutes int64, enabled bool, id string, kind string, maintenancePct int64, maxNodesPerRun int64, name string, nextOpenings []string, openNow bool, reboot string, standalone bool, weekdays []int64, ) *MaintenanceScheduleView`
+`func NewMaintenanceScheduleView(drainBwlimitMib int64, drainMode string, drainTargets []string, durationMinutes int64, enabled bool, id string, kind string, maintenancePct int64, maxNodesPerRun int64, name string, nextOpenings []string, openNow bool, reboot string, standalone bool, weekdays []int64, ) *MaintenanceScheduleView`
 
 NewMaintenanceScheduleView instantiates a new MaintenanceScheduleView object
 This constructor will assign default values to properties that have it defined,
@@ -68,6 +72,76 @@ SetSchema sets Schema field to given value.
 
 HasSchema returns a boolean if a field has been set.
 
+### GetDrainBwlimitMib
+
+`func (o *MaintenanceScheduleView) GetDrainBwlimitMib() int64`
+
+GetDrainBwlimitMib returns the DrainBwlimitMib field if non-nil, zero value otherwise.
+
+### GetDrainBwlimitMibOk
+
+`func (o *MaintenanceScheduleView) GetDrainBwlimitMibOk() (*int64, bool)`
+
+GetDrainBwlimitMibOk returns a tuple with the DrainBwlimitMib field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetDrainBwlimitMib
+
+`func (o *MaintenanceScheduleView) SetDrainBwlimitMib(v int64)`
+
+SetDrainBwlimitMib sets DrainBwlimitMib field to given value.
+
+
+### GetDrainMode
+
+`func (o *MaintenanceScheduleView) GetDrainMode() string`
+
+GetDrainMode returns the DrainMode field if non-nil, zero value otherwise.
+
+### GetDrainModeOk
+
+`func (o *MaintenanceScheduleView) GetDrainModeOk() (*string, bool)`
+
+GetDrainModeOk returns a tuple with the DrainMode field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetDrainMode
+
+`func (o *MaintenanceScheduleView) SetDrainMode(v string)`
+
+SetDrainMode sets DrainMode field to given value.
+
+
+### GetDrainTargets
+
+`func (o *MaintenanceScheduleView) GetDrainTargets() []string`
+
+GetDrainTargets returns the DrainTargets field if non-nil, zero value otherwise.
+
+### GetDrainTargetsOk
+
+`func (o *MaintenanceScheduleView) GetDrainTargetsOk() (*[]string, bool)`
+
+GetDrainTargetsOk returns a tuple with the DrainTargets field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetDrainTargets
+
+`func (o *MaintenanceScheduleView) SetDrainTargets(v []string)`
+
+SetDrainTargets sets DrainTargets field to given value.
+
+
+### SetDrainTargetsNil
+
+`func (o *MaintenanceScheduleView) SetDrainTargetsNil(b bool)`
+
+ SetDrainTargetsNil sets the value for DrainTargets to be an explicit nil
+
+### UnsetDrainTargets
+`func (o *MaintenanceScheduleView) UnsetDrainTargets()`
+
+UnsetDrainTargets ensures that no value is present for DrainTargets, not even an explicit nil
 ### GetDurationMinutes
 
 `func (o *MaintenanceScheduleView) GetDurationMinutes() int64`
@@ -262,6 +336,31 @@ and a boolean to check if the value has been set.
 
 SetMaxNodesPerRun sets MaxNodesPerRun field to given value.
 
+
+### GetMigrationNetwork
+
+`func (o *MaintenanceScheduleView) GetMigrationNetwork() string`
+
+GetMigrationNetwork returns the MigrationNetwork field if non-nil, zero value otherwise.
+
+### GetMigrationNetworkOk
+
+`func (o *MaintenanceScheduleView) GetMigrationNetworkOk() (*string, bool)`
+
+GetMigrationNetworkOk returns a tuple with the MigrationNetwork field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetMigrationNetwork
+
+`func (o *MaintenanceScheduleView) SetMigrationNetwork(v string)`
+
+SetMigrationNetwork sets MigrationNetwork field to given value.
+
+### HasMigrationNetwork
+
+`func (o *MaintenanceScheduleView) HasMigrationNetwork() bool`
+
+HasMigrationNetwork returns a boolean if a field has been set.
 
 ### GetName
 

@@ -8,6 +8,7 @@ Name | Type | Description | Notes
 **FinishedAt** | Pointer to **time.Time** |  | [optional] 
 **HypervisorId** | **string** |  | 
 **LeftCordoned** | **bool** | The run cordoned this node and has not handed the cordon back: it failed, or somebody cordoned it by hand meanwhile. | 
+**Migrations** | [**[]MaintenanceMigrationView**](MaintenanceMigrationView.md) | Every guest moved for this node&#39;s turn: out before the upgrade, back after it. | 
 **Name** | **string** |  | 
 **Reason** | Pointer to **string** | Why it was skipped or failed, or why it was left cordoned. | [optional] 
 **StartedAt** | Pointer to **time.Time** |  | [optional] 
@@ -19,7 +20,7 @@ Name | Type | Description | Notes
 
 ### NewMaintenanceRunNodeView
 
-`func NewMaintenanceRunNodeView(hypervisorId string, leftCordoned bool, name string, status string, ) *MaintenanceRunNodeView`
+`func NewMaintenanceRunNodeView(hypervisorId string, leftCordoned bool, migrations []MaintenanceMigrationView, name string, status string, ) *MaintenanceRunNodeView`
 
 NewMaintenanceRunNodeView instantiates a new MaintenanceRunNodeView object
 This constructor will assign default values to properties that have it defined,
@@ -124,6 +125,36 @@ and a boolean to check if the value has been set.
 SetLeftCordoned sets LeftCordoned field to given value.
 
 
+### GetMigrations
+
+`func (o *MaintenanceRunNodeView) GetMigrations() []MaintenanceMigrationView`
+
+GetMigrations returns the Migrations field if non-nil, zero value otherwise.
+
+### GetMigrationsOk
+
+`func (o *MaintenanceRunNodeView) GetMigrationsOk() (*[]MaintenanceMigrationView, bool)`
+
+GetMigrationsOk returns a tuple with the Migrations field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetMigrations
+
+`func (o *MaintenanceRunNodeView) SetMigrations(v []MaintenanceMigrationView)`
+
+SetMigrations sets Migrations field to given value.
+
+
+### SetMigrationsNil
+
+`func (o *MaintenanceRunNodeView) SetMigrationsNil(b bool)`
+
+ SetMigrationsNil sets the value for Migrations to be an explicit nil
+
+### UnsetMigrations
+`func (o *MaintenanceRunNodeView) UnsetMigrations()`
+
+UnsetMigrations ensures that no value is present for Migrations, not even an explicit nil
 ### GetName
 
 `func (o *MaintenanceRunNodeView) GetName() string`

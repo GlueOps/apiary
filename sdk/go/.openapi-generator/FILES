@@ -143,6 +143,7 @@ docs/LogsResponseBody.md
 docs/MFAStruct.md
 docs/MFAVerifyRequestBody.md
 docs/MFAVerifyResponseBody.md
+docs/MaintenanceMigrationView.md
 docs/MaintenanceRunCounts.md
 docs/MaintenanceRunNodeView.md
 docs/MaintenanceRunView.md
@@ -360,6 +361,7 @@ model_login_response_body.go
 model_logout_response_body.go
 model_logs_request_body.go
 model_logs_response_body.go
+model_maintenance_migration_view.go
 model_maintenance_run_counts.go
 model_maintenance_run_node_view.go
 model_maintenance_run_view.go

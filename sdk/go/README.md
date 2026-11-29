@@ -328,6 +328,7 @@ Class | Method | HTTP request | Description
  - [MFAStruct](docs/MFAStruct.md)
  - [MFAVerifyRequestBody](docs/MFAVerifyRequestBody.md)
  - [MFAVerifyResponseBody](docs/MFAVerifyResponseBody.md)
+ - [MaintenanceMigrationView](docs/MaintenanceMigrationView.md)
  - [MaintenanceRunCounts](docs/MaintenanceRunCounts.md)
  - [MaintenanceRunNodeView](docs/MaintenanceRunNodeView.md)
  - [MaintenanceRunView](docs/MaintenanceRunView.md)

@@ -25,6 +25,8 @@ type MaintenanceRunView struct {
 	// A URL to the JSON Schema for this object.
 	Schema *string `json:"$schema,omitempty"`
 	Counts MaintenanceRunCounts `json:"counts"`
+	// The drain mode the run started with.
+	DrainMode string `json:"drain_mode"`
 	Error *string `json:"error,omitempty"`
 	FinishedAt *time.Time `json:"finished_at,omitempty"`
 	HiveId *string `json:"hive_id,omitempty"`
@@ -55,9 +57,10 @@ type _MaintenanceRunView MaintenanceRunView
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewMaintenanceRunView(counts MaintenanceRunCounts, id string, maintenancePct int64, maxNodesPerRun int64, nodes []MaintenanceRunNodeView, reboot string, standalone bool, startedAt time.Time, status string, stopRequested bool, windowEnd time.Time, windowStart time.Time) *MaintenanceRunView {
+func NewMaintenanceRunView(counts MaintenanceRunCounts, drainMode string, id string, maintenancePct int64, maxNodesPerRun int64, nodes []MaintenanceRunNodeView, reboot string, standalone bool, startedAt time.Time, status string, stopRequested bool, windowEnd time.Time, windowStart time.Time) *MaintenanceRunView {
 	this := MaintenanceRunView{}
 	this.Counts = counts
+	this.DrainMode = drainMode
 	this.Id = id
 	this.MaintenancePct = maintenancePct
 	this.MaxNodesPerRun = maxNodesPerRun
@@ -134,6 +137,30 @@ func (o *MaintenanceRunView) GetCountsOk() (*MaintenanceRunCounts, bool) {
 // SetCounts sets field value
 func (o *MaintenanceRunView) SetCounts(v MaintenanceRunCounts) {
 	o.Counts = v
+}
+
+// GetDrainMode returns the DrainMode field value
+func (o *MaintenanceRunView) GetDrainMode() string {
+	if o == nil {
+		var ret string
+		return ret
+	}
+
+	return o.DrainMode
+}
+
+// GetDrainModeOk returns a tuple with the DrainMode field value
+// and a boolean to check if the value has been set.
+func (o *MaintenanceRunView) GetDrainModeOk() (*string, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.DrainMode, true
+}
+
+// SetDrainMode sets field value
+func (o *MaintenanceRunView) SetDrainMode(v string) {
+	o.DrainMode = v
 }
 
 // GetError returns the Error field value if set, zero value otherwise.
@@ -640,6 +667,7 @@ func (o MaintenanceRunView) ToMap() (map[string]interface{}, error) {
 		toSerialize["$schema"] = o.Schema
 	}
 	toSerialize["counts"] = o.Counts
+	toSerialize["drain_mode"] = o.DrainMode
 	if !IsNil(o.Error) {
 		toSerialize["error"] = o.Error
 	}
@@ -683,6 +711,7 @@ func (o *MaintenanceRunView) UnmarshalJSON(data []byte) (err error) {
 	// that every required field exists as a key in the generic map.
 	requiredProperties := []string{
 		"counts",
+		"drain_mode",
 		"id",
 		"maintenance_pct",
 		"max_nodes_per_run",
