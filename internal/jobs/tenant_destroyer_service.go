@@ -97,25 +97,27 @@ func (d *TenantDestroyerService) DestroyOrganization(ctx context.Context, organi
 
 	return d.controlDB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		orgID := org.ID.String()
+		// Full literal statements, children before parents. orgID is the only
+		// value and it is always a bound parameter; nothing here is assembled.
 		deletes := []struct {
 			table string
-			where string
+			stmt  string
 		}{
-			{"lair_desired_resources", "lair_desired_generation_id IN (SELECT id FROM lair_desired_generations WHERE organization_id = ?)"},
-			{"lair_desired_generations", "organization_id = ?"},
-			{"task_executions", "task_id IN (SELECT id FROM tasks WHERE organization_id = ?)"},
-			{"tasks", "organization_id = ?"},
-			{"lairs", "organization_id = ?"},
-			{"token_sessions", "organization_id = ?"},
-			{"tenant_resource_subscriptions", "organization_id = ?"},
-			{"impersonation_grants", "organization_id = ?"},
-			{"auth_audit_events", "organization_id = ?"},
-			{"memberships", "organization_id = ?"},
-			{"organizations", "id = ?"},
+			{"lair_desired_resources", `DELETE FROM lair_desired_resources WHERE lair_desired_generation_id IN (SELECT id FROM lair_desired_generations WHERE organization_id = ?)`},
+			{"lair_desired_generations", `DELETE FROM lair_desired_generations WHERE organization_id = ?`},
+			{"task_executions", `DELETE FROM task_executions WHERE task_id IN (SELECT id FROM tasks WHERE organization_id = ?)`},
+			{"tasks", `DELETE FROM tasks WHERE organization_id = ?`},
+			{"lairs", `DELETE FROM lairs WHERE organization_id = ?`},
+			{"token_sessions", `DELETE FROM token_sessions WHERE organization_id = ?`},
+			{"tenant_resource_subscriptions", `DELETE FROM tenant_resource_subscriptions WHERE organization_id = ?`},
+			{"impersonation_grants", `DELETE FROM impersonation_grants WHERE organization_id = ?`},
+			{"auth_audit_events", `DELETE FROM auth_audit_events WHERE organization_id = ?`},
+			{"memberships", `DELETE FROM memberships WHERE organization_id = ?`},
+			{"organizations", `DELETE FROM organizations WHERE id = ?`},
 		}
 
 		for _, d := range deletes {
-			if err := tx.Exec(fmt.Sprintf("DELETE FROM %s WHERE %s", d.table, d.where), orgID).Error; err != nil {
+			if err := tx.Exec(d.stmt, orgID).Error; err != nil {
 				return fmt.Errorf("delete from %s: %w", d.table, err)
 			}
 		}
