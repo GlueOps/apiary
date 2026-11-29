@@ -27,11 +27,12 @@ RUN corepack enable
 # The root .yarnrc.yml applies to ui/ (nodeLinker, checksumBehavior).
 COPY .yarnrc.yml ./
 COPY ui/package.json ui/yarn.lock ui/
-RUN cd ui && yarn install --immutable
-COPY ui/ ui/
+WORKDIR /src/ui
+RUN yarn install --immutable
+COPY ui/ ./
 # The SDK the UI imports is generated and committed under ui/src/sdk; nothing to
 # regenerate here. vite writes to ../internal/api/webdist.
-RUN mkdir -p internal/api/webdist && cd ui && yarn build
+RUN mkdir -p ../internal/api/webdist && yarn build
 
 # ---- 2 + 3. the agents and the server --------------------------------------
 FROM golang:1.27-alpine AS build
