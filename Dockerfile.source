@@ -1,0 +1,79 @@
+# Builds the control-plane image FROM SOURCE, for platforms that build straight
+# from the repository (Coolify). Set Coolify's "Dockerfile Location" to
+# /Dockerfile.source.
+#
+# The root Dockerfile cannot do this: it compiles nothing and copies binaries
+# goreleaser has already cross-compiled into linux/<arch>/. Built from a plain
+# checkout, its COPY finds nothing ("/linux/amd64/apiary": not found). That file
+# stays the release path; this one repeats the same steps goreleaser's hooks and
+# build entries run, in the same order:
+#
+#   1. the SPA, into internal/api/webdist (embedded by the server)
+#   2. the agents for every arch, into internal/agentdist/dist, with the stamp
+#      (embedded by the server, so a hypervisor can upgrade from it)
+#   3. the server, with buildinfo stamped
+#
+# If you change a step there, change it here too.
+#
+# The version: .git is excluded from the build context (see .dockerignore), so
+# there is no `git describe` here. Coolify passes SOURCE_COMMIT as a build arg
+# when "Include Source Commit in Build" is enabled; without it the image reports
+# "dev". The agents and the server get the SAME stamp, so WarnIfStale stays quiet.
+
+# ---- 1. the SPA ------------------------------------------------------------
+FROM node:24-alpine AS ui
+WORKDIR /src
+RUN corepack enable
+# The root .yarnrc.yml applies to ui/ (nodeLinker, checksumBehavior).
+COPY .yarnrc.yml ./
+COPY ui/package.json ui/yarn.lock ui/
+RUN cd ui && yarn install --immutable
+COPY ui/ ui/
+# The SDK the UI imports is generated and committed under ui/src/sdk; nothing to
+# regenerate here. vite writes to ../internal/api/webdist.
+RUN mkdir -p internal/api/webdist && cd ui && yarn build
+
+# ---- 2 + 3. the agents and the server --------------------------------------
+FROM golang:1.27-alpine AS build
+WORKDIR /src
+ARG SOURCE_COMMIT=""
+ENV CGO_ENABLED=0 GOTOOLCHAIN=auto
+# Module files first, so dependency downloads are cached across source changes.
+COPY go.mod go.sum go.work go.work.sum ./
+COPY agent/go.mod agent/go.sum agent/
+COPY pkg/proxmox/go.mod pkg/proxmox/go.sum pkg/proxmox/
+COPY sdk/go/go.mod sdk/go/go.sum sdk/go/
+RUN go mod download && (cd agent && GOWORK=off go mod download)
+COPY . .
+COPY --from=ui /src/internal/api/webdist internal/api/webdist
+RUN set -eu; \
+    commit="${SOURCE_COMMIT:-}"; \
+    if [ -n "$commit" ]; then v="dev-$(printf '%.7s' "$commit")"; else v="dev"; commit="none"; fi; \
+    date="$(date -u +%Y-%m-%dT%H:%M:%SZ)"; \
+    for arch in amd64 arm64; do \
+      ( cd agent && GOWORK=off GOOS=linux GOARCH="$arch" \
+        go build -trimpath -ldflags "-s -w -X main.version=$v -X main.commit=$(printf '%.7s' "$commit") -X main.date=$date" \
+        -o "../internal/agentdist/dist/apiary-agent_linux_$arch" . ); \
+    done; \
+    printf '%s' "$v" > internal/agentdist/dist/stamp; \
+    go build -trimpath \
+      -ldflags "-s -w -X github.com/glueops/apiary/internal/buildinfo.Version=$v -X github.com/glueops/apiary/internal/buildinfo.Commit=$(printf '%.7s' "$commit") -X github.com/glueops/apiary/internal/buildinfo.Date=$date" \
+      -o /out/apiary ./main.go
+
+# ---- runtime: identical to the release image --------------------------------
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+
+RUN apk --no-cache add ca-certificates tzdata \
+    && addgroup -S apiary \
+    && adduser -S -G apiary -H -s /sbin/nologin apiary
+
+COPY --from=build /out/apiary /usr/local/bin/apiary
+
+USER apiary
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD wget -qO- http://localhost:8080/healthz || exit 1
+
+ENTRYPOINT ["apiary"]
+CMD ["serve"]
