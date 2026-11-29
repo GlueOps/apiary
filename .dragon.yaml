@@ -1,5 +1,7 @@
 version: dragonguard/v1
-project: apiary
+# The platform project (guard.securitydragon.io), by UUID: the slug "apiary"
+# is not what the platform calls it, and `dragon push` 404s on it.
+project: 702fb054-78fc-4801-a3b3-75c44aefeee5
 
 # Asset context. This is what separates "CVSS 9.8" from "fix this today":
 # the same vulnerability is not the same problem in a public payments API and
