@@ -9240,6 +9240,7 @@ components:
           - failed
           - stopped
           - expired
+          - incomplete
           type: string
         stop_requested:
           type: boolean

@@ -107,7 +107,7 @@ type MaintenanceRunView struct {
 	ScheduleName  string                   `json:"schedule_name,omitempty"`
 	HiveID        string                   `json:"hive_id,omitempty" format:"uuid"`
 	Standalone    bool                     `json:"standalone"`
-	Status        string                   `json:"status" enum:"running,succeeded,failed,stopped,expired"`
+	Status        string                   `json:"status" enum:"running,succeeded,failed,stopped,expired,incomplete"`
 	Error         string                   `json:"error,omitempty"`
 	StopRequested bool                     `json:"stop_requested"`
 	Reboot        string                   `json:"reboot"`

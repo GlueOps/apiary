@@ -1621,7 +1621,7 @@ export type MaintenanceRunView = {
     schedule_name?: string;
     standalone: boolean;
     started_at: string;
-    status: 'running' | 'succeeded' | 'failed' | 'stopped' | 'expired';
+    status: 'running' | 'succeeded' | 'failed' | 'stopped' | 'expired' | 'incomplete';
     stop_requested: boolean;
     window_end: string;
     window_start: string;
@@ -3629,7 +3629,7 @@ export type MaintenanceRunViewWritable = {
     schedule_name?: string;
     standalone: boolean;
     started_at: string;
-    status: 'running' | 'succeeded' | 'failed' | 'stopped' | 'expired';
+    status: 'running' | 'succeeded' | 'failed' | 'stopped' | 'expired' | 'incomplete';
     stop_requested: boolean;
     window_end: string;
     window_start: string;

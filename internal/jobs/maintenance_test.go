@@ -682,8 +682,8 @@ func TestMaintenanceOneRunPerWindow(t *testing.T) {
 	f.node("hv1", noAgent())
 	f.window(f.hive)
 	f.tick()
-	// Finished, not succeeded: a run that upgraded nothing fails (see
-	// TestMaintenanceARunThatUpgradedNothingFails). What matters here is only
+	// Finished, not succeeded: a run that upgraded nothing is incomplete (see
+	// TestMaintenanceARunThatUpgradedNothingIsIncomplete). What matters here is only
 	// that it is over, so the window has had its one run.
 	if st := f.run().Status; st == tenant.MaintenanceRunRunning {
 		t.Fatalf("setup: a run with nothing to do finishes at once, got %s", st)
@@ -734,8 +734,8 @@ func TestMaintenanceAuditsItsCordons(t *testing.T) {
 // A run that upgraded nothing is not a success. Seen live: "Run now" started
 // while every agent was restarting after an agent upgrade; all five nodes were
 // skipped as unavailable, and the run reported "succeeded" with 0 of 5 upgraded.
-// The skips are right; calling it a success is not.
-func TestMaintenanceARunThatUpgradedNothingFails(t *testing.T) {
+// The skips are right; calling it a success is not, and neither is "failed".
+func TestMaintenanceARunThatUpgradedNothingIsIncomplete(t *testing.T) {
 	f := newFleet(t, "dc1")
 	restarting := func(_, bee map[string]any) {
 		bee["unavailable_until"] = time.Now().UTC().Add(10 * time.Minute)
@@ -750,8 +750,9 @@ func TestMaintenanceARunThatUpgradedNothingFails(t *testing.T) {
 	if got := statuses(r); got != "hv1=skipped hv2=skipped" {
 		t.Fatalf("setup: got %s", got)
 	}
-	if r.Status != tenant.MaintenanceRunFailed {
-		t.Fatalf("a run that touched no host reported %q", r.Status)
+	// Not succeeded (no host was maintained) and not failed (nothing broke).
+	if r.Status != tenant.MaintenanceRunIncomplete {
+		t.Fatalf("a run that touched no host reported %q, want incomplete", r.Status)
 	}
 	if !strings.Contains(r.Error, "no hypervisor was upgraded: all 2 were skipped") ||
 		!strings.Contains(r.Error, "restarting after an agent upgrade") {

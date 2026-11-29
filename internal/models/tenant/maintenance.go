@@ -45,6 +45,11 @@ const (
 	// Not a failure — nothing went wrong — but not a success either, and the
 	// nodes it never reached say so.
 	MaintenanceRunExpired = "expired"
+	// MaintenanceRunIncomplete is a run that upgraded NO node: every one was
+	// skipped (agents restarting, offline, flagged). Like expired, not a failure
+	// — nothing was attempted, so nothing broke — but not a success either, and
+	// the run's error says why the first node was skipped.
+	MaintenanceRunIncomplete = "incomplete"
 )
 
 // Run-node statuses.

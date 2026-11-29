@@ -387,7 +387,8 @@ func (d *runDriver) finish(nodes []tenant.MaintenanceRunNode, status, why, pendi
 	// A run that did not do what it was for is not an OK on the trail, and is
 	// said in the log too: nobody is watching the page at 03:00.
 	outcome := tenant.AuditOutcomeOK
-	if status == tenant.MaintenanceRunFailed || status == tenant.MaintenanceRunExpired {
+	if status == tenant.MaintenanceRunFailed || status == tenant.MaintenanceRunExpired ||
+		status == tenant.MaintenanceRunIncomplete {
 		outcome = tenant.AuditOutcomeFailed
 	}
 	d.audits = append(d.audits, func(ctx context.Context) {
@@ -442,14 +443,15 @@ func budgetError(b tenant.MaintenanceBudget, failed, planned int, last tenant.Ma
 // A run that rebooted a node which did not come back must not read as a success
 // on the page or the trail.
 //
-// A run that upgraded NOTHING is not a success either. Every node skipped —
+// A run that upgraded NOTHING is not a success either, and not a failure: it
+// ends incomplete. Every node skipped —
 // agents restarting after an agent upgrade, all offline, all flagged — used to
 // finish "succeeded" with "0 of 5 upgraded", which reads as a maintained cluster
 // when not one host was touched.
 func (d *runDriver) finishWorked(nodes []tenant.MaintenanceRunNode, failed, planned int,
 	last tenant.MaintenanceRunNode, pendingReason string) error {
 	if worked, _, _ := tally(nodes); worked == 0 && len(nodes) > 0 {
-		return d.finish(nodes, tenant.MaintenanceRunFailed, nothingUpgraded(nodes), pendingReason)
+		return d.finish(nodes, tenant.MaintenanceRunIncomplete, nothingUpgraded(nodes), pendingReason)
 	}
 	if failed == 0 {
 		return d.finish(nodes, tenant.MaintenanceRunSucceeded, "", pendingReason)
