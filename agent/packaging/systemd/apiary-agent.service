@@ -68,7 +68,7 @@ Environment=AGENT_STATE_PATH=/var/lib/apiary-agent/state.db
 # refusing to start where nothing reads the reason.
 EnvironmentFile=-/etc/apiary-agent/agent.env
 
-# HARDENING, AND THE THREE THINGS IT MUST NOT TAKE AWAY.
+# HARDENING, AND THE FOUR THINGS IT MUST NOT TAKE AWAY.
 #
 # Every directive here narrows what "runs as root" means. The temptation is to
 # add more; the constraint is that this agent's PRIMARY JOB is `apt-get
@@ -96,13 +96,25 @@ EnvironmentFile=-/etc/apiary-agent/agent.env
 #                "unshare: unshare failed: Operation not permitted" and
 #                initramfs-tools is left unconfigured.
 #
+# A fourth, RestrictSUIDSGID, was removed later, because the run that exposes it
+# is rarer: it only fails when an upgrade ships a package containing a setuid or
+# setgid file, which none of the three runs above did.
+#
+#   RestrictSUIDSGID  denies setting the set-user-ID and set-group-ID bits. dpkg
+#                sets them when it unpacks such a file, so the unpack fails, dpkg
+#                rolls the package back, and apt exits 100. Hit on a PVE 9 node
+#                upgrading sudo (/usr/bin/sudo is setuid root): dpkg.log shows
+#                sudo half-configured and then reinstalled at the OLD version, and
+#                the dist-upgrade stops there with the rest of the run unconfigured.
+#                sudo, passwd, mount, util-linux and pve's own setuid helpers all
+#                take this path on their next security update.
+#
 # What remains is everything that costs this agent nothing.
 NoNewPrivileges=yes
 ProtectHostname=yes
 ProtectKernelLogs=yes
 ProtectControlGroups=yes
 RestrictRealtime=yes
-RestrictSUIDSGID=yes
 LockPersonality=yes
 
 # Granted back explicitly. NoNewPrivileges above still prevents GAINING
@@ -110,8 +122,8 @@ LockPersonality=yes
 # performs on itself.
 AmbientCapabilities=CAP_SETUID CAP_SETGID
 
-# NOT ProtectHome, NOT RestrictNamespaces, NOT ProtectSystem=strict, NOT
-# ProtectKernelModules: see above. Each of these was measured against a real
+# NOT ProtectHome, NOT RestrictNamespaces, NOT RestrictSUIDSGID, NOT
+# ProtectSystem=strict, NOT ProtectKernelModules: see above. Each of these was measured against a real
 # dist-upgrade, not reasoned about.
 
 [Install]

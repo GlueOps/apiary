@@ -178,12 +178,18 @@ func keys(m map[string][]byte) []string {
 
 // The unit must not sandbox away the agent's primary job.
 //
-// This agent exists to run `apt-get dist-upgrade` on a Proxmox host. Three
+// This agent exists to run `apt-get dist-upgrade` on a Proxmox host. Four
 // directives break that, each failing at the NEXT step so the previous fix looks
 // like progress: without CAP_SETUID apt cannot drop to _apt and `apt-get update`
 // exits 100; ProtectHome makes /root read-only and the proxmox-kernel postinst
 // cannot write /root/.ssh; RestrictNamespaces blocks the unshare(2) that
-// proxmox-boot-sync uses, leaving initramfs-tools unconfigured.
+// proxmox-boot-sync uses, leaving initramfs-tools unconfigured; and
+// RestrictSUIDSGID denies the setuid bit dpkg sets when it unpacks sudo (or any
+// setuid binary), so the package is rolled back and apt exits 100.
+//
+// RestrictSUIDSGID used to be listed below as hardening that "costs nothing".
+// It costs every upgrade that touches a setuid file, which is only rarer, not
+// free — so it moved from the required list to the forbidden one.
 //
 // Measured against a live node, not reasoned about. This test is here so the
 // next person tightening the unit has to delete an explanation rather than
@@ -207,6 +213,7 @@ func TestTheUnitDoesNotSandboxAwayDistUpgrade(t *testing.T) {
 		"RestrictNamespaces=yes",
 		"ProtectSystem=strict",
 		"ProtectKernelModules=yes",
+		"RestrictSUIDSGID=yes",
 	} {
 		if has(forbidden) {
 			t.Errorf("%s breaks apt dist-upgrade on Proxmox; see the comment above it in the unit", forbidden)
@@ -222,7 +229,6 @@ func TestTheUnitDoesNotSandboxAwayDistUpgrade(t *testing.T) {
 	// hardening wholesale.
 	for _, required := range []string{
 		"NoNewPrivileges=yes",
-		"RestrictSUIDSGID=yes",
 		"LockPersonality=yes",
 	} {
 		if !has(required) {
