@@ -33,6 +33,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 import type {
   CreateMaintenanceScheduleRequestBody,
   MaintenanceRunView,
@@ -562,6 +563,48 @@ function RunNowDialog({
   );
 }
 
+/**
+ * Long text that wraps and, past `threshold` characters, is clamped to a few
+ * lines with a toggle. A dpkg failure runs to a dozen lines; unclamped, and in
+ * a table cell that never wrapped, one failed run widened the whole page.
+ */
+function Clamp({
+  text,
+  lines,
+  threshold,
+  className,
+}: {
+  text: string;
+  lines: 2 | 3;
+  threshold: number;
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > threshold;
+  return (
+    <div className={cn('min-w-0', className)}>
+      <p
+        className={cn(
+          'break-words whitespace-pre-wrap',
+          long && !open && (lines === 3 ? 'line-clamp-3' : 'line-clamp-2'),
+        )}
+        data-clamped={long && !open ? 'true' : undefined}
+      >
+        {text}
+      </p>
+      {long ? (
+        <button
+          type="button"
+          className="mt-1 text-xs font-medium text-foreground underline-offset-2 hover:underline"
+          onClick={() => setOpen((v) => !v)}
+        >
+          {open ? 'Show less' : 'Show more'}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 function ScheduleRow({ s }: { s: MaintenanceScheduleView }) {
   const qc = useQueryClient();
   const [editingOpen, setEditingOpen] = useState(false);
@@ -603,18 +646,20 @@ function ScheduleRow({ s }: { s: MaintenanceScheduleView }) {
 
   return (
     <TableRow>
-      <TableCell className="font-medium">
-        <div className="flex items-center gap-2">
+      <TableCell className="font-medium whitespace-normal">
+        <div className="flex flex-wrap items-center gap-2">
           {s.name}
           {s.open_now ? <Badge>open now</Badge> : null}
         </div>
       </TableCell>
-      <TableCell className="text-sm">{describe(s)}</TableCell>
-      <TableCell className="text-sm text-muted-foreground">
+      <TableCell className="text-sm break-words whitespace-normal">{describe(s)}</TableCell>
+      <TableCell className="text-sm whitespace-normal text-muted-foreground">
         {REBOOTS.find((r) => r.value === s.reboot)?.label ?? s.reboot}
       </TableCell>
-      <TableCell className="text-sm text-muted-foreground">{describeBudget(s)}</TableCell>
-      <TableCell className="text-sm text-muted-foreground tabular-nums">
+      <TableCell className="text-sm break-words whitespace-normal text-muted-foreground">
+        {describeBudget(s)}
+      </TableCell>
+      <TableCell className="text-sm whitespace-normal text-muted-foreground tabular-nums">
         {s.kind === 'once' && s.last_window_at
           ? 'done'
           : s.enabled
@@ -694,8 +739,8 @@ function StrikeRow({ h }: { h: MaintenanceStrikesView }) {
           {!h.schedulable ? <Badge variant="outline">cordoned</Badge> : null}
         </div>
       </TableCell>
-      <TableCell className="max-w-md text-xs break-words text-muted-foreground">
-        {when(h.latest_at)}: {h.latest_reason}
+      <TableCell className="max-w-md text-xs whitespace-normal text-muted-foreground">
+        <Clamp text={`${when(h.latest_at)}: ${h.latest_reason}`} lines={2} threshold={160} />
       </TableCell>
       <TableCell className="text-right whitespace-nowrap">
         <Button
@@ -735,17 +780,17 @@ function RunCard({ run }: { run: MaintenanceRunView }) {
   const skipped = nodes.filter((n) => n.status === 'skipped').length;
 
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <CardTitle className="flex items-center gap-2 text-base">
+          <div className="min-w-0">
+            <CardTitle className="flex flex-wrap items-center gap-2 text-base">
               {run.schedule_name || 'Maintenance run'} <RunBadge status={run.status} />
               {run.stop_requested && run.status === 'running' ? (
                 <Badge variant="secondary">stopping</Badge>
               ) : null}
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="break-words">
               Window {when(run.window_start)} – {when(run.window_end)} · {done} of {nodes.length}{' '}
               upgraded
               {skipped ? ` · ${skipped} skipped` : ''} · {describeBudget(run)}
@@ -762,7 +807,9 @@ function RunCard({ run }: { run: MaintenanceRunView }) {
             </Button>
           ) : null}
         </div>
-        {run.error ? <p className="text-sm text-amber-500">{run.error}</p> : null}
+        {run.error ? (
+          <Clamp text={run.error} lines={3} threshold={240} className="text-sm text-amber-500" />
+        ) : null}
       </CardHeader>
       <CardContent>
         {nodes.length === 0 ? (
@@ -787,10 +834,16 @@ function RunCard({ run }: { run: MaintenanceRunView }) {
                         {n.left_cordoned ? <Badge variant="outline">left cordoned</Badge> : null}
                       </div>
                     </TableCell>
-                    <TableCell className="max-w-md text-xs break-words text-muted-foreground">
-                      {n.status === 'upgrading' && n.deadline
-                        ? `in progress; given up on at ${when(n.deadline)}`
-                        : n.reason}
+                    <TableCell className="max-w-md min-w-48 text-xs whitespace-normal text-muted-foreground">
+                      <Clamp
+                        text={
+                          n.status === 'upgrading' && n.deadline
+                            ? `in progress; given up on at ${when(n.deadline)}`
+                            : (n.reason ?? '')
+                        }
+                        lines={2}
+                        threshold={160}
+                      />
                     </TableCell>
                   </TableRow>
                 ))}
@@ -839,11 +892,16 @@ export const Maintenance = () => {
   const [runningNow, setRunningNow] = useState(false);
 
   const mine = (schedules.data?.schedules ?? []).filter((s) => inScope(scope, s));
+  // Finished one-off windows ("Run now" leaves one behind each time) fold away;
+  // they are kept, and delete still works once shown.
+  const [showFinished, setShowFinished] = useState(false);
+  const finished = mine.filter(finishedOnce);
+  const shownWindows = showFinished ? mine : mine.filter((s) => !finishedOnce(s));
   const myRuns = (runs.data?.runs ?? []).filter((r) => inScope(scope, r));
   const active = myRuns.some((r) => r.status === 'running');
 
   return (
-    <div className="w-full space-y-6 p-6">
+    <div className="w-full min-w-0 space-y-6 p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-heading text-2xl">Maintenance</h1>
@@ -915,9 +973,16 @@ export const Maintenance = () => {
         </p>
       ) : null}
 
-      <Card>
+      <Card className="min-w-0">
         <CardHeader>
-          <CardTitle className="text-base">Windows</CardTitle>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle className="text-base">Windows</CardTitle>
+            {finished.length > 0 ? (
+              <Button size="sm" variant="ghost" onClick={() => setShowFinished((v) => !v)}>
+                {showFinished ? 'Hide finished' : `Show ${finished.length} finished`}
+              </Button>
+            ) : null}
+          </div>
         </CardHeader>
         <CardContent>
           {schedules.isError ? (
@@ -927,6 +992,11 @@ export const Maintenance = () => {
           ) : mine.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               No windows for {scopeName}. Nothing here is upgraded on a schedule.
+            </p>
+          ) : shownWindows.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No upcoming windows for {scopeName}; {finished.length} finished one-off window
+              {finished.length === 1 ? '' : 's'} hidden.
             </p>
           ) : (
             <div className="overflow-x-auto">
@@ -942,7 +1012,7 @@ export const Maintenance = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {mine.map((s) => (
+                  {shownWindows.map((s) => (
                     <ScheduleRow key={s.id} s={s} />
                   ))}
                 </TableBody>
@@ -953,7 +1023,7 @@ export const Maintenance = () => {
       </Card>
 
       {myStrikes.length > 0 ? (
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle className="text-base">Needs attention</CardTitle>
             <CardDescription>

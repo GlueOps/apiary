@@ -125,6 +125,8 @@ describe('Maintenance', () => {
       ],
     );
     renderPage();
+    // Finished one-offs are folded away by default; reveal it.
+    await userEvent.click(await screen.findByRole('button', { name: 'Show 1 finished' }));
     await screen.findByText('last week');
     expect(screen.queryByRole('button', { name: 'Resume' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Edit last week' })).toBeNull();
@@ -357,5 +359,109 @@ describe('Maintenance', () => {
         ),
       ).toBe(true),
     );
+  });
+
+  const aRun = (extra: Record<string, unknown>) => ({
+    id: 'r1',
+    hive_id: 'h1',
+    standalone: false,
+    schedule_name: 'tonight',
+    status: 'failed',
+    stop_requested: false,
+    reboot: 'if-needed',
+    window_start: '2026-11-02T02:00:00Z',
+    window_end: '2026-11-02T06:00:00Z',
+    started_at: '2026-11-02T02:00:00Z',
+    nodes: [],
+    ...extra,
+  });
+
+  it('clamps a long run error behind Show more, and wraps it', async () => {
+    const long = 'dpkg is left inconsistent and could not be repaired automatically. '.repeat(8);
+    stubApi([aRun({ error: long })]);
+    renderPage();
+
+    const text = await screen.findByText(long.trim());
+    expect(text).toHaveAttribute('data-clamped', 'true');
+    expect(text.className).toContain('line-clamp-3');
+    expect(text.className).toContain('break-words');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
+    expect(text).not.toHaveAttribute('data-clamped');
+    await userEvent.click(screen.getByRole('button', { name: 'Show less' }));
+    expect(text).toHaveAttribute('data-clamped', 'true');
+  });
+
+  it('shows a short run error whole, with no toggle', async () => {
+    stubApi([aRun({ error: 'hv1 did not complete: exit status 100' })]);
+    renderPage();
+    const text = await screen.findByText('hv1 did not complete: exit status 100');
+    expect(text).not.toHaveAttribute('data-clamped');
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
+  });
+
+  // Table cells default to whitespace-nowrap; a long node reason in one made
+  // the whole page scroll sideways.
+  it('lets a long node reason wrap rather than widen the page', async () => {
+    const reason =
+      'the upgrade failed: detached runner: ask systemd about the step: systemctl show '.repeat(4);
+    stubApi([
+      aRun({
+        nodes: [{ hypervisor_id: 'a', name: 'hv1', status: 'failed', reason, left_cordoned: true }],
+      }),
+    ]);
+    renderPage();
+    const text = await screen.findByText(reason.trim());
+    expect(text).toHaveAttribute('data-clamped', 'true');
+    expect(text.closest('td')?.className).toContain('whitespace-normal');
+  });
+
+  it('hides finished one-off windows until asked', async () => {
+    stubApi(
+      [],
+      [
+        { ...weekly, enabled: true },
+        {
+          ...weekly,
+          id: 's2',
+          name: 'Run now yesterday',
+          kind: 'once',
+          once_at: '2026-10-01T02:00:00Z',
+          last_window_at: '2026-10-01T02:00:00Z',
+          weekdays: null,
+          next_openings: null,
+        },
+      ],
+    );
+    renderPage();
+    await screen.findByText('weekly');
+    expect(screen.queryByText('Run now yesterday')).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show 1 finished' }));
+    expect(await screen.findByText('Run now yesterday')).toBeTruthy();
+    // Still deletable once shown.
+    expect(screen.getByRole('button', { name: 'Delete Run now yesterday' })).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Hide finished' }));
+    expect(screen.queryByText('Run now yesterday')).toBeNull();
+  });
+
+  it('says so when every window is a finished one-off', async () => {
+    stubApi(
+      [],
+      [
+        {
+          ...weekly,
+          name: 'Run now yesterday',
+          kind: 'once',
+          once_at: '2026-10-01T02:00:00Z',
+          last_window_at: '2026-10-01T02:00:00Z',
+          weekdays: null,
+          next_openings: null,
+        },
+      ],
+    );
+    renderPage();
+    expect(await screen.findByText(/1 finished one-off window\s+hidden/)).toBeTruthy();
   });
 });
