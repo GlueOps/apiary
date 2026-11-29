@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"os"
 	"os/signal"
@@ -36,6 +37,13 @@ func run() int {
 	defer stop()
 
 	if err := agent.ExecuteContext(ctx); err != nil {
+		// Stopped by a signal is a clean exit, not a failure. Reporting it as one
+		// printed "Error: context canceled" with the usage text on every
+		// `systemctl stop` and reboot, and exited 1, so systemd recorded each
+		// ordinary stop as the service failing.
+		if errors.Is(err, context.Canceled) && ctx.Err() != nil {
+			return 0
+		}
 		log.Print(err)
 		return 1
 	}

@@ -18,6 +18,10 @@ var startCmd = &cobra.Command{
 	Use:   "start",
 	Short: "Run the fleet agent",
 	RunE: func(cmd *cobra.Command, _ []string) error {
+		// Past flag parsing, so any error from here is a runtime one: no usage
+		// text, and main reports it once rather than cobra printing it too.
+		cmd.SilenceUsage = true
+		cmd.SilenceErrors = true
 		ctx := cmd.Context()
 
 		cfg, err := loadConfig()
@@ -64,7 +68,8 @@ var startCmd = &cobra.Command{
 		// expectedly-absent — which suppresses exactly the alerting that should
 		// resume now.
 		if err := b.Back(ctx); err != nil {
-			slog.WarnContext(ctx, "could not report that this host is back; continuing", "error", err)
+			slog.WarnContext(ctx, "could not report that this host is back yet; "+
+				"it will be sent with the next heartbeat", "error", err)
 		}
 
 		slog.InfoContext(ctx, "fleet agent started",

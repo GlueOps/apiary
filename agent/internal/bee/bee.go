@@ -84,6 +84,14 @@ type Bee struct {
 	executors map[string]Executor
 	notify    *notifier
 
+	// backPending is set until the control plane has ACCEPTED a "back" report.
+	// Back is sent at start-up, which is exactly when the network is least
+	// likely to answer: network-online.target on a Proxmox host means ifupdown
+	// finished, not that DNS resolves, and a bridge still in its forwarding
+	// delay drops the first lookups. Carried on every heartbeat until one lands,
+	// so a failed first attempt is a retry rather than a lost report.
+	backPending atomic.Bool
+
 	// corosyncReload repairs a running corosync left behind its own
 	// configuration file; see fleetops.CorosyncReload.
 	corosyncReload *fleetops.CorosyncReload
@@ -373,7 +381,10 @@ func (b *Bee) heartbeatLocked(ctx context.Context, o heartbeatOpts) (bool, error
 		body.SetAppliedMembershipDigest(digest)
 	}
 
-	if o.back {
+	// A fresh declaration wins over a pending "back": a host that has just
+	// announced another reboot is not back, whatever the last boot left owed.
+	back := o.back || (o.unavailableFor == 0 && b.backPending.Load())
+	if back {
 		body.SetBack(true)
 	} else if o.unavailableFor > 0 {
 		body.SetUnavailableForSeconds(int64(o.unavailableFor.Seconds()))
@@ -403,6 +414,12 @@ func (b *Bee) heartbeatLocked(ctx context.Context, o heartbeatOpts) (bool, error
 			return b.heartbeatLocked(ctx, o)
 		}
 		return false, err
+	}
+	if back {
+		b.backPending.Store(false)
+	} else if o.unavailableFor > 0 {
+		// Declared unavailable again; any "back" still owed is superseded.
+		b.backPending.Store(false)
 	}
 	// Recorded, not acted on here. Converging takes seconds and can roll back with
 	// its own heartbeat, and doing that while holding declareMu would deadlock
@@ -602,7 +619,13 @@ func (b *Bee) execute(ctx context.Context, t store.Task) {
 
 // Back withdraws a standing unavailability declaration. Called once at start-up:
 // a bee that has come up after a declared reboot is, by definition, back.
+//
+// If this first attempt fails, the report is NOT lost: it stays pending and
+// rides on every later heartbeat until one is accepted. It used to be a single
+// attempt, so a host whose DNS was not answering yet stayed "expectedly absent"
+// until its declaration ran out, with alerting suppressed the whole time.
 func (b *Bee) Back(ctx context.Context) error {
+	b.backPending.Store(true)
 	_, err := b.heartbeat(ctx, heartbeatOpts{back: true})
 	return err
 }

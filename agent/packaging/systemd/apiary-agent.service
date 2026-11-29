@@ -3,7 +3,10 @@ Description=APIary fleet agent (bee)
 Documentation=https://github.com/glueops/apiary
 # Wants, not Requires: the agent's job includes reporting that this host is back
 # after a reboot, and a hard dependency on the network being "online" would
-# delay exactly the heartbeat the control plane is waiting for. It retries.
+# delay exactly the heartbeat the control plane is waiting for. It retries:
+# "online" on a Proxmox host means ifupdown finished, not that DNS answers, so
+# the first "back" report can fail, and it is carried on every heartbeat until
+# one is accepted.
 Wants=network-online.target
 After=network-online.target
 
