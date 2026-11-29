@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
-import { IconPlayerPlay, IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
+import { IconPencil, IconPlayerPlay, IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
@@ -167,23 +167,75 @@ function blankDraft(): Draft {
   };
 }
 
+/** A datetime-local value ("YYYY-MM-DDTHH:mm", local time) for an ISO instant. */
+function toLocalInput(iso?: string): string {
+  if (!iso) return '';
+  const t = new Date(iso);
+  if (Number.isNaN(t.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return (
+    `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}` +
+    `T${pad(t.getHours())}:${pad(t.getMinutes())}`
+  );
+}
+
+/** The form, filled from an existing window. */
+function draftFrom(s: MaintenanceScheduleView): Draft {
+  const blank = blankDraft();
+  return {
+    name: s.name,
+    kind: s.kind === 'once' ? 'once' : 'recurring',
+    weekdays: s.weekdays?.length ? [...s.weekdays] : blank.weekdays,
+    startTime: s.start_time || blank.startTime,
+    timezone: s.timezone || blank.timezone,
+    onceAt: toLocalInput(s.once_at),
+    duration: s.duration_minutes,
+    reboot: s.reboot as Draft['reboot'],
+    maxNodes: s.max_nodes_per_run ?? 0,
+    pct: s.maintenance_pct ?? 0,
+  };
+}
+
 /**
- * Writing a window. The consequence is stated in the dialog itself, not in a
- * help page: a window reboots hypervisors with their guests on them.
+ * Writing a window — a new one, or, given `editing`, changes to an existing one.
+ * The consequence is stated in the dialog itself, not in a help page: a window
+ * reboots hypervisors with their guests on them.
+ *
+ * AN EDIT APPLIES FROM THE NEXT RUN. A run copies everything it acts on when it
+ * starts (reboot policy, failure budget, its window's start and end, its
+ * nodes), so changing the window cannot reach a run already under way — and
+ * the dialog says so rather than leaving an operator to wonder.
  */
 function WindowDialog({
   open,
   onOpenChange,
   scope,
   scopeName,
+  editing,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   scope: string;
   scopeName: string;
+  editing?: MaintenanceScheduleView;
 }) {
   const qc = useQueryClient();
-  const [d, setD] = useState<Draft>(blankDraft);
+  const [d, setD] = useState<Draft>(() => (editing ? draftFrom(editing) : blankDraft()));
+  // Refilled every time it opens, so a cancelled edit does not linger into the
+  // next one and an edit shows the window as it is now, not as it was.
+  useEffect(() => {
+    if (open) setD(editing ? draftFrom(editing) : blankDraft());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, editing?.id]);
+  const save = useMutation({
+    ...fleetMaintenanceSchedulesUpdateMutation(),
+    onSuccess: () => {
+      toast.success('Saved. The change applies from the next run.');
+      void qc.invalidateQueries({ queryKey: fleetMaintenanceSchedulesListQueryKey() });
+      onOpenChange(false);
+    },
+    onError: (e) => toast.error(errorDetail(e, 'Could not save the window')),
+  });
   const create = useMutation({
     ...fleetMaintenanceSchedulesCreateMutation(),
     onSuccess: (res) => {
@@ -204,7 +256,31 @@ function WindowDialog({
         : [...cur.weekdays, day].sort(),
     }));
 
+  const timing =
+    d.kind === 'recurring'
+      ? { weekdays: d.weekdays, start_time: d.startTime, timezone: d.timezone }
+      : { once_at: d.onceAt ? new Date(d.onceAt).toISOString() : undefined };
+
   const submit = () => {
+    if (editing) {
+      // The whole window, because the update replaces it. Scope is not
+      // editable — moving a window to another cluster is a different window —
+      // and enabled is carried over: pausing is its own button.
+      save.mutate({
+        path: { id: editing.id },
+        body: {
+          name: d.name.trim(),
+          kind: d.kind,
+          duration_minutes: d.duration,
+          reboot: d.reboot,
+          enabled: editing.enabled,
+          max_nodes_per_run: d.maxNodes,
+          maintenance_pct: d.pct,
+          ...timing,
+        },
+      });
+      return;
+    }
     const body: CreateMaintenanceScheduleRequestBody = {
       name: d.name.trim(),
       kind: d.kind,
@@ -214,9 +290,7 @@ function WindowDialog({
       max_nodes_per_run: d.maxNodes,
       maintenance_pct: d.pct,
       ...(scope === STANDALONE ? { standalone: true } : { hive_id: scope }),
-      ...(d.kind === 'recurring'
-        ? { weekdays: d.weekdays, start_time: d.startTime, timezone: d.timezone }
-        : { once_at: d.onceAt ? new Date(d.onceAt).toISOString() : undefined }),
+      ...timing,
     };
     create.mutate({ body });
   };
@@ -225,12 +299,24 @@ function WindowDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>New maintenance window — {scopeName}</DialogTitle>
+          <DialogTitle>
+            {editing
+              ? `Edit maintenance window — ${editing.name}`
+              : `New maintenance window — ${scopeName}`}
+          </DialogTitle>
           <DialogDescription>
             In the window each hypervisor is cordoned, upgraded and rebooted in turn, one at a time.
             Guests on a hypervisor go down with it. One that fails or does not come back stays
             cordoned, and by default stops the run.
           </DialogDescription>
+          {editing ? (
+            <p className="text-sm font-medium" data-testid="edit-applies-next-run">
+              Changes apply from the next run.
+              {editing.open_now
+                ? ' This window is open now: the run already under way keeps the settings it started with.'
+                : ' A run already under way keeps the settings it started with.'}
+            </p>
+          ) : null}
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
@@ -381,9 +467,15 @@ function WindowDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button disabled={create.isPending || !d.name.trim()} onClick={submit}>
-            {create.isPending ? 'Scheduling…' : 'Schedule'}
-          </Button>
+          {editing ? (
+            <Button disabled={save.isPending || !d.name.trim()} onClick={submit}>
+              {save.isPending ? 'Saving…' : 'Save'}
+            </Button>
+          ) : (
+            <Button disabled={create.isPending || !d.name.trim()} onClick={submit}>
+              {create.isPending ? 'Scheduling…' : 'Schedule'}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -472,6 +564,7 @@ function RunNowDialog({
 
 function ScheduleRow({ s }: { s: MaintenanceScheduleView }) {
   const qc = useQueryClient();
+  const [editingOpen, setEditingOpen] = useState(false);
   const refresh = () =>
     void qc.invalidateQueries({ queryKey: fleetMaintenanceSchedulesListQueryKey() });
   const update = useMutation({
@@ -533,6 +626,15 @@ function ScheduleRow({ s }: { s: MaintenanceScheduleView }) {
       <TableCell className="text-right whitespace-nowrap">
         {finishedOnce(s) ? null : (
           <>
+            <Button
+              size="sm"
+              variant="outline"
+              aria-label={`Edit ${s.name}`}
+              onClick={() => setEditingOpen(true)}
+            >
+              <IconPencil className="size-4" />
+              Edit
+            </Button>{' '}
             <Button size="sm" variant="outline" disabled={update.isPending} onClick={toggle}>
               {s.enabled ? 'Pause' : 'Resume'}
             </Button>{' '}
@@ -550,6 +652,13 @@ function ScheduleRow({ s }: { s: MaintenanceScheduleView }) {
         >
           <IconTrash className="size-4" />
         </Button>
+        <WindowDialog
+          open={editingOpen}
+          onOpenChange={setEditingOpen}
+          scope={s.standalone ? STANDALONE : (s.hive_id ?? '')}
+          scopeName={s.hive_name ?? 'hypervisors in no cluster'}
+          editing={s}
+        />
       </TableCell>
     </TableRow>
   );

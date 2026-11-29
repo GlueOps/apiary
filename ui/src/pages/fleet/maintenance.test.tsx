@@ -127,6 +127,7 @@ describe('Maintenance', () => {
     renderPage();
     await screen.findByText('last week');
     expect(screen.queryByRole('button', { name: 'Resume' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Edit last week' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Delete last week' })).toBeTruthy();
   });
 
@@ -202,6 +203,75 @@ describe('Maintenance', () => {
       max_nodes_per_run: 12,
       maintenance_pct: 30,
     });
+  });
+
+  const weekly = {
+    id: 's1',
+    hive_id: 'h1',
+    hive_name: 'dc1',
+    standalone: false,
+    name: 'weekly',
+    kind: 'recurring',
+    weekdays: [0],
+    start_time: '02:00',
+    timezone: 'Europe/Helsinki',
+    duration_minutes: 120,
+    reboot: 'if-needed',
+    enabled: false,
+    open_now: false,
+    next_openings: [],
+    max_nodes_per_run: 12,
+    maintenance_pct: 30,
+  };
+
+  it('edits a window in place: the change saved, everything else kept', async () => {
+    const sent = stubApi([], [weekly]);
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit weekly' }));
+
+    // Pre-filled from the window, not blank.
+    const name = await screen.findByLabelText('Name');
+    expect(name).toHaveValue('weekly');
+    expect(screen.getByLabelText('Opens at')).toHaveValue('02:00');
+    expect(screen.getByTestId('edit-applies-next-run')).toHaveTextContent(
+      'Changes apply from the next run.',
+    );
+
+    await userEvent.clear(screen.getByLabelText('Length (minutes)'));
+    await userEvent.type(screen.getByLabelText('Length (minutes)'), '240');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(sent.some((s) => s.method === 'PUT')).toBe(true));
+    const put = sent.find((s) => s.method === 'PUT')!;
+    expect(put.url).toContain('/fleet/maintenance/schedules/s1');
+    expect(put.body).toMatchObject({
+      name: 'weekly',
+      kind: 'recurring',
+      weekdays: [0],
+      start_time: '02:00',
+      timezone: 'Europe/Helsinki',
+      duration_minutes: 240,
+      reboot: 'if-needed',
+      // A paused window stays paused: editing is not resuming.
+      enabled: false,
+      // The update replaces the window, so the budget must ride along.
+      max_nodes_per_run: 12,
+      maintenance_pct: 30,
+    });
+    // Scope is not editable; an edit never moves a window to another cluster.
+    expect(put.body).not.toHaveProperty('hive_id');
+    expect(put.body).not.toHaveProperty('standalone');
+    // Editing never creates a second window.
+    expect(sent.some((s) => s.method === 'POST')).toBe(false);
+  });
+
+  it('says a run already under way is not affected when the window is open now', async () => {
+    stubApi([], [{ ...weekly, enabled: true, open_now: true }]);
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit weekly' }));
+    expect(await screen.findByTestId('edit-applies-next-run')).toHaveTextContent(
+      /open now: the run already under way keeps the settings it started with/,
+    );
   });
 
   it('lists a flagged hypervisor in scope and acknowledges it by id', async () => {
