@@ -604,3 +604,35 @@ func TestPollingDoesNotReclaimATaskTheBeeAlreadyHolds(t *testing.T) {
 		t.Fatal("the lease was not extended, so a long task would lose its claim mid-flight")
 	}
 }
+
+// A task's structured result is stored with its outcome, and a later report
+// that carries none (a progress update, a re-sent status) leaves it in place.
+// Guest migration depends on this: the control plane reads what moved where
+// from the result to bring guests home.
+func TestATaskResultIsStoredAndNotErasedByALaterReport(t *testing.T) {
+	db := fleetDB(t)
+	r := NewFleetRepoGorm(db)
+	hive := fleetSeedHive(t, db, "dc-result")
+	bee := fleetSeedBee(t, db, hive.ID, "hv-r")
+	task := tenant.FleetTask{BeeID: bee.ID, Kind: "fleet.host.migrate-guests",
+		Status: tenant.FleetTaskPending, CreatedByID: ptrUUID(uuid.New())}
+	if err := r.CreateTask(context.Background(), &task); err != nil {
+		t.Fatal(err)
+	}
+	want := `{"moves": [{"to": "hv02", "vmid": "101", "status": "moved"}]}`
+	if _, err := r.ReportTask(context.Background(), ReportTaskInput{BeeID: bee.ID, TaskID: task.ID,
+		Status: tenant.FleetTaskSucceeded, Result: []byte(want), Now: time.Now().UTC()}); err != nil {
+		t.Fatalf("report with result: %v", err)
+	}
+	if _, err := r.ReportTask(context.Background(), ReportTaskInput{BeeID: bee.ID, TaskID: task.ID,
+		Status: tenant.FleetTaskSucceeded, Now: time.Now().UTC()}); err != nil {
+		t.Fatalf("report without result: %v", err)
+	}
+	var got tenant.FleetTask
+	if err := db.First(&got, "id = ?", task.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if string(got.Result) != want {
+		t.Fatalf("result = %s, want %s", got.Result, want)
+	}
+}

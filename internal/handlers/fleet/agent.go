@@ -13,6 +13,7 @@ package fleet
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -279,6 +280,12 @@ type ReportRequest struct {
 		Status string `json:"status" required:"true" enum:"running,succeeded,failed,cancelled"`
 		Phase  string `json:"phase,omitempty" maxLength:"64"`
 		Error  string `json:"error,omitempty" maxLength:"2000"`
+		// Result is a task's structured outcome — what a guest migration moved
+		// where, for instance — for the control plane to act on. Kept as an
+		// object, not a string, so it is validated as JSON on the way in and
+		// stored as jsonb without a second parse. Absent leaves any earlier
+		// result in place.
+		Result map[string]any `json:"result,omitempty" doc:"A task's structured outcome, for task kinds that have one."`
 	}
 }
 
@@ -657,10 +664,19 @@ func RegisterBeeProtected(hapi huma.API, deps *app.Deps) error {
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity("invalid task id")
 		}
+		var resultJSON []byte
+		if len(in.Body.Result) > 0 {
+			b, merr := json.Marshal(in.Body.Result)
+			if merr != nil {
+				return nil, huma.Error422UnprocessableEntity("result is not serialisable JSON")
+			}
+			resultJSON = b
+		}
 
 		task, err := svc.Report(ctx, service.ReportInput{
 			Session: sess, TaskID: id,
 			Status: in.Body.Status, Phase: in.Body.Phase, Error: in.Body.Error,
+			Result: resultJSON,
 		})
 		if err != nil {
 			return nil, mapErr(ctx, err)

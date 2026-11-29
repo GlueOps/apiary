@@ -2189,6 +2189,12 @@ export type ReportRequestBody = {
     readonly $schema?: string;
     error?: string;
     phase?: string;
+    /**
+     * A task's structured outcome, for task kinds that have one.
+     */
+    result?: {
+        [key: string]: unknown;
+    };
     status: 'running' | 'succeeded' | 'failed' | 'cancelled';
 };
 
@@ -3932,6 +3938,12 @@ export type RemoveMemberResponseBodyWritable = {
 export type ReportRequestBodyWritable = {
     error?: string;
     phase?: string;
+    /**
+     * A task's structured outcome, for task kinds that have one.
+     */
+    result?: {
+        [key: string]: unknown;
+    };
     status: 'running' | 'succeeded' | 'failed' | 'cancelled';
 };
 

@@ -11004,6 +11004,8 @@ components:
         $schema: https://openapi-generator.tech
         error: error
         phase: phase
+        result:
+          key: ""
         status: running
       properties:
         $schema:
@@ -11017,6 +11019,10 @@ components:
         phase:
           maxLength: 64
           type: string
+        result:
+          additionalProperties:
+            nullable: true
+          description: "A task's structured outcome, for task kinds that have one."
         status:
           enum:
           - running
