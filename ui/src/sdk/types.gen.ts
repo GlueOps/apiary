@@ -1390,6 +1390,7 @@ export type ListMaintenanceRunsResponseBody = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
+    next_before?: string;
     runs: Array<MaintenanceRunView> | null;
 };
 
@@ -1580,6 +1581,18 @@ export type MfaVerifyResponseBody = {
     token_type: string;
 };
 
+export type MaintenanceRunCounts = {
+    failed: number;
+    pending: number;
+    skipped: number;
+    total: number;
+    /**
+     * Nodes whose turn finished: upgraded, or found nothing to upgrade.
+     */
+    upgraded: number;
+    upgrading: number;
+};
+
 export type MaintenanceRunNodeView = {
     deadline?: string;
     finished_at?: string;
@@ -1607,9 +1620,11 @@ export type MaintenanceRunView = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
+    counts: MaintenanceRunCounts;
     error?: string;
     finished_at?: string;
     hive_id?: string;
+    hive_name?: string;
     id: string;
     /**
      * The failure budget the run started with.
@@ -1619,6 +1634,9 @@ export type MaintenanceRunView = {
      * The node limit the run started with; 0 is every node.
      */
     max_nodes_per_run: number;
+    /**
+     * Every node's turn, in order. Empty when the list is asked for a summary.
+     */
     nodes: Array<MaintenanceRunNodeView> | null;
     reboot: string;
     schedule_id?: string;
@@ -1627,6 +1645,10 @@ export type MaintenanceRunView = {
     started_at: string;
     status: 'running' | 'succeeded' | 'failed' | 'stopped' | 'expired' | 'incomplete';
     stop_requested: boolean;
+    /**
+     * How the run came about, from its window's kind: scheduled (a recurring window) or one-off (Run now, or a one-off window). Absent when the window has since been deleted.
+     */
+    trigger?: 'scheduled' | 'one-off';
     window_end: string;
     window_start: string;
 };
@@ -3509,6 +3531,7 @@ export type ListHypervisorsResponseBodyWritable = {
 };
 
 export type ListMaintenanceRunsResponseBodyWritable = {
+    next_before?: string;
     runs: Array<MaintenanceRunViewWritable> | null;
 };
 
@@ -3615,9 +3638,11 @@ export type MfaVerifyResponseBodyWritable = {
 };
 
 export type MaintenanceRunViewWritable = {
+    counts: MaintenanceRunCounts;
     error?: string;
     finished_at?: string;
     hive_id?: string;
+    hive_name?: string;
     id: string;
     /**
      * The failure budget the run started with.
@@ -3627,6 +3652,9 @@ export type MaintenanceRunViewWritable = {
      * The node limit the run started with; 0 is every node.
      */
     max_nodes_per_run: number;
+    /**
+     * Every node's turn, in order. Empty when the list is asked for a summary.
+     */
     nodes: Array<MaintenanceRunNodeView> | null;
     reboot: string;
     schedule_id?: string;
@@ -3635,6 +3663,10 @@ export type MaintenanceRunViewWritable = {
     started_at: string;
     status: 'running' | 'succeeded' | 'failed' | 'stopped' | 'expired' | 'incomplete';
     stop_requested: boolean;
+    /**
+     * How the run came about, from its window's kind: scheduled (a recurring window) or one-off (Run now, or a one-off window). Absent when the window has since been deleted.
+     */
+    trigger?: 'scheduled' | 'one-off';
     window_end: string;
     window_start: string;
 };
@@ -6530,6 +6562,26 @@ export type FleetMaintenanceRunsListData = {
     path?: never;
     query?: {
         limit?: number;
+        /**
+         * Only runs in this cluster.
+         */
+        hive_id?: string;
+        /**
+         * Only runs over hypervisors in no cluster. Ignored with hive_id.
+         */
+        standalone?: boolean;
+        /**
+         * Only runs that ended this way (or are running).
+         */
+        status?: 'running' | 'succeeded' | 'failed' | 'stopped' | 'expired' | 'incomplete';
+        /**
+         * Only runs that started before this instant: pass the previous page's next_before to page back.
+         */
+        before?: string;
+        /**
+         * Leave each run's nodes out and keep only their counts, for a list of many runs.
+         */
+        summary?: boolean;
     };
     url: '/api/v1/fleet/maintenance/runs';
 };
@@ -6551,6 +6603,33 @@ export type FleetMaintenanceRunsListResponses = {
 };
 
 export type FleetMaintenanceRunsListResponse = FleetMaintenanceRunsListResponses[keyof FleetMaintenanceRunsListResponses];
+
+export type FleetMaintenanceRunsGetData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/fleet/maintenance/runs/{id}';
+};
+
+export type FleetMaintenanceRunsGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type FleetMaintenanceRunsGetError = FleetMaintenanceRunsGetErrors[keyof FleetMaintenanceRunsGetErrors];
+
+export type FleetMaintenanceRunsGetResponses = {
+    /**
+     * OK
+     */
+    200: MaintenanceRunView;
+};
+
+export type FleetMaintenanceRunsGetResponse = FleetMaintenanceRunsGetResponses[keyof FleetMaintenanceRunsGetResponses];
 
 export type FleetMaintenanceRunsStopData = {
     body?: never;

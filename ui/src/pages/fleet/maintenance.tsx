@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { IconPencil, IconPlayerPlay, IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 
 import { TimezoneCombobox } from '@/components/timezone-combobox';
@@ -126,14 +127,14 @@ function describeBudget(b: { max_nodes_per_run?: number; maintenance_pct?: numbe
     : `${size}; stops at the first failure`;
 }
 
-function RunBadge({ status }: { status: string }) {
+export function RunBadge({ status }: { status: string }) {
   if (status === 'failed') return <Badge variant="destructive">failed</Badge>;
   if (status === 'running') return <Badge>running</Badge>;
   if (status === 'succeeded') return <Badge variant="outline">succeeded</Badge>;
   return <Badge variant="secondary">{status}</Badge>;
 }
 
-function NodeBadge({ status, step }: { status: string; step?: string }) {
+export function NodeBadge({ status, step }: { status: string; step?: string }) {
   if (status === 'failed') return <Badge variant="destructive">failed</Badge>;
   // The first step of a turn whose agent was behind the control plane's build.
   if (status === 'upgrading' && step === 'agent') return <Badge>upgrading agent</Badge>;
@@ -1056,7 +1057,15 @@ export const Maintenance = () => {
       ) : null}
 
       <div className="space-y-3">
-        <h2 className="font-heading text-lg">Runs</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-heading text-lg">Runs</h2>
+          <Link
+            to="/fleet/maintenance-logs"
+            className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            All runs in Maintenance logs →
+          </Link>
+        </div>
         {runs.isError ? (
           <LoadError what="Maintenance runs" error={runs.error} />
         ) : runs.isLoading ? (

@@ -34,6 +34,7 @@ Method | HTTP request | Description
 [**FleetHypervisorsList**](FleetAPI.md#FleetHypervisorsList) | **Get** /api/v1/fleet/hypervisors | List machines with their three status axes
 [**FleetHypervisorsReprovision**](FleetAPI.md#FleetHypervisorsReprovision) | **Post** /api/v1/fleet/hypervisors/{id}/reprovision | Redrive a machine&#39;s onboarding
 [**FleetMaintenanceAcknowledge**](FleetAPI.md#FleetMaintenanceAcknowledge) | **Post** /api/v1/fleet/hypervisors/{id}/maintenance/acknowledge | Acknowledge a hypervisor&#39;s maintenance failures
+[**FleetMaintenanceRunsGet**](FleetAPI.md#FleetMaintenanceRunsGet) | **Get** /api/v1/fleet/maintenance/runs/{id} | Get one maintenance run
 [**FleetMaintenanceRunsList**](FleetAPI.md#FleetMaintenanceRunsList) | **Get** /api/v1/fleet/maintenance/runs | List recent maintenance runs
 [**FleetMaintenanceRunsStop**](FleetAPI.md#FleetMaintenanceRunsStop) | **Post** /api/v1/fleet/maintenance/runs/{id}/stop | Stop a maintenance run
 [**FleetMaintenanceSchedulesCreate**](FleetAPI.md#FleetMaintenanceSchedulesCreate) | **Post** /api/v1/fleet/maintenance/schedules | Schedule a maintenance window
@@ -2091,11 +2092,11 @@ Name | Type | Description  | Notes
 [[Back to README]](../README.md)
 
 
-## FleetMaintenanceRunsList
+## FleetMaintenanceRunsGet
 
-> ListMaintenanceRunsResponseBody FleetMaintenanceRunsList(ctx).Limit(limit).Execute()
+> MaintenanceRunView FleetMaintenanceRunsGet(ctx, id).Execute()
 
-List recent maintenance runs
+Get one maintenance run
 
 
 
@@ -2112,11 +2113,87 @@ import (
 )
 
 func main() {
-	limit := int64(789) // int64 |  (optional) (default to 20)
+	id := "38400000-8cf0-11bd-b23e-10b96e4ef00d" // string | 
 
 	configuration := openapiclient.NewConfiguration()
 	apiClient := openapiclient.NewAPIClient(configuration)
-	resp, r, err := apiClient.FleetAPI.FleetMaintenanceRunsList(context.Background()).Limit(limit).Execute()
+	resp, r, err := apiClient.FleetAPI.FleetMaintenanceRunsGet(context.Background(), id).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `FleetAPI.FleetMaintenanceRunsGet``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `FleetMaintenanceRunsGet`: MaintenanceRunView
+	fmt.Fprintf(os.Stdout, "Response from `FleetAPI.FleetMaintenanceRunsGet`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+**ctx** | **context.Context** | context for authentication, logging, cancellation, deadlines, tracing, etc.
+**id** | **string** |  | 
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiFleetMaintenanceRunsGetRequest struct via the builder pattern
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+
+
+### Return type
+
+[**MaintenanceRunView**](MaintenanceRunView.md)
+
+### Authorization
+
+[OrgKeySecret](../README.md#OrgKeySecret), [OrgKeyAuth](../README.md#OrgKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth), [BearerAuth](../README.md#BearerAuth)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
+## FleetMaintenanceRunsList
+
+> ListMaintenanceRunsResponseBody FleetMaintenanceRunsList(ctx).Limit(limit).HiveId(hiveId).Standalone(standalone).Status(status).Before(before).Summary(summary).Execute()
+
+List recent maintenance runs
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+    "time"
+	openapiclient "github.com/glueops/apiary/sdk/go/apiary"
+)
+
+func main() {
+	limit := int64(789) // int64 |  (optional) (default to 20)
+	hiveId := "38400000-8cf0-11bd-b23e-10b96e4ef00d" // string | Only runs in this cluster. (optional)
+	standalone := true // bool | Only runs over hypervisors in no cluster. Ignored with hive_id. (optional)
+	status := "status_example" // string | Only runs that ended this way (or are running). (optional)
+	before := time.Now() // time.Time | Only runs that started before this instant: pass the previous page's next_before to page back. (optional)
+	summary := true // bool | Leave each run's nodes out and keep only their counts, for a list of many runs. (optional)
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.FleetAPI.FleetMaintenanceRunsList(context.Background()).Limit(limit).HiveId(hiveId).Standalone(standalone).Status(status).Before(before).Summary(summary).Execute()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error when calling `FleetAPI.FleetMaintenanceRunsList``: %v\n", err)
 		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
@@ -2138,6 +2215,11 @@ Other parameters are passed through a pointer to a apiFleetMaintenanceRunsListRe
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **limit** | **int64** |  | [default to 20]
+ **hiveId** | **string** | Only runs in this cluster. | 
+ **standalone** | **bool** | Only runs over hypervisors in no cluster. Ignored with hive_id. | 
+ **status** | **string** | Only runs that ended this way (or are running). | 
+ **before** | **time.Time** | Only runs that started before this instant: pass the previous page&#39;s next_before to page back. | 
+ **summary** | **bool** | Leave each run&#39;s nodes out and keep only their counts, for a list of many runs. | 
 
 ### Return type
 

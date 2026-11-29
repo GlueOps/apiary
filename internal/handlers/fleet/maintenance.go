@@ -106,7 +106,9 @@ type MaintenanceRunView struct {
 	ID            string                   `json:"id" format:"uuid"`
 	ScheduleID    string                   `json:"schedule_id,omitempty" format:"uuid"`
 	ScheduleName  string                   `json:"schedule_name,omitempty"`
+	Trigger       string                   `json:"trigger,omitempty" enum:"scheduled,one-off" doc:"How the run came about, from its window's kind: scheduled (a recurring window) or one-off (Run now, or a one-off window). Absent when the window has since been deleted."`
 	HiveID        string                   `json:"hive_id,omitempty" format:"uuid"`
+	HiveName      string                   `json:"hive_name,omitempty"`
 	Standalone    bool                     `json:"standalone"`
 	Status        string                   `json:"status" enum:"running,succeeded,failed,stopped,expired,incomplete"`
 	Error         string                   `json:"error,omitempty"`
@@ -118,16 +120,36 @@ type MaintenanceRunView struct {
 	WindowEnd     string                   `json:"window_end" format:"date-time"`
 	StartedAt     string                   `json:"started_at" format:"date-time"`
 	FinishedAt    string                   `json:"finished_at,omitempty" format:"date-time"`
-	Nodes         []MaintenanceRunNodeView `json:"nodes"`
+	Counts        MaintenanceRunCounts     `json:"counts"`
+	Nodes         []MaintenanceRunNodeView `json:"nodes" doc:"Every node's turn, in order. Empty when the list is asked for a summary."`
+}
+
+// MaintenanceRunCounts tallies a run's nodes by outcome, so a list of runs can
+// say what each did without carrying every node.
+type MaintenanceRunCounts struct {
+	Total     int `json:"total"`
+	Upgraded  int `json:"upgraded" doc:"Nodes whose turn finished: upgraded, or found nothing to upgrade."`
+	Failed    int `json:"failed"`
+	Skipped   int `json:"skipped"`
+	Upgrading int `json:"upgrading"`
+	Pending   int `json:"pending"`
 }
 
 type ListMaintenanceRunsRequest struct {
-	Limit int `query:"limit" minimum:"1" maximum:"100" default:"20"`
+	Limit      int    `query:"limit" minimum:"1" maximum:"100" default:"20"`
+	HiveID     string `query:"hive_id" format:"uuid" doc:"Only runs in this cluster."`
+	Standalone bool   `query:"standalone" doc:"Only runs over hypervisors in no cluster. Ignored with hive_id."`
+	Status     string `query:"status" enum:"running,succeeded,failed,stopped,expired,incomplete" doc:"Only runs that ended this way (or are running)."`
+	Before     string `query:"before" format:"date-time" doc:"Only runs that started before this instant: pass the previous page's next_before to page back."`
+	Summary    bool   `query:"summary" doc:"Leave each run's nodes out and keep only their counts, for a list of many runs."`
 }
 
 type ListMaintenanceRunsResponse struct {
 	Body struct {
 		Runs []MaintenanceRunView `json:"runs"`
+		// NextBefore is set when there are older runs: the started_at of the
+		// last run here, to pass back as before.
+		NextBefore string `json:"next_before,omitempty" format:"date-time"`
 	}
 }
 
@@ -357,21 +379,82 @@ func registerMaintenance(
 		if limit <= 0 || limit > 100 {
 			limit = 20
 		}
+		q := db.Preload("Nodes", func(q *gorm.DB) *gorm.DB { return q.Order("position") })
+		switch {
+		case in.HiveID != "":
+			id, perr := uuid.Parse(in.HiveID)
+			if perr != nil {
+				return nil, huma.Error422UnprocessableEntity("hive_id is not a uuid")
+			}
+			q = q.Where("hive_id = ?", id)
+		case in.Standalone:
+			q = q.Where("standalone")
+		}
+		if in.Status != "" {
+			q = q.Where("status = ?", in.Status)
+		}
+		if in.Before != "" {
+			before, perr := time.Parse(time.RFC3339, in.Before)
+			if perr != nil {
+				return nil, huma.Error422UnprocessableEntity("before is not an RFC 3339 time")
+			}
+			q = q.Where("started_at < ?", before)
+		}
+		// One more than asked for, to know whether there is an older page.
 		var runs []tenant.MaintenanceRun
-		if err := db.Preload("Nodes", func(q *gorm.DB) *gorm.DB { return q.Order("position") }).
-			Order("started_at DESC").Limit(limit).Find(&runs).Error; err != nil {
+		if err := q.Order("started_at DESC").Limit(limit + 1).Find(&runs).Error; err != nil {
 			return nil, mapErr(ctx, err)
 		}
-		names, err := scheduleNames(db)
+		meta, err := loadRunMeta(db)
 		if err != nil {
 			return nil, mapErr(ctx, err)
 		}
 		out := &ListMaintenanceRunsResponse{}
+		if len(runs) > limit {
+			runs = runs[:limit]
+			out.Body.NextBefore = runs[len(runs)-1].StartedAt.UTC().Format(time.RFC3339Nano)
+		}
 		out.Body.Runs = make([]MaintenanceRunView, 0, len(runs))
 		for _, r := range runs {
-			out.Body.Runs = append(out.Body.Runs, runView(r, names))
+			v := runView(r, meta)
+			if in.Summary {
+				v.Nodes = []MaintenanceRunNodeView{}
+			}
+			out.Body.Runs = append(out.Body.Runs, v)
 		}
 		return out, nil
+	})
+
+	huma.Register(hapi, huma.Operation{
+		OperationID: "fleet-maintenance-runs-get",
+		Method:      http.MethodGet,
+		Path:        "/fleet/maintenance/runs/{id}",
+		Summary:     "Get one maintenance run",
+		Description: "The run with every node's turn: status, step, reason, task and timings.",
+		Tags:        []string{"Fleet"},
+		Security:    apimiddleware.SecurityUserOrKey,
+	}, func(ctx context.Context, in *MaintenanceRunIDRequest) (*MaintenanceRunResponse, error) {
+		_, db, err := open(ctx, member)
+		if err != nil {
+			return nil, err
+		}
+		id, err := uuid.Parse(in.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity("id is not a uuid")
+		}
+		var run tenant.MaintenanceRun
+		if err := db.Preload("Nodes", func(q *gorm.DB) *gorm.DB { return q.Order("position") }).
+			First(&run, "id = ?", id).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return nil, huma.Error404NotFound("no such maintenance run")
+			}
+			return nil, mapErr(ctx, err)
+		}
+		meta, err := loadRunMeta(db)
+		if err != nil {
+			return nil, mapErr(ctx, err)
+		}
+		return &MaintenanceRunResponse{Body: runView(run, meta)}, nil
 	})
 
 	huma.Register(hapi, huma.Operation{
@@ -413,11 +496,11 @@ func registerMaintenance(
 		auditOK(ctx, db, p, tenant.AuditMaintenanceRunStop, scheduleTargetKind(
 			tenant.MaintenanceSchedule{HiveID: run.HiveID}), run.HiveID,
 			map[string]any{"run_id": run.ID.String()})
-		names, err := scheduleNames(db)
+		meta, err := loadRunMeta(db)
 		if err != nil {
 			return nil, mapErr(ctx, err)
 		}
-		return &MaintenanceRunResponse{Body: runView(run, names)}, nil
+		return &MaintenanceRunResponse{Body: runView(run, meta)}, nil
 	})
 
 	huma.Register(hapi, huma.Operation{
@@ -605,16 +688,28 @@ func hiveNames(db *gorm.DB) (map[uuid.UUID]string, error) {
 	return out, nil
 }
 
-func scheduleNames(db *gorm.DB) (map[uuid.UUID]string, error) {
+// runMeta is what a run view names but a run row does not carry: its window's
+// name and kind, and its cluster's name.
+type runMeta struct {
+	schedules map[uuid.UUID]tenant.MaintenanceSchedule
+	hives     map[uuid.UUID]string
+}
+
+func loadRunMeta(db *gorm.DB) (runMeta, error) {
 	var rows []tenant.MaintenanceSchedule
-	if err := db.Select("id", "name").Find(&rows).Error; err != nil {
-		return nil, err
+	if err := db.Select("id", "name", "kind").Find(&rows).Error; err != nil {
+		return runMeta{}, err
 	}
-	out := make(map[uuid.UUID]string, len(rows))
+	m := runMeta{schedules: make(map[uuid.UUID]tenant.MaintenanceSchedule, len(rows))}
 	for _, s := range rows {
-		out[s.ID] = s.Name
+		m.schedules[s.ID] = s
 	}
-	return out, nil
+	hives, err := hiveNames(db)
+	if err != nil {
+		return runMeta{}, err
+	}
+	m.hives = hives
+	return m, nil
 }
 
 func scheduleTargetKind(s tenant.MaintenanceSchedule) string {
@@ -677,7 +772,7 @@ func scheduleView(s tenant.MaintenanceSchedule, hives map[uuid.UUID]string, now 
 	return v
 }
 
-func runView(r tenant.MaintenanceRun, schedules map[uuid.UUID]string) MaintenanceRunView {
+func runView(r tenant.MaintenanceRun, meta runMeta) MaintenanceRunView {
 	ts := func(t *time.Time) string {
 		if t == nil {
 			return ""
@@ -692,10 +787,32 @@ func runView(r tenant.MaintenanceRun, schedules map[uuid.UUID]string) Maintenanc
 		FinishedAt: ts(r.FinishedAt), Nodes: make([]MaintenanceRunNodeView, 0, len(r.Nodes)),
 	}
 	if r.ScheduleID != nil {
-		v.ScheduleID, v.ScheduleName = r.ScheduleID.String(), schedules[*r.ScheduleID]
+		v.ScheduleID = r.ScheduleID.String()
+		if s, ok := meta.schedules[*r.ScheduleID]; ok {
+			v.ScheduleName = s.Name
+			v.Trigger = "scheduled"
+			if s.Kind == tenant.MaintenanceOnce {
+				v.Trigger = "one-off"
+			}
+		}
 	}
 	if r.HiveID != nil {
-		v.HiveID = r.HiveID.String()
+		v.HiveID, v.HiveName = r.HiveID.String(), meta.hives[*r.HiveID]
+	}
+	v.Counts.Total = len(r.Nodes)
+	for _, n := range r.Nodes {
+		switch n.Status {
+		case tenant.MaintenanceNodeSucceeded:
+			v.Counts.Upgraded++
+		case tenant.MaintenanceNodeFailed:
+			v.Counts.Failed++
+		case tenant.MaintenanceNodeSkipped:
+			v.Counts.Skipped++
+		case tenant.MaintenanceNodeUpgrading:
+			v.Counts.Upgrading++
+		default:
+			v.Counts.Pending++
+		}
 	}
 	for _, n := range r.Nodes {
 		nv := MaintenanceRunNodeView{

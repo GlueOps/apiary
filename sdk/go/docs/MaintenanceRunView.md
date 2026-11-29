@@ -5,13 +5,15 @@
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **Schema** | Pointer to **string** | A URL to the JSON Schema for this object. | [optional] [readonly] 
+**Counts** | [**MaintenanceRunCounts**](MaintenanceRunCounts.md) |  | 
 **Error** | Pointer to **string** |  | [optional] 
 **FinishedAt** | Pointer to **time.Time** |  | [optional] 
 **HiveId** | Pointer to **string** |  | [optional] 
+**HiveName** | Pointer to **string** |  | [optional] 
 **Id** | **string** |  | 
 **MaintenancePct** | **int64** | The failure budget the run started with. | 
 **MaxNodesPerRun** | **int64** | The node limit the run started with; 0 is every node. | 
-**Nodes** | [**[]MaintenanceRunNodeView**](MaintenanceRunNodeView.md) |  | 
+**Nodes** | [**[]MaintenanceRunNodeView**](MaintenanceRunNodeView.md) | Every node&#39;s turn, in order. Empty when the list is asked for a summary. | 
 **Reboot** | **string** |  | 
 **ScheduleId** | Pointer to **string** |  | [optional] 
 **ScheduleName** | Pointer to **string** |  | [optional] 
@@ -19,6 +21,7 @@ Name | Type | Description | Notes
 **StartedAt** | **time.Time** |  | 
 **Status** | **string** |  | 
 **StopRequested** | **bool** |  | 
+**Trigger** | Pointer to **string** | How the run came about, from its window&#39;s kind: scheduled (a recurring window) or one-off (Run now, or a one-off window). Absent when the window has since been deleted. | [optional] 
 **WindowEnd** | **time.Time** |  | 
 **WindowStart** | **time.Time** |  | 
 
@@ -26,7 +29,7 @@ Name | Type | Description | Notes
 
 ### NewMaintenanceRunView
 
-`func NewMaintenanceRunView(id string, maintenancePct int64, maxNodesPerRun int64, nodes []MaintenanceRunNodeView, reboot string, standalone bool, startedAt time.Time, status string, stopRequested bool, windowEnd time.Time, windowStart time.Time, ) *MaintenanceRunView`
+`func NewMaintenanceRunView(counts MaintenanceRunCounts, id string, maintenancePct int64, maxNodesPerRun int64, nodes []MaintenanceRunNodeView, reboot string, standalone bool, startedAt time.Time, status string, stopRequested bool, windowEnd time.Time, windowStart time.Time, ) *MaintenanceRunView`
 
 NewMaintenanceRunView instantiates a new MaintenanceRunView object
 This constructor will assign default values to properties that have it defined,
@@ -65,6 +68,26 @@ SetSchema sets Schema field to given value.
 `func (o *MaintenanceRunView) HasSchema() bool`
 
 HasSchema returns a boolean if a field has been set.
+
+### GetCounts
+
+`func (o *MaintenanceRunView) GetCounts() MaintenanceRunCounts`
+
+GetCounts returns the Counts field if non-nil, zero value otherwise.
+
+### GetCountsOk
+
+`func (o *MaintenanceRunView) GetCountsOk() (*MaintenanceRunCounts, bool)`
+
+GetCountsOk returns a tuple with the Counts field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetCounts
+
+`func (o *MaintenanceRunView) SetCounts(v MaintenanceRunCounts)`
+
+SetCounts sets Counts field to given value.
+
 
 ### GetError
 
@@ -140,6 +163,31 @@ SetHiveId sets HiveId field to given value.
 `func (o *MaintenanceRunView) HasHiveId() bool`
 
 HasHiveId returns a boolean if a field has been set.
+
+### GetHiveName
+
+`func (o *MaintenanceRunView) GetHiveName() string`
+
+GetHiveName returns the HiveName field if non-nil, zero value otherwise.
+
+### GetHiveNameOk
+
+`func (o *MaintenanceRunView) GetHiveNameOk() (*string, bool)`
+
+GetHiveNameOk returns a tuple with the HiveName field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetHiveName
+
+`func (o *MaintenanceRunView) SetHiveName(v string)`
+
+SetHiveName sets HiveName field to given value.
+
+### HasHiveName
+
+`func (o *MaintenanceRunView) HasHiveName() bool`
+
+HasHiveName returns a boolean if a field has been set.
 
 ### GetId
 
@@ -380,6 +428,31 @@ and a boolean to check if the value has been set.
 
 SetStopRequested sets StopRequested field to given value.
 
+
+### GetTrigger
+
+`func (o *MaintenanceRunView) GetTrigger() string`
+
+GetTrigger returns the Trigger field if non-nil, zero value otherwise.
+
+### GetTriggerOk
+
+`func (o *MaintenanceRunView) GetTriggerOk() (*string, bool)`
+
+GetTriggerOk returns a tuple with the Trigger field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetTrigger
+
+`func (o *MaintenanceRunView) SetTrigger(v string)`
+
+SetTrigger sets Trigger field to given value.
+
+### HasTrigger
+
+`func (o *MaintenanceRunView) HasTrigger() bool`
+
+HasTrigger returns a boolean if a field has been set.
 
 ### GetWindowEnd
 

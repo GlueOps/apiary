@@ -5,6 +5,7 @@
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **Schema** | Pointer to **string** | A URL to the JSON Schema for this object. | [optional] [readonly] 
+**NextBefore** | Pointer to **time.Time** |  | [optional] 
 **Runs** | [**[]MaintenanceRunView**](MaintenanceRunView.md) |  | 
 
 ## Methods
@@ -50,6 +51,31 @@ SetSchema sets Schema field to given value.
 `func (o *ListMaintenanceRunsResponseBody) HasSchema() bool`
 
 HasSchema returns a boolean if a field has been set.
+
+### GetNextBefore
+
+`func (o *ListMaintenanceRunsResponseBody) GetNextBefore() time.Time`
+
+GetNextBefore returns the NextBefore field if non-nil, zero value otherwise.
+
+### GetNextBeforeOk
+
+`func (o *ListMaintenanceRunsResponseBody) GetNextBeforeOk() (*time.Time, bool)`
+
+GetNextBeforeOk returns a tuple with the NextBefore field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetNextBefore
+
+`func (o *ListMaintenanceRunsResponseBody) SetNextBefore(v time.Time)`
+
+SetNextBefore sets NextBefore field to given value.
+
+### HasNextBefore
+
+`func (o *ListMaintenanceRunsResponseBody) HasNextBefore() bool`
+
+HasNextBefore returns a boolean if a field has been set.
 
 ### GetRuns
 

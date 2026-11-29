@@ -3177,6 +3177,64 @@ paths:
           minimum: 1
           type: integer
         style: form
+      - description: Only runs in this cluster.
+        explode: false
+        in: query
+        name: hive_id
+        required: false
+        schema:
+          description: Only runs in this cluster.
+          format: uuid
+          type: string
+        style: form
+      - description: Only runs over hypervisors in no cluster. Ignored with hive_id.
+        explode: false
+        in: query
+        name: standalone
+        required: false
+        schema:
+          description: Only runs over hypervisors in no cluster. Ignored with hive_id.
+          type: boolean
+        style: form
+      - description: Only runs that ended this way (or are running).
+        explode: false
+        in: query
+        name: status
+        required: false
+        schema:
+          description: Only runs that ended this way (or are running).
+          enum:
+          - running
+          - succeeded
+          - failed
+          - stopped
+          - expired
+          - incomplete
+          type: string
+        style: form
+      - description: "Only runs that started before this instant: pass the previous\
+          \ page's next_before to page back."
+        explode: false
+        in: query
+        name: before
+        required: false
+        schema:
+          description: "Only runs that started before this instant: pass the previous\
+            \ page's next_before to page back."
+          format: date-time
+          type: string
+        style: form
+      - description: "Leave each run's nodes out and keep only their counts, for a\
+          \ list of many runs."
+        explode: false
+        in: query
+        name: summary
+        required: false
+        schema:
+          description: "Leave each run's nodes out and keep only their counts, for\
+            \ a list of many runs."
+          type: boolean
+        style: form
       responses:
         "200":
           content:
@@ -3196,6 +3254,41 @@ paths:
       - OrgKeyAuth: []
         OrgKeySecret: []
       summary: List recent maintenance runs
+      tags:
+      - Fleet
+  /api/v1/fleet/maintenance/runs/{id}:
+    get:
+      description: "The run with every node's turn: status, step, reason, task and\
+        \ timings."
+      operationId: fleet-maintenance-runs-get
+      parameters:
+      - explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: uuid
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MaintenanceRunView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+      - BearerAuth: []
+      - ApiKeyAuth: []
+      - OrgKeyAuth: []
+        OrgKeySecret: []
+      summary: Get one maintenance run
       tags:
       - Fleet
   /api/v1/fleet/maintenance/runs/{id}/stop:
@@ -8254,14 +8347,23 @@ components:
       additionalProperties: false
       example:
         $schema: https://openapi-generator.tech
+        next_before: 2000-01-23T04:56:07.000+00:00
         runs:
         - $schema: https://openapi-generator.tech
+          counts:
+            failed: 0
+            pending: 6
+            skipped: 1
+            total: 5
+            upgraded: 5
+            upgrading: 2
           error: error
           finished_at: 2000-01-23T04:56:07.000+00:00
           hive_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          hive_name: hive_name
           id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
-          maintenance_pct: 0
-          max_nodes_per_run: 6
+          maintenance_pct: 7
+          max_nodes_per_run: 9
           nodes:
           - deadline: 2000-01-23T04:56:07.000+00:00
             finished_at: 2000-01-23T04:56:07.000+00:00
@@ -8290,15 +8392,24 @@ components:
           started_at: 2000-01-23T04:56:07.000+00:00
           status: running
           stop_requested: true
+          trigger: scheduled
           window_end: 2000-01-23T04:56:07.000+00:00
           window_start: 2000-01-23T04:56:07.000+00:00
         - $schema: https://openapi-generator.tech
+          counts:
+            failed: 0
+            pending: 6
+            skipped: 1
+            total: 5
+            upgraded: 5
+            upgrading: 2
           error: error
           finished_at: 2000-01-23T04:56:07.000+00:00
           hive_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          hive_name: hive_name
           id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
-          maintenance_pct: 0
-          max_nodes_per_run: 6
+          maintenance_pct: 7
+          max_nodes_per_run: 9
           nodes:
           - deadline: 2000-01-23T04:56:07.000+00:00
             finished_at: 2000-01-23T04:56:07.000+00:00
@@ -8327,6 +8438,7 @@ components:
           started_at: 2000-01-23T04:56:07.000+00:00
           status: running
           stop_requested: true
+          trigger: scheduled
           window_end: 2000-01-23T04:56:07.000+00:00
           window_start: 2000-01-23T04:56:07.000+00:00
       properties:
@@ -8334,6 +8446,9 @@ components:
           description: A URL to the JSON Schema for this object.
           format: uri
           readOnly: true
+          type: string
+        next_before:
+          format: date-time
           type: string
         runs:
           items:
@@ -9106,6 +9221,42 @@ components:
       - refresh_expires_in
       - refresh_token
       - token_type
+    MaintenanceRunCounts:
+      additionalProperties: false
+      example:
+        failed: 0
+        pending: 6
+        skipped: 1
+        total: 5
+        upgraded: 5
+        upgrading: 2
+      properties:
+        failed:
+          format: int64
+          type: integer
+        pending:
+          format: int64
+          type: integer
+        skipped:
+          format: int64
+          type: integer
+        total:
+          format: int64
+          type: integer
+        upgraded:
+          description: "Nodes whose turn finished: upgraded, or found nothing to upgrade."
+          format: int64
+          type: integer
+        upgrading:
+          format: int64
+          type: integer
+      required:
+      - failed
+      - pending
+      - skipped
+      - total
+      - upgraded
+      - upgrading
     MaintenanceRunNodeView:
       additionalProperties: false
       example:
@@ -9170,12 +9321,20 @@ components:
       additionalProperties: false
       example:
         $schema: https://openapi-generator.tech
+        counts:
+          failed: 0
+          pending: 6
+          skipped: 1
+          total: 5
+          upgraded: 5
+          upgrading: 2
         error: error
         finished_at: 2000-01-23T04:56:07.000+00:00
         hive_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        hive_name: hive_name
         id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
-        maintenance_pct: 0
-        max_nodes_per_run: 6
+        maintenance_pct: 7
+        max_nodes_per_run: 9
         nodes:
         - deadline: 2000-01-23T04:56:07.000+00:00
           finished_at: 2000-01-23T04:56:07.000+00:00
@@ -9204,6 +9363,7 @@ components:
         started_at: 2000-01-23T04:56:07.000+00:00
         status: running
         stop_requested: true
+        trigger: scheduled
         window_end: 2000-01-23T04:56:07.000+00:00
         window_start: 2000-01-23T04:56:07.000+00:00
       properties:
@@ -9212,6 +9372,8 @@ components:
           format: uri
           readOnly: true
           type: string
+        counts:
+          $ref: "#/components/schemas/MaintenanceRunCounts"
         error:
           type: string
         finished_at:
@@ -9219,6 +9381,8 @@ components:
           type: string
         hive_id:
           format: uuid
+          type: string
+        hive_name:
           type: string
         id:
           format: uuid
@@ -9232,6 +9396,8 @@ components:
           format: int64
           type: integer
         nodes:
+          description: "Every node's turn, in order. Empty when the list is asked\
+            \ for a summary."
           items:
             $ref: "#/components/schemas/MaintenanceRunNodeView"
           nullable: true
@@ -9260,6 +9426,14 @@ components:
           type: string
         stop_requested:
           type: boolean
+        trigger:
+          description: "How the run came about, from its window's kind: scheduled\
+            \ (a recurring window) or one-off (Run now, or a one-off window). Absent\
+            \ when the window has since been deleted."
+          enum:
+          - scheduled
+          - one-off
+          type: string
         window_end:
           format: date-time
           type: string
@@ -9267,6 +9441,7 @@ components:
           format: date-time
           type: string
       required:
+      - counts
       - id
       - maintenance_pct
       - max_nodes_per_run

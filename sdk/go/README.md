@@ -156,6 +156,7 @@ Class | Method | HTTP request | Description
 *FleetAPI* | [**FleetHypervisorsList**](docs/FleetAPI.md#fleethypervisorslist) | **Get** /api/v1/fleet/hypervisors | List machines with their three status axes
 *FleetAPI* | [**FleetHypervisorsReprovision**](docs/FleetAPI.md#fleethypervisorsreprovision) | **Post** /api/v1/fleet/hypervisors/{id}/reprovision | Redrive a machine&#39;s onboarding
 *FleetAPI* | [**FleetMaintenanceAcknowledge**](docs/FleetAPI.md#fleetmaintenanceacknowledge) | **Post** /api/v1/fleet/hypervisors/{id}/maintenance/acknowledge | Acknowledge a hypervisor&#39;s maintenance failures
+*FleetAPI* | [**FleetMaintenanceRunsGet**](docs/FleetAPI.md#fleetmaintenancerunsget) | **Get** /api/v1/fleet/maintenance/runs/{id} | Get one maintenance run
 *FleetAPI* | [**FleetMaintenanceRunsList**](docs/FleetAPI.md#fleetmaintenancerunslist) | **Get** /api/v1/fleet/maintenance/runs | List recent maintenance runs
 *FleetAPI* | [**FleetMaintenanceRunsStop**](docs/FleetAPI.md#fleetmaintenancerunsstop) | **Post** /api/v1/fleet/maintenance/runs/{id}/stop | Stop a maintenance run
 *FleetAPI* | [**FleetMaintenanceSchedulesCreate**](docs/FleetAPI.md#fleetmaintenanceschedulescreate) | **Post** /api/v1/fleet/maintenance/schedules | Schedule a maintenance window
@@ -327,6 +328,7 @@ Class | Method | HTTP request | Description
  - [MFAStruct](docs/MFAStruct.md)
  - [MFAVerifyRequestBody](docs/MFAVerifyRequestBody.md)
  - [MFAVerifyResponseBody](docs/MFAVerifyResponseBody.md)
+ - [MaintenanceRunCounts](docs/MaintenanceRunCounts.md)
  - [MaintenanceRunNodeView](docs/MaintenanceRunNodeView.md)
  - [MaintenanceRunView](docs/MaintenanceRunView.md)
  - [MaintenanceScheduleInput](docs/MaintenanceScheduleInput.md)

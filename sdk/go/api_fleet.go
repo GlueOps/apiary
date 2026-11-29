@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 )
 
 
@@ -4743,14 +4744,202 @@ func (a *FleetAPIService) FleetMaintenanceAcknowledgeExecute(r ApiFleetMaintenan
 	return localVarReturnValue, localVarHTTPResponse, nil
 }
 
+type ApiFleetMaintenanceRunsGetRequest struct {
+	ctx context.Context
+	ApiService *FleetAPIService
+	id string
+}
+
+func (r ApiFleetMaintenanceRunsGetRequest) Execute() (*MaintenanceRunView, *http.Response, error) {
+	return r.ApiService.FleetMaintenanceRunsGetExecute(r)
+}
+
+/*
+FleetMaintenanceRunsGet Get one maintenance run
+
+The run with every node's turn: status, step, reason, task and timings.
+
+ @param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
+ @param id
+ @return ApiFleetMaintenanceRunsGetRequest
+*/
+func (a *FleetAPIService) FleetMaintenanceRunsGet(ctx context.Context, id string) ApiFleetMaintenanceRunsGetRequest {
+	return ApiFleetMaintenanceRunsGetRequest{
+		ApiService: a,
+		ctx: ctx,
+		id: id,
+	}
+}
+
+// Execute executes the request
+//  @return MaintenanceRunView
+func (a *FleetAPIService) FleetMaintenanceRunsGetExecute(r ApiFleetMaintenanceRunsGetRequest) (*MaintenanceRunView, *http.Response, error) {
+	var (
+		localVarHTTPMethod   = http.MethodGet
+		localVarPostBody     interface{}
+		formFiles            []formFile
+		localVarReturnValue  *MaintenanceRunView
+	)
+
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "FleetAPIService.FleetMaintenanceRunsGet")
+	if err != nil {
+		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
+	}
+
+	localVarPath := localBasePath + "/api/v1/fleet/maintenance/runs/{id}"
+	localVarPath = strings.Replace(localVarPath, "{"+"id"+"}", url.PathEscape(parameterValueToString(r.id, "id")), -1)
+
+	localVarHeaderParams := make(map[string]string)
+	localVarQueryParams := url.Values{}
+	localVarFormParams := url.Values{}
+
+	// to determine the Content-Type header
+	localVarHTTPContentTypes := []string{}
+
+	// set Content-Type header
+	localVarHTTPContentType := selectHeaderContentType(localVarHTTPContentTypes)
+	if localVarHTTPContentType != "" {
+		localVarHeaderParams["Content-Type"] = localVarHTTPContentType
+	}
+
+	// to determine the Accept header
+	localVarHTTPHeaderAccepts := []string{"application/json", "application/problem+json"}
+
+	// set Accept header
+	localVarHTTPHeaderAccept := selectHeaderAccept(localVarHTTPHeaderAccepts)
+	if localVarHTTPHeaderAccept != "" {
+		localVarHeaderParams["Accept"] = localVarHTTPHeaderAccept
+	}
+	if r.ctx != nil {
+		// API Key Authentication
+		if auth, ok := r.ctx.Value(ContextAPIKeys).(map[string]APIKey); ok {
+			if apiKey, ok := auth["OrgKeySecret"]; ok {
+				var key string
+				if apiKey.Prefix != "" {
+					key = apiKey.Prefix + " " + apiKey.Key
+				} else {
+					key = apiKey.Key
+				}
+				localVarHeaderParams["X-ORG-Secret"] = key
+			}
+		}
+	}
+	if r.ctx != nil {
+		// API Key Authentication
+		if auth, ok := r.ctx.Value(ContextAPIKeys).(map[string]APIKey); ok {
+			if apiKey, ok := auth["OrgKeyAuth"]; ok {
+				var key string
+				if apiKey.Prefix != "" {
+					key = apiKey.Prefix + " " + apiKey.Key
+				} else {
+					key = apiKey.Key
+				}
+				localVarHeaderParams["X-ORG-Key"] = key
+			}
+		}
+	}
+	if r.ctx != nil {
+		// API Key Authentication
+		if auth, ok := r.ctx.Value(ContextAPIKeys).(map[string]APIKey); ok {
+			if apiKey, ok := auth["ApiKeyAuth"]; ok {
+				var key string
+				if apiKey.Prefix != "" {
+					key = apiKey.Prefix + " " + apiKey.Key
+				} else {
+					key = apiKey.Key
+				}
+				localVarHeaderParams["X-API-Key"] = key
+			}
+		}
+	}
+	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
+	if err != nil {
+		return localVarReturnValue, nil, err
+	}
+
+	localVarHTTPResponse, err := a.client.callAPI(req)
+	if err != nil || localVarHTTPResponse == nil {
+		return localVarReturnValue, localVarHTTPResponse, err
+	}
+
+	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
+	localVarHTTPResponse.Body.Close()
+	localVarHTTPResponse.Body = io.NopCloser(bytes.NewBuffer(localVarBody))
+	if err != nil {
+		return localVarReturnValue, localVarHTTPResponse, err
+	}
+
+	if localVarHTTPResponse.StatusCode >= 300 {
+		newErr := &GenericOpenAPIError{
+			body:  localVarBody,
+			error: localVarHTTPResponse.Status,
+		}
+			var v ErrorModel
+			err = a.client.decode(&v, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+			if err != nil {
+				newErr.error = err.Error()
+				return localVarReturnValue, localVarHTTPResponse, newErr
+			}
+					newErr.error = formatErrorMessage(localVarHTTPResponse.Status, &v)
+					newErr.model = v
+		return localVarReturnValue, localVarHTTPResponse, newErr
+	}
+
+	err = a.client.decode(&localVarReturnValue, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+	if err != nil {
+		newErr := &GenericOpenAPIError{
+			body:  localVarBody,
+			error: err.Error(),
+		}
+		return localVarReturnValue, localVarHTTPResponse, newErr
+	}
+
+	return localVarReturnValue, localVarHTTPResponse, nil
+}
+
 type ApiFleetMaintenanceRunsListRequest struct {
 	ctx context.Context
 	ApiService *FleetAPIService
 	limit *int64
+	hiveId *string
+	standalone *bool
+	status *string
+	before *time.Time
+	summary *bool
 }
 
 func (r ApiFleetMaintenanceRunsListRequest) Limit(limit int64) ApiFleetMaintenanceRunsListRequest {
 	r.limit = &limit
+	return r
+}
+
+// Only runs in this cluster.
+func (r ApiFleetMaintenanceRunsListRequest) HiveId(hiveId string) ApiFleetMaintenanceRunsListRequest {
+	r.hiveId = &hiveId
+	return r
+}
+
+// Only runs over hypervisors in no cluster. Ignored with hive_id.
+func (r ApiFleetMaintenanceRunsListRequest) Standalone(standalone bool) ApiFleetMaintenanceRunsListRequest {
+	r.standalone = &standalone
+	return r
+}
+
+// Only runs that ended this way (or are running).
+func (r ApiFleetMaintenanceRunsListRequest) Status(status string) ApiFleetMaintenanceRunsListRequest {
+	r.status = &status
+	return r
+}
+
+// Only runs that started before this instant: pass the previous page&#39;s next_before to page back.
+func (r ApiFleetMaintenanceRunsListRequest) Before(before time.Time) ApiFleetMaintenanceRunsListRequest {
+	r.before = &before
+	return r
+}
+
+// Leave each run&#39;s nodes out and keep only their counts, for a list of many runs.
+func (r ApiFleetMaintenanceRunsListRequest) Summary(summary bool) ApiFleetMaintenanceRunsListRequest {
+	r.summary = &summary
 	return r
 }
 
@@ -4800,6 +4989,21 @@ func (a *FleetAPIService) FleetMaintenanceRunsListExecute(r ApiFleetMaintenanceR
 		var defaultValue int64 = 20
 		parameterAddToHeaderOrQuery(localVarQueryParams, "limit", defaultValue, "form", "")
 		r.limit = &defaultValue
+	}
+	if r.hiveId != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "hive_id", r.hiveId, "form", "")
+	}
+	if r.standalone != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "standalone", r.standalone, "form", "")
+	}
+	if r.status != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "status", r.status, "form", "")
+	}
+	if r.before != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "before", r.before, "form", "")
+	}
+	if r.summary != nil {
+		parameterAddToHeaderOrQuery(localVarQueryParams, "summary", r.summary, "form", "")
 	}
 	// to determine the Content-Type header
 	localVarHTTPContentTypes := []string{}
