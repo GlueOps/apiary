@@ -4,6 +4,7 @@ import { IconPencil, IconPlayerPlay, IconPlus, IconRefresh, IconTrash } from '@t
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
+import { TimezoneCombobox } from '@/components/timezone-combobox';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -375,11 +376,10 @@ function WindowDialog({
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="mw-tz">Time zone</Label>
-                  <Input
+                  <TimezoneCombobox
                     id="mw-tz"
                     value={d.timezone}
-                    placeholder="Europe/Helsinki"
-                    onChange={(e) => setD({ ...d, timezone: e.target.value })}
+                    onChange={(timezone) => setD((cur) => ({ ...cur, timezone }))}
                   />
                 </div>
               </div>

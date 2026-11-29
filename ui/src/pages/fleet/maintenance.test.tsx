@@ -265,6 +265,44 @@ describe('Maintenance', () => {
     expect(sent.some((s) => s.method === 'POST')).toBe(false);
   });
 
+  it('picks the time zone from a searchable list', async () => {
+    const sent = stubApi([], [weekly]);
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit weekly' }));
+
+    const tz = await screen.findByLabelText('Time zone');
+    expect(tz).toHaveValue('Europe/Helsinki');
+    await userEvent.clear(tz);
+    await userEvent.type(tz, 'dubl');
+    await userEvent.click(await screen.findByRole('option', { name: 'Europe/Dublin' }));
+    expect(tz).toHaveValue('Europe/Dublin');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent.some((s) => s.method === 'PUT')).toBe(true));
+    expect(sent.find((s) => s.method === 'PUT')!.body).toMatchObject({
+      timezone: 'Europe/Dublin',
+    });
+  });
+
+  it('cannot save a time zone that is not in the list', async () => {
+    const sent = stubApi([], [weekly]);
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit weekly' }));
+
+    const tz = await screen.findByLabelText('Time zone');
+    await userEvent.clear(tz);
+    await userEvent.type(tz, 'Yankee');
+    expect(screen.queryByRole('option', { name: 'Yankee' })).toBeNull();
+    await userEvent.click(screen.getByLabelText('Name')); // leave the field
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent.some((s) => s.method === 'PUT')).toBe(true));
+    // Free text is never committed: the window keeps the zone it had.
+    expect(sent.find((s) => s.method === 'PUT')!.body).toMatchObject({
+      timezone: 'Europe/Helsinki',
+    });
+  });
+
   it('says a run already under way is not affected when the window is open now', async () => {
     stubApi([], [{ ...weekly, enabled: true, open_now: true }]);
     renderPage();
