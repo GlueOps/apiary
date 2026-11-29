@@ -25,6 +25,11 @@ type fakeSystemd struct {
 	// noStart makes systemd-run "succeed" without running anything, which is
 	// what a step killed the instant it began looks like afterwards.
 	noStart bool
+	// showFails makes that many `systemctl show` calls fail, as they do while
+	// PID 1 re-executes during an upgrade of the systemd package. showNeverAnswers
+	// makes every one fail.
+	showFails        int
+	showNeverAnswers bool
 }
 
 func newFakeSystemd() *fakeSystemd { return &fakeSystemd{running: map[string]bool{}} }
@@ -35,6 +40,13 @@ func (f *fakeSystemd) Run(ctx context.Context, log func(string, string, ...any),
 		if len(args) > 0 && args[0] == "show" {
 			unit := args[len(args)-1]
 			f.mu.Lock()
+			if f.showNeverAnswers || f.showFails > 0 {
+				if f.showFails > 0 {
+					f.showFails--
+				}
+				f.mu.Unlock()
+				return errors.New("Failed to connect to bus: Connection refused")
+			}
 			alive := f.running[unit]
 			f.mu.Unlock()
 			state := "inactive"
@@ -250,5 +262,46 @@ func TestStepKeyCannotEscapeItsDirectory(t *testing.T) {
 	k := stepKey("../../etc/cron.d/x y")
 	if strings.ContainsAny(k, "/. ") {
 		t.Fatalf("stepKey kept a path or unit-name separator: %q", k)
+	}
+}
+
+// Upgrading the systemd package re-executes PID 1, and `systemctl show` fails
+// for that moment. That is not the step failing: the wait must ride it out and
+// take the step's own result. Before this, the error ended the wait while apt
+// was still running, and the upgrade was reported failed with dpkg mid-install.
+func TestDetachedStepRidesOutSystemdReexecuting(t *testing.T) {
+	f := newFakeSystemd()
+	f.showFails = 5 // ~50ms of systemd not answering, mid-step
+	r := testSystemdRunner(t, f)
+	var l lineLog
+
+	err := r.RunDetached(context.Background(), l.log, "task-3-upgrade", "/bin/sh", "-c", "sleep 0.3; echo upgraded")
+	if err != nil {
+		t.Fatalf("a brief systemd re-exec failed the step: %v", err)
+	}
+	if !l.has("upgraded") {
+		t.Fatalf("the step's output was lost: %v", l.lines)
+	}
+	if !l.has("systemd is not answering") {
+		t.Fatalf("the silence was not reported: %v", l.lines)
+	}
+}
+
+// A silence far longer than a re-exec gives up — as UNKNOWN, never as failed or
+// interrupted, which would send the caller to repair a database a live dpkg
+// may still hold.
+func TestDetachedStepGivesUpAsUnknownWhenSystemdStaysSilent(t *testing.T) {
+	f := newFakeSystemd()
+	f.showNeverAnswers = true
+	r := testSystemdRunner(t, f)
+	r.unreachableFor = 80 * time.Millisecond
+	var l lineLog
+
+	err := r.RunDetached(context.Background(), l.log, "task-4-upgrade", "/bin/sh", "-c", "sleep 2")
+	if !errors.Is(err, ErrSystemdUnreachable) {
+		t.Fatalf("err = %v, want ErrSystemdUnreachable", err)
+	}
+	if errors.Is(err, ErrStepInterrupted) {
+		t.Fatal("an unanswered question was reported as the step being killed")
 	}
 }

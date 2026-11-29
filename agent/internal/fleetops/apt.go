@@ -107,6 +107,15 @@ func aptUpgrade(ctx context.Context, d Deps, e *Env) error {
 	e.Logf("agent", "running dist-upgrade")
 	args := append(append([]string{}, dpkgConfOpts...), "-y", "dist-upgrade")
 	upErr := det.RunDetached(ctx, e.Logf, upgradeKey, "apt-get", args...)
+	if errors.Is(upErr, ErrSystemdUnreachable) {
+		// Whether apt is still running is unknown, so the package database is off
+		// limits: auditing it mid-install reads a half-configured package as
+		// broken, and a repair would fight the live dpkg for its lock. Stop here,
+		// without a reboot, and say so.
+		return fmt.Errorf("could not tell whether the dist-upgrade finished, because systemd "+
+			"stopped answering; the package database was left alone and this host has NOT "+
+			"been rebooted. Check `pgrep -a apt` and `dpkg --audit` before doing anything: %w", upErr)
+	}
 	if upErr != nil && ctx.Err() != nil {
 		// The agent is stopping; the upgrade is not. Resume will re-attach.
 		return ctx.Err()

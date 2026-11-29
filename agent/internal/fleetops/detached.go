@@ -76,6 +76,12 @@ func (s StepState) String() string {
 // record a status.
 var ErrStepInterrupted = errors.New("the step was killed before it recorded an exit status")
 
+// ErrSystemdUnreachable means systemd stopped answering for longer than a
+// re-exec takes, so whether the step is still running is UNKNOWN. Not the same
+// as failed: the step may well be fine. Callers must not act on the package
+// database or reboot on the strength of it.
+var ErrSystemdUnreachable = errors.New("systemd did not answer about the step, so whether it is still running is unknown")
+
 // systemdRunner runs each step as a transient systemd service.
 //
 // The unit is a sibling of the agent under PID 1, not a child, so stopping,
@@ -95,7 +101,16 @@ type systemdRunner struct {
 	// the result is renamed into place a moment before the unit exits, and a
 	// unit that is still activating reads as not active.
 	interruptedAfter int
+
+	// unreachableFor is how long systemd may fail to answer about a step before
+	// waiting gives up. Upgrading the systemd package re-executes PID 1, and
+	// `systemctl` fails while it does; that is the upgrade working, not failing.
+	// Zero means the default.
+	unreachableFor time.Duration
 }
+
+// defaultUnreachableFor is well beyond a daemon-reexec, which takes seconds.
+const defaultUnreachableFor = 5 * time.Minute
 
 // NewSystemdRunner keeps step records under dir.
 //
@@ -278,6 +293,12 @@ func (s *systemdRunner) start(ctx context.Context, key, name string, args []stri
 func (s *systemdRunner) wait(ctx context.Context, log func(stream, format string, args ...any), key, name string, args []string) error {
 	f := &logFollower{path: s.path(key, "log"), log: log}
 	gone := 0
+	unreachableFor := s.unreachableFor
+	if unreachableFor <= 0 {
+		unreachableFor = defaultUnreachableFor
+	}
+	// The time systemd first failed to answer, in the current run of failures.
+	var silentSince time.Time
 	for {
 		f.drain()
 		if _, ok, err := s.result(key); err != nil {
@@ -289,8 +310,29 @@ func (s *systemdRunner) wait(ctx context.Context, log func(stream, format string
 		}
 		alive, err := s.alive(ctx, key)
 		if err != nil {
-			return err
+			// NOT AN ANSWER, so not a failure. Seen on a PVE node whose
+			// dist-upgrade included the systemd package: its postinst re-executes
+			// PID 1, `systemctl show` failed for that moment, and returning the
+			// error here failed the upgrade while apt was still running — the
+			// repair that followed then found dpkg locked and declared the host
+			// broken. The step's result file is the real answer and keeps coming;
+			// only a silence far longer than a re-exec ends the wait.
+			if silentSince.IsZero() {
+				silentSince = time.Now()
+				log("agent", "systemd is not answering about step %s (it re-executes itself when "+
+					"the systemd package is upgraded); still waiting for the step's result", key)
+			} else if time.Since(silentSince) >= unreachableFor {
+				f.drain()
+				f.flush()
+				return fmt.Errorf("step %s (%s): %w for %s: %w", key, name, ErrSystemdUnreachable,
+					unreachableFor, err)
+			}
+			if !sleepCtx(ctx, s.poll) {
+				return ctx.Err()
+			}
+			continue
 		}
+		silentSince = time.Time{}
 		if alive {
 			gone = 0
 		} else if gone++; gone >= s.interruptedAfter {
