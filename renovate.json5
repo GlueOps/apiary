@@ -31,6 +31,19 @@
   // rather than skimmed. That is a better trade than a queue nobody reads.
   separateMultipleMajor: false,
 
+  // EVERY RENOVATE COMMIT CARRIES A SIGN-OFF.
+  //
+  // DragonSecurity's main has a ruleset requiring `Signed-off-by:` in every
+  // commit message, and it checks the PR's commits, not just the squash commit.
+  // Renovate's commits had none, so each of its pull requests passed CI and was
+  // then refused at merge ("the base branch policy prohibits the merge").
+  //
+  // This is the one key the built-in `:gitSignOff` preset sets, written out
+  // rather than extended so this file still names only what it changes.
+  // {{{gitAuthor}}} is Renovate's own committer identity, interpolated by
+  // Renovate. Harmless where no such rule exists (GlueOps).
+  commitBody: "Signed-off-by: {{{gitAuthor}}}",
+
   // RUN `go mod tidy` AFTER A GO UPDATE.
   //
   // Renovate edits go.mod and appends to go.sum, but it does not prune: the
