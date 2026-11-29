@@ -30,6 +30,9 @@ type MaintenanceConfig struct {
 	// NodeDeadline is how long one node's turn may take, from queueing its
 	// upgrade to being back, before the run stops on it.
 	NodeDeadline time.Duration
+	// RunRetention is how long a finished run is kept; zero keeps them all.
+	// See PruneMaintenanceRuns for what is kept regardless.
+	RunRetention time.Duration
 }
 
 // DefaultMaintenanceConfig fills what a caller left zero.

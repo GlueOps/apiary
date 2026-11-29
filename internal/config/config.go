@@ -162,6 +162,13 @@ type Config struct {
 	// reported as unknown and the departure is refused rather than guessed at.
 	FleetObservationMaxAge time.Duration
 
+	// MaintenanceRunRetentionDays is how long a FINISHED maintenance run is kept
+	// before it is pruned (MAINTENANCE_RUN_RETENTION_DAYS, default 180). Zero
+	// keeps every run forever. A run that still holds an unacknowledged strike,
+	// or a host's latest success, is never pruned whatever its age: either would
+	// silently change which hosts maintenance skips.
+	MaintenanceRunRetentionDays int
+
 	// FleetCapacitySyncInterval is how often every hive's capacity is refreshed.
 	//
 	// It must be comfortably SHORTER than FleetObservationMaxAge. The drain state
@@ -281,6 +288,7 @@ func Load() (*Config, error) {
 		v.SetDefault("admission.cohort_interval_hours", 24)
 		v.SetDefault("admission.cohort_min_sample", 5)
 		v.SetDefault("fleet.observation_max_age", "10m")
+		v.SetDefault("maintenance.run_retention_days", 180)
 		v.SetDefault("fleet.capacity_sync_interval", "3m")
 		v.SetDefault("fleet.onboarding_tick_interval", "30s")
 		v.SetDefault("admission.cohort_proven_ratio", 0.25)
@@ -338,6 +346,7 @@ func Load() (*Config, error) {
 			"admission.cohort_interval_hours",
 			"admission.cohort_min_sample",
 			"fleet.observation_max_age",
+			"maintenance.run_retention_days",
 			"fleet.capacity_sync_interval",
 			"fleet.onboarding_tick_interval",
 			"admission.cohort_proven_ratio",
@@ -401,6 +410,7 @@ func Load() (*Config, error) {
 			AdmissionCohortIntervalHours:   v.GetInt("admission.cohort_interval_hours"),
 			AdmissionCohortMinSample:       v.GetInt("admission.cohort_min_sample"),
 			FleetObservationMaxAge:         v.GetDuration("fleet.observation_max_age"),
+			MaintenanceRunRetentionDays:    v.GetInt("maintenance.run_retention_days"),
 			FleetCapacitySyncInterval:      v.GetDuration("fleet.capacity_sync_interval"),
 			FleetOnboardingTickInterval:    v.GetDuration("fleet.onboarding_tick_interval"),
 			AdmissionCohortProvenRatio:     v.GetFloat64("admission.cohort_proven_ratio"),

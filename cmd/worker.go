@@ -471,7 +471,10 @@ func runWorker() error {
 		// Scheduled maintenance. Database work only — each node's upgrade is a
 		// task its own agent runs — so it needs no insert closure.
 		river.AddWorker(workers, jobs.NewMaintenanceTickWorker(controlDB, fleetRepoFor,
-			jobs.MaintenanceConfig{ObservationMaxAge: cfg.FleetObservationMaxAge}))
+			jobs.MaintenanceConfig{
+				ObservationMaxAge: cfg.FleetObservationMaxAge,
+				RunRetention:      time.Duration(cfg.MaintenanceRunRetentionDays) * 24 * time.Hour,
+			}))
 
 		river.AddWorker(workers, jobs.NewClaimPendingOnboardsWorker(controlDB, fleetRepoFor,
 			func(ctx context.Context, args river.JobArgs) error {
