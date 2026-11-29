@@ -29,6 +29,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 
 import { PLATFORM_ADMIN_ROLE } from '@/components/platform-route.tsx';
+import { ServerVersion } from '@/components/server-version.tsx';
 import { SiteHeader } from '@/components/site-header.tsx';
 import { Button } from '@/components/ui/button.tsx';
 import {
@@ -298,6 +299,7 @@ export const AppShell = () => {
                 <IconLogout />
                 Sign out
               </Button>
+              <ServerVersion />
             </div>
           </SidebarFooter>
         </Sidebar>

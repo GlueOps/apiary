@@ -203,6 +203,7 @@ Class | Method | HTTP request | Description
 *ProfileAPI* | [**MeGet**](docs/ProfileAPI.md#meget) | **Get** /api/v1/me | Get current user profile
 *ProfileAPI* | [**MeOrgsList**](docs/ProfileAPI.md#meorgslist) | **Get** /api/v1/me/orgs | List my organizations
 *ProfileAPI* | [**MeUpdate**](docs/ProfileAPI.md#meupdate) | **Patch** /api/v1/me | Update current user profile
+*ProfileAPI* | [**VersionGet**](docs/ProfileAPI.md#versionget) | **Get** /api/v1/version | Get the server version
 
 
 ## Documentation For Models
@@ -281,6 +282,7 @@ Class | Method | HTTP request | Description
  - [ForgotPasswordResponseBody](docs/ForgotPasswordResponseBody.md)
  - [GetMeResponseBody](docs/GetMeResponseBody.md)
  - [GetMyOrganizationsResponseBody](docs/GetMyOrganizationsResponseBody.md)
+ - [GetVersionResponseBody](docs/GetVersionResponseBody.md)
  - [HMACGetSecretInputs](docs/HMACGetSecretInputs.md)
  - [HeartbeatRequestBody](docs/HeartbeatRequestBody.md)
  - [HeartbeatResponseBody](docs/HeartbeatResponseBody.md)

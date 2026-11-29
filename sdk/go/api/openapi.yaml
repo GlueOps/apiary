@@ -4751,6 +4751,30 @@ paths:
       summary: Revoke a fleet SSH key
       tags:
       - Fleet
+  /api/v1/version:
+    get:
+      description: "The build stamp of the running control plane: version, commit\
+        \ and build date."
+      operationId: version-get
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetVersionResponseBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+      - BearerAuth: []
+      - ApiKeyAuth: []
+      summary: Get the server version
+      tags:
+      - Profile
 components:
   schemas:
     APIKeyView:
@@ -7204,6 +7228,33 @@ components:
           default: null
       required:
       - organizations
+    GetVersionResponseBody:
+      additionalProperties: false
+      example:
+        $schema: https://openapi-generator.tech
+        commit: commit
+        date: date
+        version: version
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          format: uri
+          readOnly: true
+          type: string
+        commit:
+          description: "Short commit the server was built from, or none."
+          type: string
+        date:
+          description: "Build time, UTC, or unknown."
+          type: string
+        version:
+          description: "Release tag, or dev-<short commit> for a source build, or\
+            \ dev."
+          type: string
+      required:
+      - commit
+      - date
+      - version
     HMACGetSecretInputs:
       additionalProperties: false
       example:

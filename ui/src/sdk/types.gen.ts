@@ -1030,6 +1030,25 @@ export type GetMyOrganizationsResponseBody = {
     organizations: Array<MyOrganizationView> | null;
 };
 
+export type GetVersionResponseBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Short commit the server was built from, or none.
+     */
+    commit: string;
+    /**
+     * Build time, UTC, or unknown.
+     */
+    date: string;
+    /**
+     * Release tag, or dev-<short commit> for a source build, or dev.
+     */
+    version: string;
+};
+
 export type HmacGetSecretInputs = {
     salt1: string;
     salt2?: string;
@@ -3227,6 +3246,21 @@ export type GetMeResponseBodyWritable = {
 
 export type GetMyOrganizationsResponseBodyWritable = {
     organizations: Array<MyOrganizationView> | null;
+};
+
+export type GetVersionResponseBodyWritable = {
+    /**
+     * Short commit the server was built from, or none.
+     */
+    commit: string;
+    /**
+     * Build time, UTC, or unknown.
+     */
+    date: string;
+    /**
+     * Release tag, or dev-<short commit> for a source build, or dev.
+     */
+    version: string;
 };
 
 export type HeartbeatRequestBodyWritable = {
@@ -7706,3 +7740,28 @@ export type SshKeysRevokeResponses = {
 };
 
 export type SshKeysRevokeResponse = SshKeysRevokeResponses[keyof SshKeysRevokeResponses];
+
+export type VersionGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/version';
+};
+
+export type VersionGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type VersionGetError = VersionGetErrors[keyof VersionGetErrors];
+
+export type VersionGetResponses = {
+    /**
+     * OK
+     */
+    200: GetVersionResponseBody;
+};
+
+export type VersionGetResponse = VersionGetResponses[keyof VersionGetResponses];

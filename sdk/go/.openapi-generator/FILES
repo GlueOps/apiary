@@ -97,6 +97,7 @@ docs/ForgotPasswordRequestBody.md
 docs/ForgotPasswordResponseBody.md
 docs/GetMeResponseBody.md
 docs/GetMyOrganizationsResponseBody.md
+docs/GetVersionResponseBody.md
 docs/HMACGetSecretInputs.md
 docs/HeartbeatRequestBody.md
 docs/HeartbeatResponseBody.md
@@ -316,6 +317,7 @@ model_forgot_password_request_body.go
 model_forgot_password_response_body.go
 model_get_me_response_body.go
 model_get_my_organizations_response_body.go
+model_get_version_response_body.go
 model_heartbeat_request_body.go
 model_heartbeat_response_body.go
 model_hive_detail_view.go
