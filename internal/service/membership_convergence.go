@@ -167,3 +167,21 @@ func (s *FleetService) FinaliseDepartures(ctx context.Context, sess *BeeSession)
 	_, err = repo.FinaliseDepartures(ctx, db, *row.HiveID)
 	return err
 }
+
+// RecordObservedHost stores what a host reports about itself — its node name
+// and its interface addresses — on its agent row, whether or not the machine is
+// in a hive yet. See tenant.Bee.ObservedNode.
+func (s *FleetService) RecordObservedHost(ctx context.Context, sess *BeeSession, node string,
+	addresses []string) error {
+	if sess == nil || sess.Bee == nil {
+		return repo.ErrBeeNotFound
+	}
+	if node == "" && addresses == nil {
+		return nil
+	}
+	db, err := s.dbFor(ctx, sess.OrganizationID.String())
+	if err != nil {
+		return err
+	}
+	return repo.RecordObservedHost(ctx, db, sess.Bee.ID, node, addresses)
+}

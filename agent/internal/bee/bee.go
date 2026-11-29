@@ -381,6 +381,12 @@ func (b *Bee) heartbeatLocked(ctx context.Context, o heartbeatOpts) (bool, error
 	// converted, and the control plane could not tell those apart from a count
 	// alone.
 	body.SetObservedClusterConfig(fleetops.CarriesClusterConfig())
+	// Every address this host has, so the control plane can recognise it by any
+	// of them (a dual-stack host dials out on one family and is listed by its
+	// cluster under the other) and reach it on one that answers.
+	if addrs := hostAddresses(); len(addrs) > 0 {
+		body.SetObservedAddresses(addrs)
+	}
 	if rev, digest := b.membership.get(); rev > 0 && digest != "" {
 		body.SetAppliedMembershipRevision(int64(rev))
 		body.SetAppliedMembershipDigest(digest)

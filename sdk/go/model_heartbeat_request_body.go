@@ -32,6 +32,8 @@ type HeartbeatRequestBody struct {
 	AppliedMembershipRevision *int64 `json:"applied_membership_revision,omitempty"`
 	// Withdraws a standing declaration: the host has returned.
 	Back *bool `json:"back,omitempty"`
+	// Global IPv4 and IPv6 addresses on this host's own interfaces (no loopback, link-local, or tunnel/guest interfaces).
+	ObservedAddresses []string `json:"observed_addresses,omitempty"`
 	// The corosync cluster this host is in. EMPTY STRING means standalone, which is an observation; omitting the field means this agent did not look.
 	ObservedCluster *string `json:"observed_cluster,omitempty"`
 	ObservedClusterConfig *bool `json:"observed_cluster_config,omitempty"`
@@ -325,6 +327,39 @@ func (o *HeartbeatRequestBody) HasBack() bool {
 // SetBack gets a reference to the given bool and assigns it to the Back field.
 func (o *HeartbeatRequestBody) SetBack(v bool) {
 	o.Back = &v
+}
+
+// GetObservedAddresses returns the ObservedAddresses field value if set, zero value otherwise (both if not set or set to explicit null).
+func (o *HeartbeatRequestBody) GetObservedAddresses() []string {
+	if o == nil {
+		var ret []string
+		return ret
+	}
+	return o.ObservedAddresses
+}
+
+// GetObservedAddressesOk returns a tuple with the ObservedAddresses field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *HeartbeatRequestBody) GetObservedAddressesOk() ([]string, bool) {
+	if o == nil || IsNil(o.ObservedAddresses) {
+		return nil, false
+	}
+	return o.ObservedAddresses, true
+}
+
+// HasObservedAddresses returns a boolean if a field has been set.
+func (o *HeartbeatRequestBody) HasObservedAddresses() bool {
+	if o != nil && !IsNil(o.ObservedAddresses) {
+		return true
+	}
+
+	return false
+}
+
+// SetObservedAddresses gets a reference to the given []string and assigns it to the ObservedAddresses field.
+func (o *HeartbeatRequestBody) SetObservedAddresses(v []string) {
+	o.ObservedAddresses = v
 }
 
 // GetObservedCluster returns the ObservedCluster field value if set, zero value otherwise.
@@ -778,6 +813,9 @@ func (o HeartbeatRequestBody) ToMap() (map[string]interface{}, error) {
 	}
 	if !IsNil(o.Back) {
 		toSerialize["back"] = o.Back
+	}
+	if o.ObservedAddresses != nil {
+		toSerialize["observed_addresses"] = o.ObservedAddresses
 	}
 	if !IsNil(o.ObservedCluster) {
 		toSerialize["observed_cluster"] = o.ObservedCluster

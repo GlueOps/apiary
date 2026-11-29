@@ -1095,6 +1095,10 @@ export type HeartbeatRequestBody = {
      */
     back?: boolean;
     /**
+     * Global IPv4 and IPv6 addresses on this host's own interfaces (no loopback, link-local, or tunnel/guest interfaces).
+     */
+    observed_addresses?: Array<string> | null;
+    /**
      * The corosync cluster this host is in. EMPTY STRING means standalone, which is an observation; omitting the field means this agent did not look.
      */
     observed_cluster?: string;
@@ -3389,6 +3393,10 @@ export type HeartbeatRequestBodyWritable = {
      * Withdraws a standing declaration: the host has returned.
      */
     back?: boolean;
+    /**
+     * Global IPv4 and IPv6 addresses on this host's own interfaces (no loopback, link-local, or tunnel/guest interfaces).
+     */
+    observed_addresses?: Array<string> | null;
     /**
      * The corosync cluster this host is in. EMPTY STRING means standalone, which is an observation; omitting the field means this agent did not look.
      */

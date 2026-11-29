@@ -12,6 +12,7 @@ Name | Type | Description | Notes
 **AppliedMembershipDigest** | Pointer to **string** |  | [optional] 
 **AppliedMembershipRevision** | Pointer to **int64** | The cluster composition this host has converged on. Omit or zero if it has converged on none. | [optional] 
 **Back** | Pointer to **bool** | Withdraws a standing declaration: the host has returned. | [optional] 
+**ObservedAddresses** | Pointer to **[]string** | Global IPv4 and IPv6 addresses on this host&#39;s own interfaces (no loopback, link-local, or tunnel/guest interfaces). | [optional] 
 **ObservedCluster** | Pointer to **string** | The corosync cluster this host is in. EMPTY STRING means standalone, which is an observation; omitting the field means this agent did not look. | [optional] 
 **ObservedClusterConfig** | Pointer to **bool** |  | [optional] 
 **ObservedClusterSecrets** | Pointer to **int64** |  | [optional] 
@@ -245,6 +246,41 @@ SetBack sets Back field to given value.
 
 HasBack returns a boolean if a field has been set.
 
+### GetObservedAddresses
+
+`func (o *HeartbeatRequestBody) GetObservedAddresses() []string`
+
+GetObservedAddresses returns the ObservedAddresses field if non-nil, zero value otherwise.
+
+### GetObservedAddressesOk
+
+`func (o *HeartbeatRequestBody) GetObservedAddressesOk() (*[]string, bool)`
+
+GetObservedAddressesOk returns a tuple with the ObservedAddresses field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetObservedAddresses
+
+`func (o *HeartbeatRequestBody) SetObservedAddresses(v []string)`
+
+SetObservedAddresses sets ObservedAddresses field to given value.
+
+### HasObservedAddresses
+
+`func (o *HeartbeatRequestBody) HasObservedAddresses() bool`
+
+HasObservedAddresses returns a boolean if a field has been set.
+
+### SetObservedAddressesNil
+
+`func (o *HeartbeatRequestBody) SetObservedAddressesNil(b bool)`
+
+ SetObservedAddressesNil sets the value for ObservedAddresses to be an explicit nil
+
+### UnsetObservedAddresses
+`func (o *HeartbeatRequestBody) UnsetObservedAddresses()`
+
+UnsetObservedAddresses ensures that no value is present for ObservedAddresses, not even an explicit nil
 ### GetObservedCluster
 
 `func (o *HeartbeatRequestBody) GetObservedCluster() string`

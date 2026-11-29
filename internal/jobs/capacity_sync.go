@@ -82,10 +82,14 @@ var ErrHiveIsNotACluster = errors.New("capacity sync: this hive's endpoint is a 
 // the upsert below writes it in the same statement as LastSyncedAt: the two
 // cannot come apart.
 func SyncHiveCapacity(ctx context.Context, d CapacitySyncDeps, orgID, hiveID uuid.UUID) (int, error) {
+	// The corosync cluster name the endpoint reports, for matching agents that
+	// say which cluster they are in. Empty when the identity check is not wired.
+	var clusterName string
 	// ASKED BEFORE THE INVENTORY, because a standalone host answers the inventory
 	// perfectly well and the answer is the problem.
 	if d.ClusterIdentity != nil {
-		_, clustered, cerr := d.ClusterIdentity(ctx, orgID, hiveID)
+		name, clustered, cerr := d.ClusterIdentity(ctx, orgID, hiveID)
+		clusterName = name
 		switch {
 		case cerr != nil:
 			// COULD NOT ASK IS A REFUSAL HERE, not a warning to proceed past.
@@ -267,8 +271,32 @@ func SyncHiveCapacity(ctx context.Context, d CapacitySyncDeps, orgID, hiveID uui
 		}
 		observations := tenant.FoldClusterResources(rows, managed)
 
+		// The agents behind the adoptable machines, for matching by what each
+		// host reports about itself rather than by one recorded address.
+		bees, err := beesOf(tx, unclustered)
+		if err != nil {
+			return err
+		}
+
 		for name, obs := range observations {
 			cur, known := byName[name]
+
+			// A row this sync created for the node, never enrolled, while the
+			// node's agent sits in the adoptable pool under another address: the
+			// duplicate a dual-stack host used to get. Fold the two into the
+			// agent's record, which carries the machine's identity and history.
+			if known && cur.BeeID == nil && cur.MachineID == nil {
+				if m := tenant.MatchMachineByIdentity(unclustered, bees, clusterName, name, addrs[name]); m != nil {
+					merged, ok, err := mergeDiscoveredIntoAgent(ctx, tx, cur, *m, hiveID, name)
+					if err != nil {
+						return err
+					}
+					if ok {
+						cur = merged
+						unclustered = withoutMachine(unclustered, m.ID)
+					}
+				}
+			}
 
 			// THE MERGE. A machine onboarded through this system has a machine id
 			// and an address but no hive and no node name, because a node name does
@@ -285,7 +313,11 @@ func SyncHiveCapacity(ctx context.Context, d CapacitySyncDeps, orgID, hiveID uui
 			// onboarding left them, which is the entire point of adopting rather
 			// than creating.
 			if !known {
-				if m := tenant.MatchMachineByNodeName(unclustered, name, addrs[name]); m != nil {
+				m := tenant.MatchMachineByNodeName(unclustered, name, addrs[name])
+				if m == nil {
+					m = tenant.MatchMachineByIdentity(unclustered, bees, clusterName, name, addrs[name])
+				}
+				if m != nil {
 					// CORDONED on adoption, for the reason MarkJoined cordons on a
 					// join: nothing has observed this machine's capacity in this
 					// cluster yet, and Proxmox reports zeros for a node the moment
@@ -662,4 +694,62 @@ func countHiveMembers(
 	err = db.WithContext(ctx).Model(&tenant.Hypervisor{}).
 		Where("hive_id = ?", hiveID).Count(&n).Error
 	return n, err
+}
+
+// beesOf loads the agents of the given machines, by id.
+func beesOf(tx *gorm.DB, hvs []tenant.Hypervisor) (map[uuid.UUID]tenant.Bee, error) {
+	ids := make([]uuid.UUID, 0, len(hvs))
+	for _, h := range hvs {
+		if h.BeeID != nil {
+			ids = append(ids, *h.BeeID)
+		}
+	}
+	out := map[uuid.UUID]tenant.Bee{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	var bees []tenant.Bee
+	if err := tx.Where("id IN ?", ids).Find(&bees).Error; err != nil {
+		return nil, fmt.Errorf("load agents of adoptable machines: %w", err)
+	}
+	for _, b := range bees {
+		out[b.ID] = b
+	}
+	return out, nil
+}
+
+// mergeDiscoveredIntoAgent replaces a never-enrolled row the sync created for a
+// node with the agent's own machine record, which is the same machine.
+//
+// The discovered row goes and the agent's row takes its place in the hive,
+// under the node's name. It keeps the discovered row's cordon state: an
+// operator who already uncordoned "the node" meant this machine. Refused (and
+// logged) when anything is placed on the discovered row, since placements must
+// not be moved behind anyone's back; the rows then stay as they were.
+func mergeDiscoveredIntoAgent(ctx context.Context, tx *gorm.DB, discovered, agent tenant.Hypervisor,
+	hiveID uuid.UUID, name string) (tenant.Hypervisor, bool, error) {
+	var placed int64
+	if err := tx.Table("placements").Where("hypervisor_id = ?", discovered.ID).Count(&placed).Error; err != nil {
+		return tenant.Hypervisor{}, false, fmt.Errorf("check placements on %q: %w", name, err)
+	}
+	if placed > 0 {
+		slog.WarnContext(ctx, "a node's agent is enrolled under a different record, but the "+
+			"record the sync created for the node holds placements, so they were not merged",
+			"node", name, "discovered_id", discovered.ID, "agent_record_id", agent.ID)
+		return tenant.Hypervisor{}, false, nil
+	}
+	// Delete first: (hive_id, name) is unique, and the agent's row takes both.
+	if err := tx.Delete(&tenant.Hypervisor{}, "id = ?", discovered.ID).Error; err != nil {
+		return tenant.Hypervisor{}, false, fmt.Errorf("remove the duplicate record for %q: %w", name, err)
+	}
+	if err := tx.Model(&tenant.Hypervisor{}).Where("id = ?", agent.ID).Updates(map[string]any{
+		"hive_id": hiveID, "name": name, "schedulable": discovered.Schedulable,
+		"last_operation_error": "",
+	}).Error; err != nil {
+		return tenant.Hypervisor{}, false, fmt.Errorf("merge %q into its agent's record: %w", name, err)
+	}
+	slog.InfoContext(ctx, "merged a node's duplicate record into its agent's record",
+		"node", name, "removed_id", discovered.ID, "kept_id", agent.ID)
+	agent.HiveID, agent.Name, agent.Schedulable = &hiveID, &name, discovered.Schedulable
+	return agent, true, nil
 }

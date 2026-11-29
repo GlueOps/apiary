@@ -145,6 +145,9 @@ type HeartbeatRequest struct {
 		// holding two rows for one machine — the hazard MarkJoined's empty-name
 		// guard exists for.
 		ObservedNode string `json:"observed_node,omitempty" maxLength:"255"`
+		// ObservedAddresses are the global addresses on this host's interfaces.
+		// Omitted by an older agent, which leaves what is stored untouched.
+		ObservedAddresses []string `json:"observed_addresses,omitempty" maxItems:"64" doc:"Global IPv4 and IPv6 addresses on this host's own interfaces (no loopback, link-local, or tunnel/guest interfaces)."`
 
 		// ObservedFingerprint is this host's own API certificate fingerprint. A
 		// peer joining through this node must present it, and without one pvecm
@@ -459,6 +462,10 @@ func RegisterBeeProtected(hapi huma.API, deps *app.Deps) error {
 		}
 		if err := svc.RecordObservedNodeName(ctx, sess, in.Body.ObservedNode); err != nil {
 			slog.WarnContext(ctx, "could not record a bee's observed node name",
+				"bee_id", sess.Bee.ID, "error", err)
+		}
+		if err := svc.RecordObservedHost(ctx, sess, in.Body.ObservedNode, in.Body.ObservedAddresses); err != nil {
+			slog.WarnContext(ctx, "could not record a bee's observed node and addresses",
 				"bee_id", sess.Bee.ID, "error", err)
 		}
 		if err := svc.RecordAppliedMembership(ctx, sess,

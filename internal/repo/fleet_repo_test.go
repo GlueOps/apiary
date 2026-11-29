@@ -3,6 +3,7 @@ package repo
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -634,5 +635,33 @@ func TestATaskResultIsStoredAndNotErasedByALaterReport(t *testing.T) {
 	}
 	if string(got.Result) != want {
 		t.Fatalf("result = %s, want %s", got.Result, want)
+	}
+}
+
+// A host's reported addresses are normalised (IPv4-mapped unmapped, duplicates
+// folded) and anything that is not a global address dropped; a heartbeat that
+// carries none (an older agent) leaves what was stored, and an empty node name
+// never erases the stored one.
+func TestRecordObservedHostNormalisesAndKeeps(t *testing.T) {
+	db := fleetDB(t)
+	hive := fleetSeedHive(t, db, "dc-host")
+	bee := fleetSeedBee(t, db, hive.ID, "hv-h")
+	ctx := context.Background()
+	if err := RecordObservedHost(ctx, db, bee.ID, "hel-hv03",
+		[]string{"95.216.40.166", "::ffff:95.216.40.166", "2a01:4f9:2a:1be0::2", "fe80::1", "127.0.0.1", "nonsense"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := RecordObservedHost(ctx, db, bee.ID, "", nil); err != nil {
+		t.Fatal(err)
+	}
+	var got tenant.Bee
+	if err := db.First(&got, "id = ?", bee.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if got.ObservedNode != "hel-hv03" {
+		t.Fatalf("node %q", got.ObservedNode)
+	}
+	if strings.Join(got.ObservedAddresses, ",") != "95.216.40.166,2a01:4f9:2a:1be0::2" {
+		t.Fatalf("addresses %v", got.ObservedAddresses)
 	}
 }

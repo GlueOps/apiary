@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/netip"
 	"strings"
 	"time"
 
@@ -764,4 +765,37 @@ func ObservedHiveNodeCount(ctx context.Context, db *gorm.DB, hiveID uuid.UUID, h
 		return 0, err
 	}
 	return ms.Present(), nil
+}
+
+// RecordObservedHost writes a host's reported node name and addresses onto its
+// agent row. An empty node name leaves the stored one (a host outside a cluster
+// stops reporting it, and the last one is still what the cluster calls it until
+// a departure says otherwise); a nil address list leaves the stored list (an
+// older agent sends none). Addresses are normalised and invalid ones dropped.
+func RecordObservedHost(ctx context.Context, db *gorm.DB, beeID uuid.UUID, node string,
+	addresses []string) error {
+	up := map[string]any{}
+	if n := strings.TrimSpace(node); n != "" {
+		up["observed_node"] = n
+	}
+	if addresses != nil {
+		clean := make([]string, 0, len(addresses))
+		seen := map[string]bool{}
+		for _, a := range addresses {
+			ip, err := netip.ParseAddr(strings.TrimSpace(a))
+			if err != nil || !ip.IsGlobalUnicast() {
+				continue
+			}
+			s := ip.Unmap().String()
+			if !seen[s] {
+				seen[s] = true
+				clean = append(clean, s)
+			}
+		}
+		up["observed_addresses"] = datatypes.JSONSlice[string](clean)
+	}
+	if len(up) == 0 {
+		return nil
+	}
+	return db.WithContext(ctx).Model(&tenant.Bee{}).Where("id = ?", beeID).Updates(up).Error
 }

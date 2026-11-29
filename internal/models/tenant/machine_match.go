@@ -3,7 +3,9 @@ package tenant
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"github.com/google/uuid"
 	"net"
+	"net/netip"
 	"strings"
 )
 
@@ -200,6 +202,62 @@ func MatchMachineByAddress(candidates []Hypervisor, address, peerAddress string)
 		// Ambiguity refuses outright. Two records that both look like this machine
 		// mean the evidence does not identify one, and picking either writes an
 		// agent's identity onto a host that might not be it.
+		if found != nil {
+			return nil
+		}
+		found = c
+	}
+	return found
+}
+
+// MatchMachineByIdentity finds the machine a cluster node is, by what its AGENT
+// reports rather than by the one address on its record.
+//
+// A dual-stack host enrolled by hand is recorded under the address its agent
+// dialled out from — IPv6 when the control plane has an AAAA record — while the
+// cluster lists the node under its IPv4. MatchMachineByNodeName then finds no
+// address in common and no name (the record has none until it is in a hive),
+// and the sync adopted the node as a second, agentless record. The agent knows
+// better: it reports its node name and cluster, and every address it has.
+//
+// A match is the agent reporting this node name IN THIS CLUSTER (node names
+// repeat across clusters — pve1 is everywhere — so the name alone is not
+// evidence), or the node's cluster address among the agent's own. More than one
+// candidate is ambiguous and matches nothing: guessing which record a machine
+// is would put one agent's identity on another host.
+func MatchMachineByIdentity(candidates []Hypervisor, bees map[uuid.UUID]Bee,
+	clusterName, nodeName, nodeAddress string) *Hypervisor {
+	if nodeName == "" {
+		return nil
+	}
+	addr := ""
+	if ip, err := netip.ParseAddr(strings.TrimSpace(nodeAddress)); err == nil {
+		addr = ip.Unmap().String()
+	}
+	var found *Hypervisor
+	for i := range candidates {
+		c := &candidates[i]
+		if c.BeeID == nil {
+			continue
+		}
+		b, ok := bees[*c.BeeID]
+		if !ok {
+			continue
+		}
+		byName := clusterName != "" && b.ObservedNode == nodeName &&
+			strings.EqualFold(b.ObservedCluster, clusterName)
+		byAddress := false
+		if addr != "" {
+			for _, a := range b.ObservedAddresses {
+				if a == addr {
+					byAddress = true
+					break
+				}
+			}
+		}
+		if !byName && !byAddress {
+			continue
+		}
 		if found != nil {
 			return nil
 		}

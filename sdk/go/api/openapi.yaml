@@ -7408,6 +7408,12 @@ components:
         applied_membership_digest: applied_membership_digest
         applied_membership_revision: 0
         back: true
+        observed_addresses:
+        - observed_addresses
+        - observed_addresses
+        - observed_addresses
+        - observed_addresses
+        - observed_addresses
         observed_cluster: observed_cluster
         observed_cluster_config: true
         observed_cluster_secrets: 9
@@ -7466,6 +7472,15 @@ components:
         back:
           description: "Withdraws a standing declaration: the host has returned."
           type: boolean
+        observed_addresses:
+          description: "Global IPv4 and IPv6 addresses on this host's own interfaces\
+            \ (no loopback, link-local, or tunnel/guest interfaces)."
+          items:
+            type: string
+          maxItems: 64
+          nullable: true
+          type: array
+          default: null
         observed_cluster:
           description: "The corosync cluster this host is in. EMPTY STRING means standalone,\
             \ which is an observation; omitting the field means this agent did not\
