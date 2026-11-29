@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	github.com/buger/goterm v1.0.4
 	github.com/diskfs/go-diskfs v1.9.4
-	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
+	github.com/gorilla/websocket v1.5.4-0.20250319132907-e064f32e3674
 	github.com/jinzhu/copier v0.4.0
 	github.com/magefile/mage v1.17.2
 )
