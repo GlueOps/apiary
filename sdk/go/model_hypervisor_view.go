@@ -44,11 +44,13 @@ type HypervisorView struct {
 	// Empty when the last attempt succeeded — cleared rather than left, since a stale failure sends an operator to investigate something already fixed.
 	LastOperationError *string `json:"last_operation_error,omitempty"`
 	LastSyncedAt *time.Time `json:"last_synced_at,omitempty"`
+	ManagementAddress *string `json:"management_address,omitempty"`
 	// The provider's node name, not a hostname we chose. Absent until this machine joins a cluster.
 	Name *string `json:"name,omitempty"`
 	ObservationStale bool `json:"observation_stale"`
 	// Allocated to guests, as the provider reports it.
 	Observed CapacityView `json:"observed"`
+	ObservedAddresses []string `json:"observed_addresses,omitempty"`
 	// Guests the provider reports, STOPPED ONES INCLUDED. A stopped guest blocks a cluster join exactly as a running one does.
 	ObservedGuests int64 `json:"observed_guests"`
 	// How many onboarding runs this machine has cost. Capped; a machine at the cap needs an explicit redrive.
@@ -535,6 +537,38 @@ func (o *HypervisorView) SetLastSyncedAt(v time.Time) {
 	o.LastSyncedAt = &v
 }
 
+// GetManagementAddress returns the ManagementAddress field value if set, zero value otherwise.
+func (o *HypervisorView) GetManagementAddress() string {
+	if o == nil || IsNil(o.ManagementAddress) {
+		var ret string
+		return ret
+	}
+	return *o.ManagementAddress
+}
+
+// GetManagementAddressOk returns a tuple with the ManagementAddress field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *HypervisorView) GetManagementAddressOk() (*string, bool) {
+	if o == nil || IsNil(o.ManagementAddress) {
+		return nil, false
+	}
+	return o.ManagementAddress, true
+}
+
+// HasManagementAddress returns a boolean if a field has been set.
+func (o *HypervisorView) HasManagementAddress() bool {
+	if o != nil && !IsNil(o.ManagementAddress) {
+		return true
+	}
+
+	return false
+}
+
+// SetManagementAddress gets a reference to the given string and assigns it to the ManagementAddress field.
+func (o *HypervisorView) SetManagementAddress(v string) {
+	o.ManagementAddress = &v
+}
+
 // GetName returns the Name field value if set, zero value otherwise.
 func (o *HypervisorView) GetName() string {
 	if o == nil || IsNil(o.Name) {
@@ -613,6 +647,39 @@ func (o *HypervisorView) GetObservedOk() (*CapacityView, bool) {
 // SetObserved sets field value
 func (o *HypervisorView) SetObserved(v CapacityView) {
 	o.Observed = v
+}
+
+// GetObservedAddresses returns the ObservedAddresses field value if set, zero value otherwise (both if not set or set to explicit null).
+func (o *HypervisorView) GetObservedAddresses() []string {
+	if o == nil {
+		var ret []string
+		return ret
+	}
+	return o.ObservedAddresses
+}
+
+// GetObservedAddressesOk returns a tuple with the ObservedAddresses field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *HypervisorView) GetObservedAddressesOk() ([]string, bool) {
+	if o == nil || IsNil(o.ObservedAddresses) {
+		return nil, false
+	}
+	return o.ObservedAddresses, true
+}
+
+// HasObservedAddresses returns a boolean if a field has been set.
+func (o *HypervisorView) HasObservedAddresses() bool {
+	if o != nil && !IsNil(o.ObservedAddresses) {
+		return true
+	}
+
+	return false
+}
+
+// SetObservedAddresses gets a reference to the given []string and assigns it to the ObservedAddresses field.
+func (o *HypervisorView) SetObservedAddresses(v []string) {
+	o.ObservedAddresses = v
 }
 
 // GetObservedGuests returns the ObservedGuests field value
@@ -822,11 +889,17 @@ func (o HypervisorView) ToMap() (map[string]interface{}, error) {
 	if !IsNil(o.LastSyncedAt) {
 		toSerialize["last_synced_at"] = o.LastSyncedAt
 	}
+	if !IsNil(o.ManagementAddress) {
+		toSerialize["management_address"] = o.ManagementAddress
+	}
 	if !IsNil(o.Name) {
 		toSerialize["name"] = o.Name
 	}
 	toSerialize["observation_stale"] = o.ObservationStale
 	toSerialize["observed"] = o.Observed
+	if o.ObservedAddresses != nil {
+		toSerialize["observed_addresses"] = o.ObservedAddresses
+	}
 	toSerialize["observed_guests"] = o.ObservedGuests
 	if !IsNil(o.ProvisioningAttempt) {
 		toSerialize["provisioning_attempt"] = o.ProvisioningAttempt

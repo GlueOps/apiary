@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/netip"
 	"strings"
 	"time"
 
@@ -88,6 +89,12 @@ type HypervisorView struct {
 	// Address is how the control plane reaches the machine. Present whether or
 	// not it is in a cluster, which is the point — it is a fact about the box.
 	Address string `json:"address,omitempty"`
+	// ManagementAddress is an operator's override for where to SSH the machine,
+	// tried before anything else; absent when unset.
+	ManagementAddress string `json:"management_address,omitempty"`
+	// ObservedAddresses are the addresses on the machine's own interfaces, as
+	// its agent reports them. SSH tries them after the two above, IPv4 first.
+	ObservedAddresses []string `json:"observed_addresses,omitempty"`
 
 	// THREE STATUS AXES, THREE FIELDS. A machine can be provisioned AND cordoned
 	// AND offline at the same instant, and one badge cannot say that: it would
@@ -212,6 +219,40 @@ type CordonRequest struct {
 }
 
 type CordonResponse struct{ Body HypervisorView }
+
+type ManagementAddressRequest struct {
+	ID   string `path:"id" format:"uuid"`
+	Body struct {
+		Address string `json:"address" maxLength:"253" doc:"An IP address or host name the control plane can reach this machine's SSH on. Empty clears the override."`
+	}
+}
+
+func notHostnameRune(r rune) bool {
+	return r != '-' && (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && (r < '0' || r > '9')
+}
+
+// validManagementAddress accepts an IP address or a DNS host name — nothing
+// with a port, a path or whitespace, which would make a silently wrong target.
+func validManagementAddress(a string) bool {
+	if a == "" {
+		return true
+	}
+	if _, err := netip.ParseAddr(a); err == nil {
+		return true
+	}
+	if len(a) > 253 || a == "." {
+		return false
+	}
+	for _, label := range strings.Split(strings.TrimSuffix(a, "."), ".") {
+		if label == "" || len(label) > 63 || strings.HasPrefix(label, "-") || strings.HasSuffix(label, "-") {
+			return false
+		}
+		if strings.IndexFunc(label, notHostnameRune) >= 0 {
+			return false
+		}
+	}
+	return true
+}
 
 type ReprovisionRequest struct {
 	ID string `path:"id" format:"uuid"`
@@ -835,6 +876,55 @@ func RegisterFleetOps(hapi huma.API, deps *app.Deps) error {
 			return nil, mapErr(ctx, err)
 		}
 		return &GetHypervisorResponse{Body: views[0]}, nil
+	})
+
+	huma.Register(hapi, huma.Operation{
+		OperationID: "fleet-hypervisors-management-address",
+		Method:      http.MethodPut,
+		Path:        "/fleet/hypervisors/{id}/management-address",
+		Summary:     "Set where the control plane SSHes a hypervisor",
+		Description: "An override for when neither the recorded address nor any address the machine's agent " +
+			"reports is reachable from the control plane (NAT, a separate management network). Tried first " +
+			"for onboarding, cluster create/join and departure. Empty clears it.",
+		Tags:     []string{"Fleet"},
+		Security: apimiddleware.SecurityUserOrKey,
+	}, func(ctx context.Context, in *ManagementAddressRequest) (*CordonResponse, error) {
+		p, err := admin(ctx)
+		if err != nil {
+			return nil, err
+		}
+		id, err := uuid.Parse(in.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity("invalid hypervisor id")
+		}
+		addr := strings.TrimSpace(in.Body.Address)
+		if !validManagementAddress(addr) {
+			return nil, huma.Error422UnprocessableEntity("address must be an IP address or a host name, " +
+				"with no port")
+		}
+		db, err := tenantDB(ctx, p.OrganizationID)
+		if err != nil {
+			return nil, err
+		}
+		res := db.WithContext(ctx).Model(&tenant.Hypervisor{}).Where("id = ?", id).
+			Update("management_address", addr)
+		if res.Error != nil {
+			return nil, mapErr(ctx, res.Error)
+		}
+		if res.RowsAffected == 0 {
+			return nil, huma.Error404NotFound("hypervisor not found")
+		}
+		auditOK(ctx, db, p, tenant.AuditHypervisorManagement, tenant.AuditTargetHypervisor, &id,
+			map[string]any{"management_address": addr})
+		var hv tenant.Hypervisor
+		if err := db.WithContext(ctx).First(&hv, "id = ?", id).Error; err != nil {
+			return nil, mapErr(ctx, err)
+		}
+		views, err := buildHypervisorViews(ctx, db, []tenant.Hypervisor{hv}, thresholds)
+		if err != nil {
+			return nil, mapErr(ctx, err)
+		}
+		return &CordonResponse{Body: views[0]}, nil
 	})
 
 	huma.Register(hapi, huma.Operation{
@@ -2093,6 +2183,7 @@ func buildHypervisorViews(
 			HiveName:            hive.Name,
 			Name:                nodeNameOf(hv),
 			Address:             hv.Address,
+			ManagementAddress:   hv.ManagementAddress,
 			ProvisioningState:   hv.ProvisioningState,
 			ProvisioningAttempt: hv.ProvisioningAttempt,
 			ProvisioningError:   hv.ProvisioningError,
@@ -2126,6 +2217,7 @@ func buildHypervisorViews(
 			v.BeeID = hv.BeeID.String()
 			if b, ok := bees[*hv.BeeID]; ok {
 				v.BeeStatus = b.LivenessAt(now, 2*time.Minute)
+				v.ObservedAddresses = []string(b.ObservedAddresses)
 			}
 		}
 		out = append(out, v)

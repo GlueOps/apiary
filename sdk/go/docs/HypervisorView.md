@@ -19,9 +19,11 @@ Name | Type | Description | Notes
 **LastOperationAt** | Pointer to **time.Time** |  | [optional] 
 **LastOperationError** | Pointer to **string** | Empty when the last attempt succeeded — cleared rather than left, since a stale failure sends an operator to investigate something already fixed. | [optional] 
 **LastSyncedAt** | Pointer to **time.Time** |  | [optional] 
+**ManagementAddress** | Pointer to **string** |  | [optional] 
 **Name** | Pointer to **string** | The provider&#39;s node name, not a hostname we chose. Absent until this machine joins a cluster. | [optional] 
 **ObservationStale** | **bool** |  | 
 **Observed** | [**CapacityView**](CapacityView.md) | Allocated to guests, as the provider reports it. | 
+**ObservedAddresses** | Pointer to **[]string** |  | [optional] 
 **ObservedGuests** | **int64** | Guests the provider reports, STOPPED ONES INCLUDED. A stopped guest blocks a cluster join exactly as a running one does. | 
 **ProvisioningAttempt** | Pointer to **int64** | How many onboarding runs this machine has cost. Capped; a machine at the cap needs an explicit redrive. | [optional] 
 **ProvisioningError** | Pointer to **string** | The last onboarding failure, kept so &#39;failed&#39; is actionable without going to the logs. | [optional] 
@@ -408,6 +410,31 @@ SetLastSyncedAt sets LastSyncedAt field to given value.
 
 HasLastSyncedAt returns a boolean if a field has been set.
 
+### GetManagementAddress
+
+`func (o *HypervisorView) GetManagementAddress() string`
+
+GetManagementAddress returns the ManagementAddress field if non-nil, zero value otherwise.
+
+### GetManagementAddressOk
+
+`func (o *HypervisorView) GetManagementAddressOk() (*string, bool)`
+
+GetManagementAddressOk returns a tuple with the ManagementAddress field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetManagementAddress
+
+`func (o *HypervisorView) SetManagementAddress(v string)`
+
+SetManagementAddress sets ManagementAddress field to given value.
+
+### HasManagementAddress
+
+`func (o *HypervisorView) HasManagementAddress() bool`
+
+HasManagementAddress returns a boolean if a field has been set.
+
 ### GetName
 
 `func (o *HypervisorView) GetName() string`
@@ -473,6 +500,41 @@ and a boolean to check if the value has been set.
 SetObserved sets Observed field to given value.
 
 
+### GetObservedAddresses
+
+`func (o *HypervisorView) GetObservedAddresses() []string`
+
+GetObservedAddresses returns the ObservedAddresses field if non-nil, zero value otherwise.
+
+### GetObservedAddressesOk
+
+`func (o *HypervisorView) GetObservedAddressesOk() (*[]string, bool)`
+
+GetObservedAddressesOk returns a tuple with the ObservedAddresses field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetObservedAddresses
+
+`func (o *HypervisorView) SetObservedAddresses(v []string)`
+
+SetObservedAddresses sets ObservedAddresses field to given value.
+
+### HasObservedAddresses
+
+`func (o *HypervisorView) HasObservedAddresses() bool`
+
+HasObservedAddresses returns a boolean if a field has been set.
+
+### SetObservedAddressesNil
+
+`func (o *HypervisorView) SetObservedAddressesNil(b bool)`
+
+ SetObservedAddressesNil sets the value for ObservedAddresses to be an explicit nil
+
+### UnsetObservedAddresses
+`func (o *HypervisorView) UnsetObservedAddresses()`
+
+UnsetObservedAddresses ensures that no value is present for ObservedAddresses, not even an explicit nil
 ### GetObservedGuests
 
 `func (o *HypervisorView) GetObservedGuests() int64`

@@ -150,6 +150,7 @@ docs/MaintenanceRunView.md
 docs/MaintenanceScheduleInput.md
 docs/MaintenanceScheduleView.md
 docs/MaintenanceStrikesView.md
+docs/ManagementAddressRequestBody.md
 docs/MeAPI.md
 docs/MemberView.md
 docs/MembershipDesiredView.md
@@ -368,6 +369,7 @@ model_maintenance_run_view.go
 model_maintenance_schedule_input.go
 model_maintenance_schedule_view.go
 model_maintenance_strikes_view.go
+model_management_address_request_body.go
 model_member_view.go
 model_membership_desired_view.go
 model_membership_member_view.go

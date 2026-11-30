@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import {
   IconLogout,
+  IconPencil,
   IconPlayerPause,
   IconPlayerPlay,
   IconPlus,
@@ -53,6 +54,7 @@ import {
   fleetHypervisorsDisarmMutation,
   fleetHypervisorsListOptions,
   fleetHypervisorsListQueryKey,
+  fleetHypervisorsManagementAddressMutation,
   fleetHypervisorsReprovisionMutation,
 } from '@/sdk/@tanstack/react-query.gen';
 
@@ -215,6 +217,9 @@ export const Hypervisors = () => {
   // tickets for it — so preselecting either would be this page deciding which
   // the operator can afford.
   const [departFor, setDepartFor] = useState<{ id: string; address?: string } | null>(null);
+  // The machine whose SSH addresses are being looked at, and the override being typed.
+  const [addressesFor, setAddressesFor] = useState<HypervisorView | null>(null);
+  const [mgmtAddress, setMgmtAddress] = useState('');
   // Typed to the API's own enum rather than string, so a third option cannot be
   // added here without the generated SDK agreeing it exists.
   const [departDisposition, setDepartDisposition] = useState<'' | 'rotate' | 'accept-exposure'>('');
@@ -274,6 +279,16 @@ export const Hypervisors = () => {
       invalidate();
     },
     onError: (e) => toast.error(refusalMessage(e, 'Could not change scheduling')),
+  });
+
+  const setManagement = useMutation({
+    ...fleetHypervisorsManagementAddressMutation(),
+    onSuccess: (_data, vars) => {
+      toast.success(vars.body.address ? 'Management address set' : 'Management address cleared');
+      setAddressesFor(null);
+      invalidate();
+    },
+    onError: (e) => toast.error(refusalMessage(e, 'Could not set the management address')),
   });
 
   const reprovision = useMutation({
@@ -562,9 +577,24 @@ export const Hypervisors = () => {
                       <TableRow key={n.id}>
                         <TableCell className="font-medium">
                           {n.name}
-                          {n.address ? (
-                            <span className="block text-xs text-muted-foreground">{n.address}</span>
-                          ) : null}
+                          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <span>{n.management_address || n.address || 'no address'}</span>
+                            {n.management_address ? (
+                              <Badge variant="outline">management</Badge>
+                            ) : null}
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="size-6"
+                              aria-label={`SSH addresses for ${n.name}`}
+                              onClick={() => {
+                                setMgmtAddress(n.management_address ?? '');
+                                setAddressesFor(n);
+                              }}
+                            >
+                              <IconPencil className="size-3.5" />
+                            </Button>
+                          </span>
                           {/* Which rules are blocking THIS host. The card at the
                               bottom explains each one and how to fix it; naming
                               them here is what stops that card having to list
@@ -795,6 +825,69 @@ export const Hypervisors = () => {
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={addressesFor !== null} onOpenChange={(open) => !open && setAddressesFor(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>SSH addresses · {addressesFor?.name}</DialogTitle>
+            <DialogDescription>
+              Onboarding, creating or joining a cluster, and departure connect over SSH. They try
+              these in order and use the first that answers.
+            </DialogDescription>
+          </DialogHeader>
+          <ol className="list-decimal space-y-1 pl-5 text-sm">
+            {addressesFor?.management_address ? (
+              <li>
+                {addressesFor.management_address}{' '}
+                <span className="text-muted-foreground">(management)</span>
+              </li>
+            ) : null}
+            {addressesFor?.address ? (
+              <li>
+                {addressesFor.address} <span className="text-muted-foreground">(recorded)</span>
+              </li>
+            ) : null}
+            {(addressesFor?.observed_addresses ?? [])
+              .filter((a) => a !== addressesFor?.address && a !== addressesFor?.management_address)
+              .map((a) => (
+                <li key={a}>
+                  {a} <span className="text-muted-foreground">(reported by the agent)</span>
+                </li>
+              ))}
+          </ol>
+          <div className="space-y-2">
+            <Label htmlFor="management-address">Management address</Label>
+            <Input
+              id="management-address"
+              placeholder="An IP address or host name"
+              value={mgmtAddress}
+              onChange={(e) => setMgmtAddress(e.target.value)}
+            />
+            <Hint>
+              Set this when none of the addresses above can be reached from the control plane, such
+              as behind NAT or on a separate management network. It is tried first. Leave it empty
+              to clear it.
+            </Hint>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAddressesFor(null)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={setManagement.isPending}
+              onClick={() => {
+                if (!addressesFor) return;
+                setManagement.mutate({
+                  path: { id: addressesFor.id },
+                  body: { address: mgmtAddress.trim() },
+                });
+              }}
+            >
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={departFor !== null} onOpenChange={(open) => !open && setDepartFor(null)}>
         <DialogContent>

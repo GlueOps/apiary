@@ -27,6 +27,9 @@ func fleetDB(t *testing.T) *gorm.DB {
 	return testsupport.OpenSchema(t, fleetTestSchema,
 		&tenant.Hive{}, &tenant.Bee{}, &tenant.Hypervisor{},
 		&tenant.FleetTask{}, &tenant.FleetTaskLog{},
+		// Placements, because merging duplicate machine records refuses when
+		// one holds any (ClaimMachineID).
+		&tenant.Swarm{}, &tenant.Slot{}, &tenant.Pool{}, &tenant.Placement{},
 	)
 }
 

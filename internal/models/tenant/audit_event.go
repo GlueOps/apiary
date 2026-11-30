@@ -109,6 +109,7 @@ const (
 	AuditHypervisorBootstrap   = "hypervisor.bootstrap"
 	AuditHypervisorReprovision = "hypervisor.reprovision"
 	AuditHypervisorDeclare     = "hypervisor.declare"
+	AuditHypervisorManagement  = "hypervisor.management_address"
 
 	AuditHiveCreate = "cluster.create"
 	AuditHiveUpdate = "cluster.update"

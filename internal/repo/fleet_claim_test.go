@@ -120,3 +120,71 @@ func TestClaimMachineIDRefusesARecordOfAnotherMachine(t *testing.T) {
 		t.Fatalf("got %v, want ErrMachineIDMismatch", err)
 	}
 }
+
+// THE dc1 CASE. The capacity sync recorded glueops-hel-hv03 by the IPv4 its
+// cluster lists; its agent, enrolled by hand, holds the machine id under the
+// IPv6 it dialled out from, in no cluster. Onboarding the discovered row reads
+// the same machine id off the host: proof they are one machine. The agent's
+// record is kept and takes the node's cluster, name and cordon state.
+func TestClaimMachineIDMergesADiscoveredDuplicateIntoTheAgentsRecord(t *testing.T) {
+	db := fleetDB(t)
+	hive := fleetSeedHive(t, db, "dc-merge")
+	agentBee := tenant.Bee{APIKeyID: uuid.New()}
+	if err := db.Create(&agentBee).Error; err != nil {
+		t.Fatal(err)
+	}
+	raw := uuid.NewString()
+	digest := tenant.MachineIDDigest(raw)
+	agentRec := tenant.Hypervisor{Address: "2a01:4f9:2a:1be0::2", MachineID: &digest, BeeID: &agentBee.ID}
+	if err := db.Create(&agentRec).Error; err != nil {
+		t.Fatal(err)
+	}
+	name := "glueops-hel-hv03"
+	discovered := tenant.Hypervisor{Address: "95.216.40.166", HiveID: &hive.ID, Name: &name}
+	if err := db.Create(&discovered).Error; err != nil {
+		t.Fatal(err)
+	}
+	// Created with the column default (cordoned); the operator uncordoned it.
+	db.Model(&tenant.Hypervisor{}).Where("id = ?", discovered.ID).Update("schedulable", true)
+
+	err := ClaimMachineID(context.Background(), db, discovered.ID, raw)
+	if !errors.Is(err, ErrMergedIntoAgentRecord) {
+		t.Fatalf("got %v, want ErrMergedIntoAgentRecord", err)
+	}
+	var gone int64
+	db.Model(&tenant.Hypervisor{}).Where("id = ?", discovered.ID).Count(&gone)
+	var kept tenant.Hypervisor
+	if err := db.First(&kept, "id = ?", agentRec.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if gone != 0 || kept.HiveID == nil || *kept.HiveID != hive.ID || kept.Name == nil || *kept.Name != name {
+		t.Fatalf("not merged: duplicate left=%d, kept hive=%v name=%v", gone, kept.HiveID, kept.Name)
+	}
+	if !kept.Schedulable {
+		t.Error("the merge dropped the operator's uncordon")
+	}
+}
+
+// A holder already in a cluster is not the dual-stack duplicate; refuse as before.
+func TestClaimMachineIDDoesNotMergeIntoARecordInACluster(t *testing.T) {
+	db := fleetDB(t)
+	hive := fleetSeedHive(t, db, "dc-nomerge")
+	bee := tenant.Bee{APIKeyID: uuid.New()}
+	if err := db.Create(&bee).Error; err != nil {
+		t.Fatal(err)
+	}
+	raw := uuid.NewString()
+	digest := tenant.MachineIDDigest(raw)
+	other := fleetSeedHive(t, db, "dc-other")
+	if err := db.Create(&tenant.Hypervisor{Address: "2001:db8::9", MachineID: &digest, BeeID: &bee.ID, HiveID: &other.ID}).Error; err != nil {
+		t.Fatal(err)
+	}
+	name := "hv9"
+	discovered := tenant.Hypervisor{Address: "192.0.2.9", HiveID: &hive.ID, Name: &name}
+	if err := db.Create(&discovered).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := ClaimMachineID(context.Background(), db, discovered.ID, raw); !errors.Is(err, ErrMachineIDHeldElsewhere) {
+		t.Fatalf("got %v, want a refusal", err)
+	}
+}

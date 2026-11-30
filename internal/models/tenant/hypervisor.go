@@ -123,6 +123,12 @@ type Hypervisor struct {
 	// exists from the moment somebody racks it.
 	Address string `gorm:"type:varchar(253);not null;default:''" json:"address"`
 
+	// ManagementAddress is where the control plane should SSH this machine,
+	// set by an operator when neither the recorded address nor anything the
+	// agent reports is reachable from the control plane — NAT, a management
+	// network, a jump-free path. Tried FIRST when set; empty means unset.
+	ManagementAddress string `gorm:"type:varchar(253);not null;default:''" json:"management_address,omitempty"`
+
 	// SSHHostKeys are this machine's own SSH host public keys, captured during
 	// onboarding over the control plane's authenticated session to it.
 	//

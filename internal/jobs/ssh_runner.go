@@ -38,19 +38,42 @@ type SSHRunner struct {
 	// the fleet key.
 	hostKey ssh.PublicKey
 
+	// addrs are every address to try, in order; addr is the one that last
+	// answered (the first, before any connection), tried first on a reconnect.
+	addrs []string
+
 	mu     sync.Mutex
 	client *ssh.Client
 }
 
+// NewSSHRunner connects to a host by ANY of its addresses.
+//
+// addr is one address, or several separated by commas — see SSHAddresses,
+// which builds that list (management override, recorded address, then the
+// addresses the host's agent reports, IPv4 before IPv6). A comma never appears
+// in an IP address or a host name, so the list travels through the existing
+// single-string plumbing unchanged. Each is tried in order until one answers;
+// the host key is pinned across all of them, so a second address that leads to
+// a different machine is refused like any other key change.
 func NewSSHRunner(addr, user string, privateKeyPEM []byte) (*SSHRunner, error) {
 	signer, err := ssh.ParsePrivateKey(privateKeyPEM)
 	if err != nil {
 		return nil, fmt.Errorf("onboard: parse fleet key: %w", err)
 	}
-	if _, _, err := net.SplitHostPort(addr); err != nil {
-		addr = net.JoinHostPort(addr, strconv.Itoa(22))
+	var addrs []string
+	for _, a := range strings.Split(addr, ",") {
+		if a = strings.TrimSpace(a); a == "" {
+			continue
+		}
+		if _, _, err := net.SplitHostPort(a); err != nil {
+			a = net.JoinHostPort(a, strconv.Itoa(22))
+		}
+		addrs = append(addrs, a)
 	}
-	return &SSHRunner{addr: addr, user: user, signer: signer}, nil
+	if len(addrs) == 0 {
+		return nil, fmt.Errorf("onboard: no address to connect to")
+	}
+	return &SSHRunner{addr: addrs[0], addrs: addrs, user: user, signer: signer}, nil
 }
 
 func (s *SSHRunner) config() *ssh.ClientConfig {
@@ -75,19 +98,58 @@ func (s *SSHRunner) checkHostKey(_ string, _ net.Addr, key ssh.PublicKey) error 
 		return nil
 	}
 	if !bytes.Equal(s.hostKey.Marshal(), key.Marshal()) {
-		return fmt.Errorf("onboard: host key changed mid-onboarding (was %s, now %s)",
+		return fmt.Errorf("onboard: %w (was %s, now %s)", errHostKeyChanged,
 			ssh.FingerprintSHA256(s.hostKey), ssh.FingerprintSHA256(key))
 	}
 	return nil
 }
 
+// errHostKeyChanged is a host presenting a different key from the one pinned on
+// the first connection — across every address of the machine.
+var errHostKeyChanged = errors.New("host key changed mid-onboarding")
+
+// dialTimeout bounds each address's attempt. From an IPv4-only control plane an
+// IPv6 address usually fails at once ("network is unreachable"), but a filtered
+// one hangs, so each attempt gets a bound of its own rather than one for all.
+var dialTimeout = 15 * time.Second
+
 func (s *SSHRunner) dial(ctx context.Context) (*ssh.Client, error) {
-	d := net.Dialer{Timeout: 15 * time.Second}
-	conn, err := d.DialContext(ctx, "tcp", s.addr)
+	// The address that worked last time first: a reconnect after a reboot
+	// should not spend a timeout on an address already known not to answer.
+	order := append([]string{s.addr}, s.addrs...)
+	tried := map[string]bool{}
+	var errs []string
+	for _, a := range order {
+		if tried[a] {
+			continue
+		}
+		tried[a] = true
+		c, err := s.dialOne(ctx, a)
+		if err == nil {
+			s.addr = a
+			return c, nil
+		}
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		// A host key mismatch is not "this address is down": it is a different
+		// machine (or someone in the middle), and trying further addresses would
+		// only look for one that agrees. Stop.
+		if errors.Is(err, errHostKeyChanged) {
+			return nil, err
+		}
+		errs = append(errs, a+": "+err.Error())
+	}
+	return nil, fmt.Errorf("no address answered (%s)", strings.Join(errs, "; "))
+}
+
+func (s *SSHRunner) dialOne(ctx context.Context, addr string) (*ssh.Client, error) {
+	d := net.Dialer{Timeout: dialTimeout}
+	conn, err := d.DialContext(ctx, "tcp", addr)
 	if err != nil {
 		return nil, err
 	}
-	c, chans, reqs, err := ssh.NewClientConn(conn, s.addr, s.config())
+	c, chans, reqs, err := ssh.NewClientConn(conn, addr, s.config())
 	if err != nil {
 		_ = conn.Close()
 		return nil, err

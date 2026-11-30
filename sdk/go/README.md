@@ -154,6 +154,7 @@ Class | Method | HTTP request | Description
 *FleetAPI* | [**FleetHypervisorsDisarm**](docs/FleetAPI.md#fleethypervisorsdisarm) | **Post** /api/v1/fleet/hypervisors/{id}/disarm | Destroy the cluster secrets a departed machine still holds
 *FleetAPI* | [**FleetHypervisorsGet**](docs/FleetAPI.md#fleethypervisorsget) | **Get** /api/v1/fleet/hypervisors/{id} | Get one hypervisor
 *FleetAPI* | [**FleetHypervisorsList**](docs/FleetAPI.md#fleethypervisorslist) | **Get** /api/v1/fleet/hypervisors | List machines with their three status axes
+*FleetAPI* | [**FleetHypervisorsManagementAddress**](docs/FleetAPI.md#fleethypervisorsmanagementaddress) | **Put** /api/v1/fleet/hypervisors/{id}/management-address | Set where the control plane SSHes a hypervisor
 *FleetAPI* | [**FleetHypervisorsReprovision**](docs/FleetAPI.md#fleethypervisorsreprovision) | **Post** /api/v1/fleet/hypervisors/{id}/reprovision | Redrive a machine&#39;s onboarding
 *FleetAPI* | [**FleetMaintenanceAcknowledge**](docs/FleetAPI.md#fleetmaintenanceacknowledge) | **Post** /api/v1/fleet/hypervisors/{id}/maintenance/acknowledge | Acknowledge a hypervisor&#39;s maintenance failures
 *FleetAPI* | [**FleetMaintenanceRunsGet**](docs/FleetAPI.md#fleetmaintenancerunsget) | **Get** /api/v1/fleet/maintenance/runs/{id} | Get one maintenance run
@@ -335,6 +336,7 @@ Class | Method | HTTP request | Description
  - [MaintenanceScheduleInput](docs/MaintenanceScheduleInput.md)
  - [MaintenanceScheduleView](docs/MaintenanceScheduleView.md)
  - [MaintenanceStrikesView](docs/MaintenanceStrikesView.md)
+ - [ManagementAddressRequestBody](docs/ManagementAddressRequestBody.md)
  - [MemberView](docs/MemberView.md)
  - [MembershipDesiredView](docs/MembershipDesiredView.md)
  - [MembershipMemberView](docs/MembershipMemberView.md)

@@ -83,6 +83,10 @@ type DepartDeps struct {
 
 // DepartureSnapshot is one consistent read of everything the gate needs.
 type DepartureSnapshot struct {
+	// SSH maps each address above to every address its machine may be reached
+	// on (see SSHAddresses), for the connection only: the plain address is what
+	// goes to pvecm and into cluster configuration.
+	SSH        map[string]string
 	Hive       tenant.Hive
 	Hypervisor tenant.Hypervisor
 
@@ -223,7 +227,7 @@ func Depart(ctx context.Context, d DepartDeps, in DepartInput) error {
 		user = "root"
 	}
 
-	departing, closeDeparting, err := connect(ctx, d, snap.DepartingAddress, user, priv)
+	departing, closeDeparting, err := connect(ctx, d, snap.ssh(snap.DepartingAddress), user, priv)
 	if err != nil {
 		return fmt.Errorf("depart: connect to the departing node: %w", err)
 	}
@@ -233,7 +237,7 @@ func Depart(ctx context.Context, d DepartDeps, in DepartInput) error {
 	// work, so there is nothing to connect for.
 	var remaining Runner
 	if !snap.LastNode {
-		r, closeRemaining, cerr := connect(ctx, d, snap.RemainingAddress, user, priv)
+		r, closeRemaining, cerr := connect(ctx, d, snap.ssh(snap.RemainingAddress), user, priv)
 		if cerr != nil {
 			return fmt.Errorf("depart: connect to a remaining node: %w", cerr)
 		}
@@ -499,4 +503,13 @@ func connect(ctx context.Context, d DepartDeps, addr, user string, priv []byte) 
 		closer = func() { _ = c.Close() }
 	}
 	return r, closer, nil
+}
+
+// ssh is the connection target for addr: its machine's full address list when
+// the snapshot recorded one, the address alone otherwise.
+func (s DepartureSnapshot) ssh(addr string) string {
+	if v := s.SSH[addr]; v != "" {
+		return v
+	}
+	return addr
 }

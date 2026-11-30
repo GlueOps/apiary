@@ -36,6 +36,11 @@ var (
 	// ErrMachineIDMismatch means the record already belongs to a DIFFERENT
 	// machine, so its address now reaches some other host.
 	ErrMachineIDMismatch = errors.New("this hypervisor record belongs to a different machine")
+	// ErrMergedIntoAgentRecord means the record being onboarded was a
+	// cluster-discovered duplicate of a machine whose agent is already enrolled
+	// under another record, and has been folded into that record: there is
+	// nothing left to onboard. Not a failure.
+	ErrMergedIntoAgentRecord = errors.New("this node's agent is already enrolled under another record; merged into it")
 )
 
 // ClaimMachineID binds a machine id, read off the host over SSH, to the record
@@ -44,14 +49,25 @@ var (
 // Idempotent: claiming the id a record already carries is a no-op, which is
 // what a retried onboard does. It refuses rather than repairs in both other
 // cases, because each means two records disagree about which host is which,
-// and only an operator knows which one to keep.
+// and only an operator knows which one to keep — with ONE exception, where the
+// machine id itself says which to keep (mergeIntoAgentRecord).
 func ClaimMachineID(ctx context.Context, db *gorm.DB, hypervisorID uuid.UUID, machineID string) error {
 	digest := tenant.MachineIDDigest(machineID)
-	return db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	// Returned AFTER the commit: an error out of the transaction would roll the
+	// merge back.
+	var mergedInto error
+	err := db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var other tenant.Hypervisor
-		switch err := tx.Select("id", "address").
-			Where("machine_id = ? AND id <> ?", digest, hypervisorID).First(&other).Error; {
+		switch err := tx.Where("machine_id = ? AND id <> ?", digest, hypervisorID).First(&other).Error; {
 		case err == nil:
+			merged, merr := mergeIntoAgentRecord(tx, hypervisorID, other)
+			if merr != nil {
+				return merr
+			}
+			if merged {
+				mergedInto = fmt.Errorf("%w (record %s, address %q)", ErrMergedIntoAgentRecord, other.ID, other.Address)
+				return nil
+			}
 			return fmt.Errorf("%w (record %s, address %q)", ErrMachineIDHeldElsewhere, other.ID, other.Address)
 		case !errors.Is(err, gorm.ErrRecordNotFound):
 			return err
@@ -75,6 +91,52 @@ func ClaimMachineID(ctx context.Context, db *gorm.DB, hypervisorID uuid.UUID, ma
 		}
 		return ErrMachineIDMismatch
 	})
+	if err != nil {
+		return err
+	}
+	return mergedInto
+}
+
+// mergeIntoAgentRecord folds the record being onboarded into `holder`, the
+// record that already carries the same machine id, when the pair is the
+// dual-stack duplicate: the capacity sync recorded the node by the IPv4 its
+// cluster lists (in a hive, named, no agent, no machine id), and the agent
+// enrolled by hand under the IPv6 it dialled out from (an agent, in no hive).
+// The machine id, read off the host over SSH, proves they are one machine, and
+// the agent's record carries its identity and history, so it is the one kept;
+// it takes the node's cluster, name and cordon state.
+//
+// Anything else stays a refusal: a holder already in a cluster, a claimant with
+// an agent or an id of its own, or placements on the claimant.
+func mergeIntoAgentRecord(tx *gorm.DB, claimantID uuid.UUID, holder tenant.Hypervisor) (bool, error) {
+	if holder.BeeID == nil || holder.HiveID != nil {
+		return false, nil
+	}
+	var c tenant.Hypervisor
+	if err := tx.First(&c, "id = ?", claimantID).Error; err != nil {
+		return false, err
+	}
+	if c.HiveID == nil || c.Name == nil || *c.Name == "" || c.BeeID != nil || c.MachineID != nil {
+		return false, nil
+	}
+	var placed int64
+	if err := tx.Table("placements").Where("hypervisor_id = ?", c.ID).Count(&placed).Error; err != nil {
+		return false, err
+	}
+	if placed > 0 {
+		return false, nil
+	}
+	// Delete first: (hive_id, name) is unique, and the agent's record takes both.
+	if err := tx.Delete(&tenant.Hypervisor{}, "id = ?", c.ID).Error; err != nil {
+		return false, err
+	}
+	if err := tx.Model(&tenant.Hypervisor{}).Where("id = ?", holder.ID).Updates(map[string]any{
+		"hive_id": *c.HiveID, "name": *c.Name, "schedulable": c.Schedulable,
+		"updated_at": time.Now().UTC(),
+	}).Error; err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 // Heartbeated reports whether the agent on this machine has checked in since the

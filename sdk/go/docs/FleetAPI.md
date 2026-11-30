@@ -32,6 +32,7 @@ Method | HTTP request | Description
 [**FleetHypervisorsDisarm**](FleetAPI.md#FleetHypervisorsDisarm) | **Post** /api/v1/fleet/hypervisors/{id}/disarm | Destroy the cluster secrets a departed machine still holds
 [**FleetHypervisorsGet**](FleetAPI.md#FleetHypervisorsGet) | **Get** /api/v1/fleet/hypervisors/{id} | Get one hypervisor
 [**FleetHypervisorsList**](FleetAPI.md#FleetHypervisorsList) | **Get** /api/v1/fleet/hypervisors | List machines with their three status axes
+[**FleetHypervisorsManagementAddress**](FleetAPI.md#FleetHypervisorsManagementAddress) | **Put** /api/v1/fleet/hypervisors/{id}/management-address | Set where the control plane SSHes a hypervisor
 [**FleetHypervisorsReprovision**](FleetAPI.md#FleetHypervisorsReprovision) | **Post** /api/v1/fleet/hypervisors/{id}/reprovision | Redrive a machine&#39;s onboarding
 [**FleetMaintenanceAcknowledge**](FleetAPI.md#FleetMaintenanceAcknowledge) | **Post** /api/v1/fleet/hypervisors/{id}/maintenance/acknowledge | Acknowledge a hypervisor&#39;s maintenance failures
 [**FleetMaintenanceRunsGet**](FleetAPI.md#FleetMaintenanceRunsGet) | **Get** /api/v1/fleet/maintenance/runs/{id} | Get one maintenance run
@@ -1945,6 +1946,78 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
 - **Content-Type**: Not defined
+- **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
+## FleetHypervisorsManagementAddress
+
+> HypervisorView FleetHypervisorsManagementAddress(ctx, id).ManagementAddressRequestBody(managementAddressRequestBody).Execute()
+
+Set where the control plane SSHes a hypervisor
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	openapiclient "github.com/glueops/apiary/sdk/go/apiary"
+)
+
+func main() {
+	id := "38400000-8cf0-11bd-b23e-10b96e4ef00d" // string | 
+	managementAddressRequestBody := *openapiclient.NewManagementAddressRequestBody("Address_example") // ManagementAddressRequestBody | 
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.FleetAPI.FleetHypervisorsManagementAddress(context.Background(), id).ManagementAddressRequestBody(managementAddressRequestBody).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `FleetAPI.FleetHypervisorsManagementAddress``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `FleetHypervisorsManagementAddress`: HypervisorView
+	fmt.Fprintf(os.Stdout, "Response from `FleetAPI.FleetHypervisorsManagementAddress`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+**ctx** | **context.Context** | context for authentication, logging, cancellation, deadlines, tracing, etc.
+**id** | **string** |  | 
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiFleetHypervisorsManagementAddressRequest struct via the builder pattern
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+
+ **managementAddressRequestBody** | [**ManagementAddressRequestBody**](ManagementAddressRequestBody.md) |  | 
+
+### Return type
+
+[**HypervisorView**](HypervisorView.md)
+
+### Authorization
+
+[OrgKeySecret](../README.md#OrgKeySecret), [OrgKeyAuth](../README.md#OrgKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth), [BearerAuth](../README.md#BearerAuth)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
 - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)

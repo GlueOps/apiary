@@ -1219,6 +1219,7 @@ export type HypervisorView = {
      */
     last_operation_error?: string;
     last_synced_at?: string;
+    management_address?: string;
     /**
      * The provider's node name, not a hostname we chose. Absent until this machine joins a cluster.
      */
@@ -1228,6 +1229,7 @@ export type HypervisorView = {
      * Allocated to guests, as the provider reports it.
      */
     observed: CapacityView;
+    observed_addresses?: Array<string> | null;
     /**
      * Guests the provider reports, STOPPED ONES INCLUDED. A stopped guest blocks a cluster join exactly as a running one does.
      */
@@ -1810,6 +1812,17 @@ export type MaintenanceStrikesView = {
      * Maintenance runs in a row in which its upgrade started and then failed.
      */
     strikes: number;
+};
+
+export type ManagementAddressRequestBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * An IP address or host name the control plane can reach this machine's SSH on. Empty clears the override.
+     */
+    address: string;
 };
 
 export type MemberView = {
@@ -3502,6 +3515,7 @@ export type HypervisorViewWritable = {
      */
     last_operation_error?: string;
     last_synced_at?: string;
+    management_address?: string;
     /**
      * The provider's node name, not a hostname we chose. Absent until this machine joins a cluster.
      */
@@ -3511,6 +3525,7 @@ export type HypervisorViewWritable = {
      * Allocated to guests, as the provider reports it.
      */
     observed: CapacityView;
+    observed_addresses?: Array<string> | null;
     /**
      * Guests the provider reports, STOPPED ONES INCLUDED. A stopped guest blocks a cluster join exactly as a running one does.
      */
@@ -3849,6 +3864,13 @@ export type MaintenanceScheduleViewWritable = {
     start_time?: string;
     timezone?: string;
     weekdays: Array<number> | null;
+};
+
+export type ManagementAddressRequestBodyWritable = {
+    /**
+     * An IP address or host name the control plane can reach this machine's SSH on. Empty clears the override.
+     */
+    address: string;
 };
 
 export type MintApiKeyRequestBodyWritable = {
@@ -6647,6 +6669,33 @@ export type FleetMaintenanceAcknowledgeResponses = {
 };
 
 export type FleetMaintenanceAcknowledgeResponse = FleetMaintenanceAcknowledgeResponses[keyof FleetMaintenanceAcknowledgeResponses];
+
+export type FleetHypervisorsManagementAddressData = {
+    body: ManagementAddressRequestBodyWritable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/fleet/hypervisors/{id}/management-address';
+};
+
+export type FleetHypervisorsManagementAddressErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type FleetHypervisorsManagementAddressError = FleetHypervisorsManagementAddressErrors[keyof FleetHypervisorsManagementAddressErrors];
+
+export type FleetHypervisorsManagementAddressResponses = {
+    /**
+     * OK
+     */
+    200: HypervisorView;
+};
+
+export type FleetHypervisorsManagementAddressResponse = FleetHypervisorsManagementAddressResponses[keyof FleetHypervisorsManagementAddressResponses];
 
 export type FleetHypervisorsReprovisionData = {
     body?: never;
