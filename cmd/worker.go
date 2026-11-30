@@ -52,6 +52,14 @@ func runWorker() error {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 
+	if cfg.MigrateOnStart {
+		if err := migrateOnStart(ctx, cfg); err != nil {
+			return err
+		}
+	} else if strings.TrimSpace(cfg.EncryptionMasterKey) != "" {
+		warnTenantsBehind(ctx, cfg)
+	}
+
 	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return fmt.Errorf("open pgx pool: %w", err)

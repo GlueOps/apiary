@@ -45,6 +45,9 @@ func runServer() error {
 	if err := cfg.Validate(); err != nil {
 		return err
 	}
+	if err := migrateOnStart(context.Background(), cfg); err != nil {
+		return err
+	}
 	httpAddr := fmt.Sprintf("%s:%s", cfg.BindHost, cfg.BindPort)
 
 	// Said at startup, because the failure it prevents is silent and expensive.

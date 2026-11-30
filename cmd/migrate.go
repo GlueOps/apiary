@@ -194,6 +194,7 @@ func runMigrations(ctx context.Context, action gooseAction) error {
 			return nil
 		}
 
+		var failed []string
 		for _, org := range orgs {
 			if org.ConnectionString == "" {
 				log.Printf("Skipping org %s (%s): empty connection_string", org.Name, org.ID)
@@ -203,6 +204,7 @@ func runMigrations(ctx context.Context, action gooseAction) error {
 			dsn, err := decryptOrgDSN(org)
 			if err != nil {
 				log.Printf("Skipping org %s (%s): %v", org.Name, org.ID, err)
+				failed = append(failed, org.ID.String())
 				continue
 			}
 
@@ -226,16 +228,36 @@ func runMigrations(ctx context.Context, action gooseAction) error {
 			tenantSQL, err := sql.Open(pgDriverName, dsn)
 			if err != nil {
 				log.Printf("Failed to connect tenant DB %s: %v", org.ID, err)
+				failed = append(failed, org.ID.String())
 				continue
 			}
 
 			if err := runGooseAction(tenantSQL, migrations.TenantFS, "tenant", action); err != nil {
 				log.Printf("Tenant migrations failed for %s: %v", org.ID, err)
+				failed = append(failed, org.ID.String())
 			}
 			_ = tenantSQL.Close()
 		}
+		if len(failed) > 0 {
+			return &tenantMigrationError{failed: failed, total: len(orgs)}
+		}
 	}
 	return nil
+}
+
+// tenantMigrationError reports tenants that did not migrate while the others
+// did. Returned rather than only logged: `apiary migrate` used to print the
+// failure and exit 0, so a deploy script and an operator both read a tenant
+// stuck on an old schema as success — and everything that tenant's ticks then
+// touched failed quietly once a minute.
+type tenantMigrationError struct {
+	failed []string
+	total  int
+}
+
+func (e *tenantMigrationError) Error() string {
+	return fmt.Sprintf("%d of %d tenant database(s) did not migrate (%s); the others did, and "+
+		"each failure is logged above", len(e.failed), e.total, strings.Join(e.failed, ", "))
 }
 
 func runGooseAction(db *sql.DB, base fs.FS, dir string, action gooseAction) error {

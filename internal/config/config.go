@@ -147,6 +147,12 @@ type Config struct {
 	AuthSocialLinkByEmail     bool
 	AuthSeedPublicDomainRules bool
 
+	// MigrateOnStart runs `apiary migrate` (control, River and every tenant)
+	// before serving or working. Serialised by an advisory lock, so the api and
+	// worker starting together migrate once. Off by default: a deploy that
+	// wants migrations run by hand keeps that.
+	MigrateOnStart bool
+
 	AdmissionUnprovenOrgsPerDomain int
 	AdmissionProvenDistinctDays    int
 	AdmissionProvingIntervalHours  int
@@ -281,6 +287,7 @@ func Load() (*Config, error) {
 		v.SetDefault("orgs.max_new_per_hour", 200)
 		v.SetDefault("auth.social.link_by_email", false)
 		v.SetDefault("auth.seed_public_domain_rules", true)
+		v.SetDefault("migrate.on_start", false)
 
 		v.SetDefault("admission.unproven_orgs_per_domain", 3)
 		v.SetDefault("admission.proven_distinct_days", 2)
@@ -340,6 +347,7 @@ func Load() (*Config, error) {
 			"orgs.max_new_per_hour",
 			"auth.social.link_by_email",
 			"auth.seed_public_domain_rules",
+			"migrate.on_start",
 			"admission.unproven_orgs_per_domain",
 			"admission.proven_distinct_days",
 			"admission.proving_interval_hours",
@@ -403,6 +411,8 @@ func Load() (*Config, error) {
 
 			AuthSocialLinkByEmail:     v.GetBool("auth.social.link_by_email"),
 			AuthSeedPublicDomainRules: v.GetBool("auth.seed_public_domain_rules"),
+
+			MigrateOnStart: v.GetBool("migrate.on_start"),
 
 			AdmissionUnprovenOrgsPerDomain: v.GetInt("admission.unproven_orgs_per_domain"),
 			AdmissionProvenDistinctDays:    v.GetInt("admission.proven_distinct_days"),
