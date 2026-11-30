@@ -52,6 +52,11 @@ func runWorker() error {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 
+	// Before anything slow, so the HEALTHCHECK sees a live process while the
+	// worker migrates or waits for its database. See workerHealth.
+	health := &workerHealth{}
+	defer serveWorkerHealth(cfg.BindPort, health)()
+
 	if cfg.MigrateOnStart {
 		if err := migrateOnStart(ctx, cfg); err != nil {
 			return err
@@ -65,6 +70,7 @@ func runWorker() error {
 		return fmt.Errorf("open pgx pool: %w", err)
 	}
 	defer pool.Close()
+	health.ping = pool.Ping
 
 	controlDB, err := database.OpenControlDB(cfg.DatabaseURL)
 	if err != nil {
@@ -620,8 +626,10 @@ func runWorker() error {
 	if err := client.Start(ctx); err != nil {
 		return fmt.Errorf("start river client: %w", err)
 	}
+	health.started.Store(true)
 
 	<-ctx.Done()
+	health.stopping.Store(true)
 	log.Printf("worker stopping")
 	return client.Stop(context.Background())
 }
