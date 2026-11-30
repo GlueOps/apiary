@@ -45,9 +45,6 @@ func runServer() error {
 	if err := cfg.Validate(); err != nil {
 		return err
 	}
-	if err := migrateOnStart(context.Background(), cfg); err != nil {
-		return err
-	}
 	httpAddr := fmt.Sprintf("%s:%s", cfg.BindHost, cfg.BindPort)
 
 	// Said at startup, because the failure it prevents is silent and expensive.
@@ -66,9 +63,14 @@ func runServer() error {
 	}
 	defer dbPool.Close()
 
-	controlDB, err := database.OpenControlDB(cfg.DatabaseURL)
+	controlDB, err := database.OpenControlDBWithRetry(context.Background(), cfg.DatabaseURL, time.Minute)
 	if err != nil {
 		return fmt.Errorf("open control db: %w", err)
+	}
+	// After the database answers, so a migration does not fail on a Postgres
+	// that is still starting.
+	if err := migrateOnStart(context.Background(), cfg); err != nil {
+		return err
 	}
 
 	if err := database.AssertNoDatabaseAdminRights(context.Background(), controlDB); err != nil {

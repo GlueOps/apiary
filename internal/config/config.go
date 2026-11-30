@@ -425,10 +425,25 @@ func Load() (*Config, error) {
 			FleetOnboardingTickInterval:    v.GetDuration("fleet.onboarding_tick_interval"),
 			AdmissionCohortProvenRatio:     v.GetFloat64("admission.cohort_proven_ratio"),
 		}
+		cfg.applyDerivedDefaults()
 
 		cached = &cfg
 	})
 	return cached, loadErr
+}
+
+// applyDerivedDefaults fills settings whose sensible default is another
+// setting.
+//
+// OAUTH_REDIRECT_BASE: unset, the redirect_uri sent to a provider was the
+// RELATIVE /api/v1/auth/<provider>/callback, which Google rejects with
+// "Error 400: invalid_request" — and nothing at startup said why. The site's
+// own BASE_URL is the right answer for every deployment that does not split
+// the api from the UI, and one that does still sets it explicitly.
+func (c *Config) applyDerivedDefaults() {
+	if strings.TrimSpace(c.OAuthRedirectBase) == "" {
+		c.OAuthRedirectBase = c.BaseURL
+	}
 }
 
 func validateMasterKey(key string) error {

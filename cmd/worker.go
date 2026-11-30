@@ -57,14 +57,6 @@ func runWorker() error {
 	health := &workerHealth{}
 	defer serveWorkerHealth(cfg.BindPort, health)()
 
-	if cfg.MigrateOnStart {
-		if err := migrateOnStart(ctx, cfg); err != nil {
-			return err
-		}
-	} else if strings.TrimSpace(cfg.EncryptionMasterKey) != "" {
-		warnTenantsBehind(ctx, cfg)
-	}
-
 	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return fmt.Errorf("open pgx pool: %w", err)
@@ -72,9 +64,19 @@ func runWorker() error {
 	defer pool.Close()
 	health.ping = pool.Ping
 
-	controlDB, err := database.OpenControlDB(cfg.DatabaseURL)
+	controlDB, err := database.OpenControlDBWithRetry(ctx, cfg.DatabaseURL, time.Minute)
 	if err != nil {
 		return fmt.Errorf("open control db: %w", err)
+	}
+
+	// After the database answers, so a migration does not fail on a Postgres
+	// that is still starting.
+	if cfg.MigrateOnStart {
+		if err := migrateOnStart(ctx, cfg); err != nil {
+			return err
+		}
+	} else if strings.TrimSpace(cfg.EncryptionMasterKey) != "" {
+		warnTenantsBehind(ctx, cfg)
 	}
 
 	masterKey, err := utils.MasterKeyFromBase64(cfg.EncryptionMasterKey)
