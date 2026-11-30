@@ -28,6 +28,9 @@ type FleetlessHostView struct {
 	Disarm *DisarmView `json:"disarm,omitempty"`
 	HypervisorId string `json:"hypervisor_id"`
 	LastSeenAt *time.Time `json:"last_seen_at,omitempty"`
+	// Set while this host is excluded from automated maintenance.
+	MaintenanceHoldAt *time.Time `json:"maintenance_hold_at,omitempty"`
+	MaintenanceHoldReason *string `json:"maintenance_hold_reason,omitempty"`
 	ProvisioningError *string `json:"provisioning_error,omitempty"`
 	ProvisioningState string `json:"provisioning_state"`
 	Status *string `json:"status,omitempty"`
@@ -226,6 +229,70 @@ func (o *FleetlessHostView) SetLastSeenAt(v time.Time) {
 	o.LastSeenAt = &v
 }
 
+// GetMaintenanceHoldAt returns the MaintenanceHoldAt field value if set, zero value otherwise.
+func (o *FleetlessHostView) GetMaintenanceHoldAt() time.Time {
+	if o == nil || IsNil(o.MaintenanceHoldAt) {
+		var ret time.Time
+		return ret
+	}
+	return *o.MaintenanceHoldAt
+}
+
+// GetMaintenanceHoldAtOk returns a tuple with the MaintenanceHoldAt field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *FleetlessHostView) GetMaintenanceHoldAtOk() (*time.Time, bool) {
+	if o == nil || IsNil(o.MaintenanceHoldAt) {
+		return nil, false
+	}
+	return o.MaintenanceHoldAt, true
+}
+
+// HasMaintenanceHoldAt returns a boolean if a field has been set.
+func (o *FleetlessHostView) HasMaintenanceHoldAt() bool {
+	if o != nil && !IsNil(o.MaintenanceHoldAt) {
+		return true
+	}
+
+	return false
+}
+
+// SetMaintenanceHoldAt gets a reference to the given time.Time and assigns it to the MaintenanceHoldAt field.
+func (o *FleetlessHostView) SetMaintenanceHoldAt(v time.Time) {
+	o.MaintenanceHoldAt = &v
+}
+
+// GetMaintenanceHoldReason returns the MaintenanceHoldReason field value if set, zero value otherwise.
+func (o *FleetlessHostView) GetMaintenanceHoldReason() string {
+	if o == nil || IsNil(o.MaintenanceHoldReason) {
+		var ret string
+		return ret
+	}
+	return *o.MaintenanceHoldReason
+}
+
+// GetMaintenanceHoldReasonOk returns a tuple with the MaintenanceHoldReason field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *FleetlessHostView) GetMaintenanceHoldReasonOk() (*string, bool) {
+	if o == nil || IsNil(o.MaintenanceHoldReason) {
+		return nil, false
+	}
+	return o.MaintenanceHoldReason, true
+}
+
+// HasMaintenanceHoldReason returns a boolean if a field has been set.
+func (o *FleetlessHostView) HasMaintenanceHoldReason() bool {
+	if o != nil && !IsNil(o.MaintenanceHoldReason) {
+		return true
+	}
+
+	return false
+}
+
+// SetMaintenanceHoldReason gets a reference to the given string and assigns it to the MaintenanceHoldReason field.
+func (o *FleetlessHostView) SetMaintenanceHoldReason(v string) {
+	o.MaintenanceHoldReason = &v
+}
+
 // GetProvisioningError returns the ProvisioningError field value if set, zero value otherwise.
 func (o *FleetlessHostView) GetProvisioningError() string {
 	if o == nil || IsNil(o.ProvisioningError) {
@@ -337,6 +404,12 @@ func (o FleetlessHostView) ToMap() (map[string]interface{}, error) {
 	toSerialize["hypervisor_id"] = o.HypervisorId
 	if !IsNil(o.LastSeenAt) {
 		toSerialize["last_seen_at"] = o.LastSeenAt
+	}
+	if !IsNil(o.MaintenanceHoldAt) {
+		toSerialize["maintenance_hold_at"] = o.MaintenanceHoldAt
+	}
+	if !IsNil(o.MaintenanceHoldReason) {
+		toSerialize["maintenance_hold_reason"] = o.MaintenanceHoldReason
 	}
 	if !IsNil(o.ProvisioningError) {
 		toSerialize["provisioning_error"] = o.ProvisioningError

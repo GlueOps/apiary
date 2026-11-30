@@ -362,6 +362,25 @@ type Hypervisor struct {
 	// cordoned until a window succeeds on it or somebody uncordons it.
 	MaintenanceAcknowledgedAt *time.Time `gorm:"type:timestamptz" json:"maintenance_acknowledged_at,omitempty"`
 
+	// MAINTENANCE HOLD: an operator taking this machine out of AUTOMATED
+	// maintenance — a host dedicated to firewalls or other infrastructure guests
+	// that must not be patched and rebooted on a schedule. While it is set:
+	//
+	//   - every run skips it, with the reason, at its turn (so a hold placed
+	//     mid-run takes effect for a node not yet started, and a held node is in
+	//     every run's record rather than silently absent);
+	//   - it is never a drain target, so no other node's guests are live-migrated
+	//     onto it — dedicated means dedicated.
+	//
+	// It does NOT block a manual upgrade: that is a person acting on this one
+	// machine, which is exactly what the hold leaves room for.
+	//
+	// The timestamp IS the flag — nil is no hold — so there is no boolean for
+	// GORM's default-tag handling to swallow. Reason is required when set.
+	MaintenanceHoldAt     *time.Time `gorm:"type:timestamptz" json:"maintenance_hold_at,omitempty"`
+	MaintenanceHoldReason string     `gorm:"type:text;not null;default:''" json:"maintenance_hold_reason,omitempty"`
+	MaintenanceHoldByID   *uuid.UUID `gorm:"type:uuid" json:"maintenance_hold_by_id,omitempty"`
+
 	// --- ONBOARDING: the one status that is a workflow. ------------------------
 	//
 	// THREE STATUSES, NOT ONE. "Status" on a machine means at least three

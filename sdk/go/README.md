@@ -157,6 +157,8 @@ Class | Method | HTTP request | Description
 *FleetAPI* | [**FleetHypervisorsManagementAddress**](docs/FleetAPI.md#fleethypervisorsmanagementaddress) | **Put** /api/v1/fleet/hypervisors/{id}/management-address | Set where the control plane SSHes a hypervisor
 *FleetAPI* | [**FleetHypervisorsReprovision**](docs/FleetAPI.md#fleethypervisorsreprovision) | **Post** /api/v1/fleet/hypervisors/{id}/reprovision | Redrive a machine&#39;s onboarding
 *FleetAPI* | [**FleetMaintenanceAcknowledge**](docs/FleetAPI.md#fleetmaintenanceacknowledge) | **Post** /api/v1/fleet/hypervisors/{id}/maintenance/acknowledge | Acknowledge a hypervisor&#39;s maintenance failures
+*FleetAPI* | [**FleetMaintenanceHold**](docs/FleetAPI.md#fleetmaintenancehold) | **Put** /api/v1/fleet/hypervisors/{id}/maintenance/hold | Exclude a hypervisor from automated maintenance
+*FleetAPI* | [**FleetMaintenanceRelease**](docs/FleetAPI.md#fleetmaintenancerelease) | **Delete** /api/v1/fleet/hypervisors/{id}/maintenance/hold | Return a hypervisor to automated maintenance
 *FleetAPI* | [**FleetMaintenanceRunsGet**](docs/FleetAPI.md#fleetmaintenancerunsget) | **Get** /api/v1/fleet/maintenance/runs/{id} | Get one maintenance run
 *FleetAPI* | [**FleetMaintenanceRunsList**](docs/FleetAPI.md#fleetmaintenancerunslist) | **Get** /api/v1/fleet/maintenance/runs | List recent maintenance runs
 *FleetAPI* | [**FleetMaintenanceRunsStop**](docs/FleetAPI.md#fleetmaintenancerunsstop) | **Post** /api/v1/fleet/maintenance/runs/{id}/stop | Stop a maintenance run
@@ -329,6 +331,8 @@ Class | Method | HTTP request | Description
  - [MFAStruct](docs/MFAStruct.md)
  - [MFAVerifyRequestBody](docs/MFAVerifyRequestBody.md)
  - [MFAVerifyResponseBody](docs/MFAVerifyResponseBody.md)
+ - [MaintenanceHoldRequestBody](docs/MaintenanceHoldRequestBody.md)
+ - [MaintenanceHoldResponseBody](docs/MaintenanceHoldResponseBody.md)
  - [MaintenanceMigrationView](docs/MaintenanceMigrationView.md)
  - [MaintenanceRunCounts](docs/MaintenanceRunCounts.md)
  - [MaintenanceRunNodeView](docs/MaintenanceRunNodeView.md)

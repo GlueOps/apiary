@@ -3119,6 +3119,84 @@ paths:
       summary: Acknowledge a hypervisor's maintenance failures
       tags:
       - Fleet
+  /api/v1/fleet/hypervisors/{id}/maintenance/hold:
+    delete:
+      description: "Releases a maintenance hold: the next window that covers this\
+        \ host includes it again. Refused with 409 when the host is not on hold."
+      operationId: fleet-maintenance-release
+      parameters:
+      - explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: uuid
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MaintenanceHoldResponseBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+      - BearerAuth: []
+      - ApiKeyAuth: []
+      - OrgKeyAuth: []
+        OrgKeySecret: []
+      summary: Return a hypervisor to automated maintenance
+      tags:
+      - Fleet
+    put:
+      description: "Every maintenance window skips this host, with the reason, until\
+        \ the hold is released, and it is never chosen as a drain target for another\
+        \ node's guests. A node already being upgraded when the hold is placed is\
+        \ allowed to finish. A manual upgrade is not blocked. Holding a held host\
+        \ replaces the reason and keeps the original time."
+      operationId: fleet-maintenance-hold
+      parameters:
+      - explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: uuid
+          type: string
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MaintenanceHoldRequestBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MaintenanceHoldResponseBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+      - BearerAuth: []
+      - ApiKeyAuth: []
+      - OrgKeyAuth: []
+        OrgKeySecret: []
+      summary: Exclude a hypervisor from automated maintenance
+      tags:
+      - Fleet
   /api/v1/fleet/hypervisors/{id}/management-address:
     put:
       description: "An override for when neither the recorded address nor any address\
@@ -7240,6 +7318,8 @@ components:
           rotated: true
         hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
         last_seen_at: 2000-01-23T04:56:07.000+00:00
+        maintenance_hold_at: 2000-01-23T04:56:07.000+00:00
+        maintenance_hold_reason: maintenance_hold_reason
         provisioning_error: provisioning_error
         provisioning_state: pending
         status: online
@@ -7262,6 +7342,12 @@ components:
           type: string
         last_seen_at:
           format: date-time
+          type: string
+        maintenance_hold_at:
+          description: Set while this host is excluded from automated maintenance.
+          format: date-time
+          type: string
+        maintenance_hold_reason:
           type: string
         provisioning_error:
           type: string
@@ -7736,6 +7822,9 @@ components:
         last_operation_at: 2000-01-23T04:56:07.000+00:00
         last_operation_error: last_operation_error
         last_synced_at: 2000-01-23T04:56:07.000+00:00
+        maintenance_hold_at: 2000-01-23T04:56:07.000+00:00
+        maintenance_hold_by: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        maintenance_hold_reason: maintenance_hold_reason
         management_address: management_address
         name: name
         observation_stale: true
@@ -7815,6 +7904,18 @@ components:
           type: string
         last_synced_at:
           format: date-time
+          type: string
+        maintenance_hold_at:
+          description: "Set while this host is excluded from automated maintenance:\
+            \ every window skips it and it never receives drained guests. A manual\
+            \ upgrade still works."
+          format: date-time
+          type: string
+        maintenance_hold_by:
+          description: The user who placed the hold.
+          format: uuid
+          type: string
+        maintenance_hold_reason:
           type: string
         management_address:
           type: string
@@ -8283,6 +8384,8 @@ components:
             rotated: true
           hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           last_seen_at: 2000-01-23T04:56:07.000+00:00
+          maintenance_hold_at: 2000-01-23T04:56:07.000+00:00
+          maintenance_hold_reason: maintenance_hold_reason
           provisioning_error: provisioning_error
           provisioning_state: pending
           status: online
@@ -8305,6 +8408,8 @@ components:
             rotated: true
           hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           last_seen_at: 2000-01-23T04:56:07.000+00:00
+          maintenance_hold_at: 2000-01-23T04:56:07.000+00:00
+          maintenance_hold_reason: maintenance_hold_reason
           provisioning_error: provisioning_error
           provisioning_state: pending
           status: online
@@ -8395,6 +8500,9 @@ components:
           last_operation_at: 2000-01-23T04:56:07.000+00:00
           last_operation_error: last_operation_error
           last_synced_at: 2000-01-23T04:56:07.000+00:00
+          maintenance_hold_at: 2000-01-23T04:56:07.000+00:00
+          maintenance_hold_by: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          maintenance_hold_reason: maintenance_hold_reason
           management_address: management_address
           name: name
           observation_stale: true
@@ -8431,6 +8539,9 @@ components:
           last_operation_at: 2000-01-23T04:56:07.000+00:00
           last_operation_error: last_operation_error
           last_synced_at: 2000-01-23T04:56:07.000+00:00
+          maintenance_hold_at: 2000-01-23T04:56:07.000+00:00
+          maintenance_hold_by: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          maintenance_hold_reason: maintenance_hold_reason
           management_address: management_address
           name: name
           observation_stale: true
@@ -9418,6 +9529,49 @@ components:
       - refresh_expires_in
       - refresh_token
       - token_type
+    MaintenanceHoldRequestBody:
+      additionalProperties: false
+      example:
+        $schema: https://openapi-generator.tech
+        reason: reason
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          format: uri
+          readOnly: true
+          type: string
+        reason:
+          description: "Why this host is excluded, e.g. 'carries the edge firewalls'.\
+            \ Shown on every run that skips it."
+          maxLength: 500
+          minLength: 1
+          type: string
+      required:
+      - reason
+    MaintenanceHoldResponseBody:
+      additionalProperties: false
+      example:
+        $schema: https://openapi-generator.tech
+        held_at: 2000-01-23T04:56:07.000+00:00
+        hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        reason: reason
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          format: uri
+          readOnly: true
+          type: string
+        held_at:
+          description: Absent once released.
+          format: date-time
+          type: string
+        hypervisor_id:
+          format: uuid
+          type: string
+        reason:
+          type: string
+      required:
+      - hypervisor_id
     MaintenanceMigrationView:
       additionalProperties: false
       example:

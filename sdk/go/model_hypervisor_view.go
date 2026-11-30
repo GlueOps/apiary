@@ -44,6 +44,11 @@ type HypervisorView struct {
 	// Empty when the last attempt succeeded — cleared rather than left, since a stale failure sends an operator to investigate something already fixed.
 	LastOperationError *string `json:"last_operation_error,omitempty"`
 	LastSyncedAt *time.Time `json:"last_synced_at,omitempty"`
+	// Set while this host is excluded from automated maintenance: every window skips it and it never receives drained guests. A manual upgrade still works.
+	MaintenanceHoldAt *time.Time `json:"maintenance_hold_at,omitempty"`
+	// The user who placed the hold.
+	MaintenanceHoldBy *string `json:"maintenance_hold_by,omitempty"`
+	MaintenanceHoldReason *string `json:"maintenance_hold_reason,omitempty"`
 	ManagementAddress *string `json:"management_address,omitempty"`
 	// The provider's node name, not a hostname we chose. Absent until this machine joins a cluster.
 	Name *string `json:"name,omitempty"`
@@ -537,6 +542,102 @@ func (o *HypervisorView) SetLastSyncedAt(v time.Time) {
 	o.LastSyncedAt = &v
 }
 
+// GetMaintenanceHoldAt returns the MaintenanceHoldAt field value if set, zero value otherwise.
+func (o *HypervisorView) GetMaintenanceHoldAt() time.Time {
+	if o == nil || IsNil(o.MaintenanceHoldAt) {
+		var ret time.Time
+		return ret
+	}
+	return *o.MaintenanceHoldAt
+}
+
+// GetMaintenanceHoldAtOk returns a tuple with the MaintenanceHoldAt field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *HypervisorView) GetMaintenanceHoldAtOk() (*time.Time, bool) {
+	if o == nil || IsNil(o.MaintenanceHoldAt) {
+		return nil, false
+	}
+	return o.MaintenanceHoldAt, true
+}
+
+// HasMaintenanceHoldAt returns a boolean if a field has been set.
+func (o *HypervisorView) HasMaintenanceHoldAt() bool {
+	if o != nil && !IsNil(o.MaintenanceHoldAt) {
+		return true
+	}
+
+	return false
+}
+
+// SetMaintenanceHoldAt gets a reference to the given time.Time and assigns it to the MaintenanceHoldAt field.
+func (o *HypervisorView) SetMaintenanceHoldAt(v time.Time) {
+	o.MaintenanceHoldAt = &v
+}
+
+// GetMaintenanceHoldBy returns the MaintenanceHoldBy field value if set, zero value otherwise.
+func (o *HypervisorView) GetMaintenanceHoldBy() string {
+	if o == nil || IsNil(o.MaintenanceHoldBy) {
+		var ret string
+		return ret
+	}
+	return *o.MaintenanceHoldBy
+}
+
+// GetMaintenanceHoldByOk returns a tuple with the MaintenanceHoldBy field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *HypervisorView) GetMaintenanceHoldByOk() (*string, bool) {
+	if o == nil || IsNil(o.MaintenanceHoldBy) {
+		return nil, false
+	}
+	return o.MaintenanceHoldBy, true
+}
+
+// HasMaintenanceHoldBy returns a boolean if a field has been set.
+func (o *HypervisorView) HasMaintenanceHoldBy() bool {
+	if o != nil && !IsNil(o.MaintenanceHoldBy) {
+		return true
+	}
+
+	return false
+}
+
+// SetMaintenanceHoldBy gets a reference to the given string and assigns it to the MaintenanceHoldBy field.
+func (o *HypervisorView) SetMaintenanceHoldBy(v string) {
+	o.MaintenanceHoldBy = &v
+}
+
+// GetMaintenanceHoldReason returns the MaintenanceHoldReason field value if set, zero value otherwise.
+func (o *HypervisorView) GetMaintenanceHoldReason() string {
+	if o == nil || IsNil(o.MaintenanceHoldReason) {
+		var ret string
+		return ret
+	}
+	return *o.MaintenanceHoldReason
+}
+
+// GetMaintenanceHoldReasonOk returns a tuple with the MaintenanceHoldReason field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *HypervisorView) GetMaintenanceHoldReasonOk() (*string, bool) {
+	if o == nil || IsNil(o.MaintenanceHoldReason) {
+		return nil, false
+	}
+	return o.MaintenanceHoldReason, true
+}
+
+// HasMaintenanceHoldReason returns a boolean if a field has been set.
+func (o *HypervisorView) HasMaintenanceHoldReason() bool {
+	if o != nil && !IsNil(o.MaintenanceHoldReason) {
+		return true
+	}
+
+	return false
+}
+
+// SetMaintenanceHoldReason gets a reference to the given string and assigns it to the MaintenanceHoldReason field.
+func (o *HypervisorView) SetMaintenanceHoldReason(v string) {
+	o.MaintenanceHoldReason = &v
+}
+
 // GetManagementAddress returns the ManagementAddress field value if set, zero value otherwise.
 func (o *HypervisorView) GetManagementAddress() string {
 	if o == nil || IsNil(o.ManagementAddress) {
@@ -888,6 +989,15 @@ func (o HypervisorView) ToMap() (map[string]interface{}, error) {
 	}
 	if !IsNil(o.LastSyncedAt) {
 		toSerialize["last_synced_at"] = o.LastSyncedAt
+	}
+	if !IsNil(o.MaintenanceHoldAt) {
+		toSerialize["maintenance_hold_at"] = o.MaintenanceHoldAt
+	}
+	if !IsNil(o.MaintenanceHoldBy) {
+		toSerialize["maintenance_hold_by"] = o.MaintenanceHoldBy
+	}
+	if !IsNil(o.MaintenanceHoldReason) {
+		toSerialize["maintenance_hold_reason"] = o.MaintenanceHoldReason
 	}
 	if !IsNil(o.ManagementAddress) {
 		toSerialize["management_address"] = o.ManagementAddress

@@ -19,6 +19,9 @@ Name | Type | Description | Notes
 **LastOperationAt** | Pointer to **time.Time** |  | [optional] 
 **LastOperationError** | Pointer to **string** | Empty when the last attempt succeeded — cleared rather than left, since a stale failure sends an operator to investigate something already fixed. | [optional] 
 **LastSyncedAt** | Pointer to **time.Time** |  | [optional] 
+**MaintenanceHoldAt** | Pointer to **time.Time** | Set while this host is excluded from automated maintenance: every window skips it and it never receives drained guests. A manual upgrade still works. | [optional] 
+**MaintenanceHoldBy** | Pointer to **string** | The user who placed the hold. | [optional] 
+**MaintenanceHoldReason** | Pointer to **string** |  | [optional] 
 **ManagementAddress** | Pointer to **string** |  | [optional] 
 **Name** | Pointer to **string** | The provider&#39;s node name, not a hostname we chose. Absent until this machine joins a cluster. | [optional] 
 **ObservationStale** | **bool** |  | 
@@ -409,6 +412,81 @@ SetLastSyncedAt sets LastSyncedAt field to given value.
 `func (o *HypervisorView) HasLastSyncedAt() bool`
 
 HasLastSyncedAt returns a boolean if a field has been set.
+
+### GetMaintenanceHoldAt
+
+`func (o *HypervisorView) GetMaintenanceHoldAt() time.Time`
+
+GetMaintenanceHoldAt returns the MaintenanceHoldAt field if non-nil, zero value otherwise.
+
+### GetMaintenanceHoldAtOk
+
+`func (o *HypervisorView) GetMaintenanceHoldAtOk() (*time.Time, bool)`
+
+GetMaintenanceHoldAtOk returns a tuple with the MaintenanceHoldAt field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetMaintenanceHoldAt
+
+`func (o *HypervisorView) SetMaintenanceHoldAt(v time.Time)`
+
+SetMaintenanceHoldAt sets MaintenanceHoldAt field to given value.
+
+### HasMaintenanceHoldAt
+
+`func (o *HypervisorView) HasMaintenanceHoldAt() bool`
+
+HasMaintenanceHoldAt returns a boolean if a field has been set.
+
+### GetMaintenanceHoldBy
+
+`func (o *HypervisorView) GetMaintenanceHoldBy() string`
+
+GetMaintenanceHoldBy returns the MaintenanceHoldBy field if non-nil, zero value otherwise.
+
+### GetMaintenanceHoldByOk
+
+`func (o *HypervisorView) GetMaintenanceHoldByOk() (*string, bool)`
+
+GetMaintenanceHoldByOk returns a tuple with the MaintenanceHoldBy field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetMaintenanceHoldBy
+
+`func (o *HypervisorView) SetMaintenanceHoldBy(v string)`
+
+SetMaintenanceHoldBy sets MaintenanceHoldBy field to given value.
+
+### HasMaintenanceHoldBy
+
+`func (o *HypervisorView) HasMaintenanceHoldBy() bool`
+
+HasMaintenanceHoldBy returns a boolean if a field has been set.
+
+### GetMaintenanceHoldReason
+
+`func (o *HypervisorView) GetMaintenanceHoldReason() string`
+
+GetMaintenanceHoldReason returns the MaintenanceHoldReason field if non-nil, zero value otherwise.
+
+### GetMaintenanceHoldReasonOk
+
+`func (o *HypervisorView) GetMaintenanceHoldReasonOk() (*string, bool)`
+
+GetMaintenanceHoldReasonOk returns a tuple with the MaintenanceHoldReason field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetMaintenanceHoldReason
+
+`func (o *HypervisorView) SetMaintenanceHoldReason(v string)`
+
+SetMaintenanceHoldReason sets MaintenanceHoldReason field to given value.
+
+### HasMaintenanceHoldReason
+
+`func (o *HypervisorView) HasMaintenanceHoldReason() bool`
+
+HasMaintenanceHoldReason returns a boolean if a field has been set.
 
 ### GetManagementAddress
 

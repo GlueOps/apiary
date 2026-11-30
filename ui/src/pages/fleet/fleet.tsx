@@ -151,6 +151,15 @@ export const Fleet = () => {
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 
+  // A held host is excluded from automated maintenance only; upgrading it by
+  // hand is allowed, but the operator should see the hold before they do.
+  const holds = new Map(
+    (hypervisorsQuery.data?.hypervisors ?? [])
+      .filter((h) => h.maintenance_hold_at)
+      .map((h) => [h.id, h.maintenance_hold_reason ?? '']),
+  );
+  const upgradeHold = upgradeFor?.hypervisor_id ? holds.get(upgradeFor.hypervisor_id) : undefined;
+
   const nodeNames = new Map(
     (hypervisorsQuery.data?.hypervisors ?? [])
       .filter((h) => h.name)
@@ -387,6 +396,16 @@ export const Fleet = () => {
               asked for it.
             </DialogDescription>
           </DialogHeader>
+          {upgradeHold !== undefined ? (
+            <p
+              role="alert"
+              className="rounded-md border border-sky-500/40 bg-sky-500/10 p-3 text-sm text-sky-600 dark:text-sky-400"
+            >
+              This host is on maintenance hold{upgradeHold ? ` (${upgradeHold})` : ''}: maintenance
+              windows skip it. Upgrading it by hand is still allowed — make sure that is what you
+              intend.
+            </p>
+          ) : null}
           <div className="space-y-2">
             <Label htmlFor="upgrade-reboot">Reboot</Label>
             <Select value={rebootPolicy} onValueChange={(v) => setRebootPolicy(String(v))}>

@@ -223,6 +223,12 @@ func mutations() []call {
 		// Clearing strikes lets maintenance reboot a node again.
 		{"acknowledge maintenance failures", http.MethodPost,
 			"/fleet/hypervisors/" + hypID + "/maintenance/acknowledge", nil},
+		// Releasing a hold lets maintenance reboot a node again; placing one
+		// takes a node out of every window.
+		{"hold maintenance", http.MethodPut, "/fleet/hypervisors/" + hypID + "/maintenance/hold",
+			map[string]any{"reason": "carries the firewalls"}},
+		{"release maintenance hold", http.MethodDelete,
+			"/fleet/hypervisors/" + hypID + "/maintenance/hold", nil},
 	}
 }
 

@@ -206,6 +206,8 @@ func registerMaintenance(
 	tenantDB func(ctx context.Context, orgID uuid.UUID) (*gorm.DB, error),
 	member, admin func(ctx context.Context) (*apimiddleware.Principal, error),
 ) {
+	registerMaintenanceHold(hapi, tenantDB, admin)
+
 	// open resolves the caller and their tenant database in one step. Every
 	// query below runs against that database, which IS the organization — a
 	// schedule or run id from another organization is simply not found.
@@ -634,6 +636,143 @@ func registerMaintenance(
 }
 
 var errNothingToAcknowledge = errors.New("nothing to acknowledge")
+
+type MaintenanceHoldRequest struct {
+	ID   string `path:"id" format:"uuid"`
+	Body struct {
+		Reason string `json:"reason" minLength:"1" maxLength:"500" doc:"Why this host is excluded, e.g. 'carries the edge firewalls'. Shown on every run that skips it."`
+	}
+}
+
+type MaintenanceReleaseRequest struct {
+	ID string `path:"id" format:"uuid"`
+}
+
+type MaintenanceHoldResponse struct {
+	Body struct {
+		HypervisorID string `json:"hypervisor_id" format:"uuid"`
+		HeldAt       string `json:"held_at,omitempty" format:"date-time" doc:"Absent once released."`
+		Reason       string `json:"reason,omitempty"`
+	}
+}
+
+// registerMaintenanceHold is taking one host out of automated maintenance and
+// putting it back. Admin-only, like every other maintenance write: a release
+// lets a window reboot the host again.
+func registerMaintenanceHold(
+	hapi huma.API,
+	tenantDB func(ctx context.Context, orgID uuid.UUID) (*gorm.DB, error),
+	admin func(ctx context.Context) (*apimiddleware.Principal, error),
+) {
+	open := func(ctx context.Context, raw string) (*apimiddleware.Principal, *gorm.DB, uuid.UUID, error) {
+		p, err := admin(ctx)
+		if err != nil {
+			return nil, nil, uuid.Nil, err
+		}
+		id, err := uuid.Parse(raw)
+		if err != nil {
+			return nil, nil, uuid.Nil, huma.Error422UnprocessableEntity("invalid hypervisor id")
+		}
+		db, err := tenantDB(ctx, p.OrganizationID)
+		if err != nil {
+			return nil, nil, uuid.Nil, err
+		}
+		return p, db.WithContext(ctx), id, nil
+	}
+
+	huma.Register(hapi, huma.Operation{
+		OperationID: "fleet-maintenance-hold",
+		Method:      http.MethodPut,
+		Path:        "/fleet/hypervisors/{id}/maintenance/hold",
+		Summary:     "Exclude a hypervisor from automated maintenance",
+		Description: "Every maintenance window skips this host, with the reason, until the hold is " +
+			"released, and it is never chosen as a drain target for another node's guests. A node " +
+			"already being upgraded when the hold is placed is allowed to finish. A manual upgrade " +
+			"is not blocked. Holding a held host replaces the reason and keeps the original time.",
+		Tags:     []string{"Fleet"},
+		Security: apimiddleware.SecurityUserOrKey,
+	}, func(ctx context.Context, in *MaintenanceHoldRequest) (*MaintenanceHoldResponse, error) {
+		p, db, id, err := open(ctx, in.ID)
+		if err != nil {
+			return nil, err
+		}
+		reason := strings.TrimSpace(in.Body.Reason)
+		if reason == "" {
+			return nil, huma.Error422UnprocessableEntity("a hold needs a reason: it is shown on " +
+				"every run that skips this host")
+		}
+		// coalesce keeps the original instant when only the reason changes: "held
+		// since" is when the host stopped being maintained, not the last edit.
+		var hv tenant.Hypervisor
+		res := db.Model(&hv).Clauses(clause.Returning{}).Where("id = ?", id).
+			Updates(map[string]any{
+				"maintenance_hold_at":     gorm.Expr("coalesce(maintenance_hold_at, now())"),
+				"maintenance_hold_reason": reason,
+				"maintenance_hold_by_id":  p.UserID,
+			})
+		if res.Error != nil {
+			return nil, mapErr(ctx, res.Error)
+		}
+		if res.RowsAffected == 0 {
+			return nil, huma.Error404NotFound("no such hypervisor")
+		}
+		auditOK(ctx, db, p, tenant.AuditMaintenanceHold, tenant.AuditTargetHypervisor, &id,
+			map[string]any{"hypervisor_id": id.String(), "reason": reason})
+		out := &MaintenanceHoldResponse{}
+		out.Body.HypervisorID, out.Body.Reason = id.String(), reason
+		if hv.MaintenanceHoldAt != nil {
+			out.Body.HeldAt = hv.MaintenanceHoldAt.UTC().Format(time.RFC3339)
+		}
+		return out, nil
+	})
+
+	huma.Register(hapi, huma.Operation{
+		OperationID: "fleet-maintenance-release",
+		Method:      http.MethodDelete,
+		Path:        "/fleet/hypervisors/{id}/maintenance/hold",
+		Summary:     "Return a hypervisor to automated maintenance",
+		Description: "Releases a maintenance hold: the next window that covers this host includes " +
+			"it again. Refused with 409 when the host is not on hold.",
+		Tags:     []string{"Fleet"},
+		Security: apimiddleware.SecurityUserOrKey,
+	}, func(ctx context.Context, in *MaintenanceReleaseRequest) (*MaintenanceHoldResponse, error) {
+		p, db, id, err := open(ctx, in.ID)
+		if err != nil {
+			return nil, err
+		}
+		var released tenant.Hypervisor
+		err = db.Transaction(func(tx *gorm.DB) error {
+			// Locked, so the reason audited is the one actually released.
+			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+				First(&released, "id = ?", id).Error; err != nil {
+				return err
+			}
+			if released.MaintenanceHoldAt == nil {
+				return errNotHeld
+			}
+			return tx.Model(&tenant.Hypervisor{}).Where("id = ?", id).Updates(map[string]any{
+				"maintenance_hold_at": nil, "maintenance_hold_reason": "",
+				"maintenance_hold_by_id": nil,
+			}).Error
+		})
+		switch {
+		case errors.Is(err, gorm.ErrRecordNotFound):
+			return nil, huma.Error404NotFound("no such hypervisor")
+		case errors.Is(err, errNotHeld):
+			return nil, huma.Error409Conflict("this hypervisor is not on maintenance hold")
+		case err != nil:
+			return nil, mapErr(ctx, err)
+		}
+		auditOK(ctx, db, p, tenant.AuditMaintenanceRelease, tenant.AuditTargetHypervisor, &id,
+			map[string]any{"hypervisor_id": id.String(), "reason": released.MaintenanceHoldReason,
+				"held_since": released.MaintenanceHoldAt.UTC().Format(time.RFC3339)})
+		out := &MaintenanceHoldResponse{}
+		out.Body.HypervisorID = id.String()
+		return out, nil
+	})
+}
+
+var errNotHeld = errors.New("not on maintenance hold")
 
 func hypervisorName(hv tenant.Hypervisor) string {
 	if hv.Name != nil && *hv.Name != "" {

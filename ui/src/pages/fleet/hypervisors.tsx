@@ -60,6 +60,7 @@ import {
 
 import { StatusBadge, relative } from './bee-table';
 import { DrainBadge, Hint, LoadError, RefusalBadges, RemedyCard, capacityLabel } from './drain';
+import { MaintenanceHoldBadge, MaintenanceHoldButton } from './maintenance-hold';
 
 /**
  * Pulls the message out of a 409 refusal.
@@ -600,6 +601,10 @@ export const Hypervisors = () => {
                               them here is what stops that card having to list
                               hostnames in a table cell. */}
                           <RefusalBadges refusals={n.departure_refusals ?? []} />
+                          <MaintenanceHoldBadge
+                            heldAt={n.maintenance_hold_at}
+                            reason={n.maintenance_hold_reason}
+                          />
                         </TableCell>
                         <TableCell>
                           {n.schedulable ? (
@@ -652,6 +657,12 @@ export const Hypervisors = () => {
                         </TableCell>
                         <TableCell className="space-y-2 text-right">
                           <div className="flex justify-end gap-2">
+                            <MaintenanceHoldButton
+                              id={n.id}
+                              name={n.name ?? n.address ?? n.id}
+                              heldAt={n.maintenance_hold_at}
+                              onChanged={invalidate}
+                            />
                             <Button
                               variant="outline"
                               size="sm"
@@ -765,6 +776,10 @@ export const Hypervisors = () => {
                       {h.address}
                       <RefusalBadges refusals={refusalsByMachine.get(h.hypervisor_id) ?? []} />
                       <DisarmBadge disarm={h.disarm} />
+                      <MaintenanceHoldBadge
+                        heldAt={h.maintenance_hold_at}
+                        reason={h.maintenance_hold_reason}
+                      />
                     </TableCell>
                     <TableCell>
                       {/* Absent status is not offline: it means no agent is enrolled on
@@ -779,7 +794,16 @@ export const Hypervisors = () => {
                     <TableCell className="text-xs text-muted-foreground">
                       {relative(h.last_seen_at)}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="space-x-2 text-right">
+                      {/* The standalone pool is maintained too. */}
+                      {h.provisioning_state === 'provisioned' ? (
+                        <MaintenanceHoldButton
+                          id={h.hypervisor_id}
+                          name={h.address}
+                          heldAt={h.maintenance_hold_at}
+                          onChanged={invalidate}
+                        />
+                      ) : null}
                       <Button
                         variant="outline"
                         size="sm"
@@ -805,7 +829,6 @@ export const Hypervisors = () => {
                         <Button
                           variant="destructive"
                           size="sm"
-                          className="ml-2"
                           disabled={disarm.isPending || !h.bee_id}
                           title={
                             h.bee_id

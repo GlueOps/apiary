@@ -468,6 +468,15 @@ func budgetError(b tenant.MaintenanceBudget, failed, planned int, last tenant.Ma
 // when not one host was touched.
 func (d *runDriver) finishWorked(nodes []tenant.MaintenanceRunNode, failed, planned int,
 	last tenant.MaintenanceRunNode, pendingReason string) error {
+	// EVERY NODE ON HOLD IS NOTHING TO DO, not an incomplete run. Incomplete
+	// warns that something stopped maintenance reaching hosts it should have
+	// reached; here an operator decided, per host, that it must not. Warning
+	// about that every window would teach people to ignore the warning.
+	if allHeld(nodes) {
+		return d.finish(nodes, tenant.MaintenanceRunSucceeded, fmt.Sprintf(
+			"nothing to do: all %d hypervisor(s) in scope are on maintenance hold", len(nodes)),
+			pendingReason)
+	}
 	if worked, _, _ := tally(nodes); worked == 0 && len(nodes) > 0 {
 		return d.finish(nodes, tenant.MaintenanceRunIncomplete, nothingUpgraded(nodes), pendingReason)
 	}
@@ -476,6 +485,32 @@ func (d *runDriver) finishWorked(nodes []tenant.MaintenanceRunNode, failed, plan
 	}
 	return d.finish(nodes, tenant.MaintenanceRunFailed,
 		budgetError(d.run.MaintenanceBudget, failed, planned, last, true), pendingReason)
+}
+
+// holdPrefix starts the skip reason of a node on maintenance hold. allHeld
+// reads it back, so the two must not drift: both use this constant.
+const holdPrefix = "on maintenance hold"
+
+// holdReason is why a held machine is skipped, or "" when it is not held.
+func holdReason(hv tenant.Hypervisor) string {
+	if hv.MaintenanceHoldAt == nil {
+		return ""
+	}
+	why := holdPrefix + " since " + hv.MaintenanceHoldAt.UTC().Format(time.RFC3339)
+	if hv.MaintenanceHoldReason != "" {
+		why += ": " + hv.MaintenanceHoldReason
+	}
+	return why
+}
+
+// allHeld reports whether a run had nodes and skipped every one for a hold.
+func allHeld(nodes []tenant.MaintenanceRunNode) bool {
+	for _, n := range nodes {
+		if n.Status != tenant.MaintenanceNodeSkipped || !strings.HasPrefix(n.Reason, holdPrefix) {
+			return false
+		}
+	}
+	return len(nodes) > 0
 }
 
 // nothingUpgraded says why a run touched no host, naming the first skip, which
@@ -505,6 +540,13 @@ func (d *runDriver) startNode(ctx context.Context, n *tenant.MaintenanceRunNode)
 			return skip("the machine record no longer exists")
 		}
 		return false, err
+	}
+	// THE HOLD COMES FIRST. It is an operator's standing decision about this
+	// machine, so it is the reason worth reading even when the agent happens to
+	// be offline as well. Checked at the node's turn, not when the run started,
+	// so a hold placed mid-run still keeps a node that has not begun.
+	if reason := holdReason(hv); reason != "" {
+		return skip(reason)
 	}
 	if reason := d.ineligible(ctx, hv); reason != "" {
 		return skip(reason)

@@ -10,6 +10,8 @@ Name | Type | Description | Notes
 **Disarm** | Pointer to [**DisarmView**](DisarmView.md) |  | [optional] 
 **HypervisorId** | **string** |  | 
 **LastSeenAt** | Pointer to **time.Time** |  | [optional] 
+**MaintenanceHoldAt** | Pointer to **time.Time** | Set while this host is excluded from automated maintenance. | [optional] 
+**MaintenanceHoldReason** | Pointer to **string** |  | [optional] 
 **ProvisioningError** | Pointer to **string** |  | [optional] 
 **ProvisioningState** | **string** |  | 
 **Status** | Pointer to **string** |  | [optional] 
@@ -177,6 +179,56 @@ SetLastSeenAt sets LastSeenAt field to given value.
 `func (o *FleetlessHostView) HasLastSeenAt() bool`
 
 HasLastSeenAt returns a boolean if a field has been set.
+
+### GetMaintenanceHoldAt
+
+`func (o *FleetlessHostView) GetMaintenanceHoldAt() time.Time`
+
+GetMaintenanceHoldAt returns the MaintenanceHoldAt field if non-nil, zero value otherwise.
+
+### GetMaintenanceHoldAtOk
+
+`func (o *FleetlessHostView) GetMaintenanceHoldAtOk() (*time.Time, bool)`
+
+GetMaintenanceHoldAtOk returns a tuple with the MaintenanceHoldAt field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetMaintenanceHoldAt
+
+`func (o *FleetlessHostView) SetMaintenanceHoldAt(v time.Time)`
+
+SetMaintenanceHoldAt sets MaintenanceHoldAt field to given value.
+
+### HasMaintenanceHoldAt
+
+`func (o *FleetlessHostView) HasMaintenanceHoldAt() bool`
+
+HasMaintenanceHoldAt returns a boolean if a field has been set.
+
+### GetMaintenanceHoldReason
+
+`func (o *FleetlessHostView) GetMaintenanceHoldReason() string`
+
+GetMaintenanceHoldReason returns the MaintenanceHoldReason field if non-nil, zero value otherwise.
+
+### GetMaintenanceHoldReasonOk
+
+`func (o *FleetlessHostView) GetMaintenanceHoldReasonOk() (*string, bool)`
+
+GetMaintenanceHoldReasonOk returns a tuple with the MaintenanceHoldReason field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetMaintenanceHoldReason
+
+`func (o *FleetlessHostView) SetMaintenanceHoldReason(v string)`
+
+SetMaintenanceHoldReason sets MaintenanceHoldReason field to given value.
+
+### HasMaintenanceHoldReason
+
+`func (o *FleetlessHostView) HasMaintenanceHoldReason() bool`
+
+HasMaintenanceHoldReason returns a boolean if a field has been set.
 
 ### GetProvisioningError
 

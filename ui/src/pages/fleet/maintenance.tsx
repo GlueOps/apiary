@@ -978,7 +978,18 @@ function RunCard({ run }: { run: MaintenanceRunView }) {
           ) : null}
         </div>
         {run.error ? (
-          <Clamp text={run.error} lines={3} threshold={240} className="text-sm text-amber-500" />
+          // A succeeded run carries a message only for "nothing to do" (every
+          // host on hold), which is information, not a warning.
+          <Clamp
+            text={run.error}
+            lines={3}
+            threshold={240}
+            className={
+              run.status === 'succeeded'
+                ? 'text-sm text-muted-foreground'
+                : 'text-sm text-amber-500'
+            }
+          />
         ) : null}
       </CardHeader>
       <CardContent>

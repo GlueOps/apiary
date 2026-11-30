@@ -1000,6 +1000,11 @@ export type FleetlessHostView = {
     disarm?: DisarmView;
     hypervisor_id: string;
     last_seen_at?: string;
+    /**
+     * Set while this host is excluded from automated maintenance.
+     */
+    maintenance_hold_at?: string;
+    maintenance_hold_reason?: string;
     provisioning_error?: string;
     provisioning_state: 'pending' | 'provisioning' | 'provisioned' | 'failed';
     status?: 'online' | 'unavailable' | 'offline';
@@ -1219,6 +1224,15 @@ export type HypervisorView = {
      */
     last_operation_error?: string;
     last_synced_at?: string;
+    /**
+     * Set while this host is excluded from automated maintenance: every window skips it and it never receives drained guests. A manual upgrade still works.
+     */
+    maintenance_hold_at?: string;
+    /**
+     * The user who placed the hold.
+     */
+    maintenance_hold_by?: string;
+    maintenance_hold_reason?: string;
     management_address?: string;
     /**
      * The provider's node name, not a hostname we chose. Absent until this machine joins a cluster.
@@ -1601,6 +1615,30 @@ export type MfaVerifyResponseBody = {
     refresh_expires_in: number;
     refresh_token: string;
     token_type: string;
+};
+
+export type MaintenanceHoldRequestBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Why this host is excluded, e.g. 'carries the edge firewalls'. Shown on every run that skips it.
+     */
+    reason: string;
+};
+
+export type MaintenanceHoldResponseBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Absent once released.
+     */
+    held_at?: string;
+    hypervisor_id: string;
+    reason?: string;
 };
 
 export type MaintenanceMigrationView = {
@@ -3515,6 +3553,15 @@ export type HypervisorViewWritable = {
      */
     last_operation_error?: string;
     last_synced_at?: string;
+    /**
+     * Set while this host is excluded from automated maintenance: every window skips it and it never receives drained guests. A manual upgrade still works.
+     */
+    maintenance_hold_at?: string;
+    /**
+     * The user who placed the hold.
+     */
+    maintenance_hold_by?: string;
+    maintenance_hold_reason?: string;
     management_address?: string;
     /**
      * The provider's node name, not a hostname we chose. Absent until this machine joins a cluster.
@@ -3738,6 +3785,22 @@ export type MfaVerifyResponseBodyWritable = {
     refresh_expires_in: number;
     refresh_token: string;
     token_type: string;
+};
+
+export type MaintenanceHoldRequestBodyWritable = {
+    /**
+     * Why this host is excluded, e.g. 'carries the edge firewalls'. Shown on every run that skips it.
+     */
+    reason: string;
+};
+
+export type MaintenanceHoldResponseBodyWritable = {
+    /**
+     * Absent once released.
+     */
+    held_at?: string;
+    hypervisor_id: string;
+    reason?: string;
 };
 
 export type MaintenanceRunViewWritable = {
@@ -6669,6 +6732,60 @@ export type FleetMaintenanceAcknowledgeResponses = {
 };
 
 export type FleetMaintenanceAcknowledgeResponse = FleetMaintenanceAcknowledgeResponses[keyof FleetMaintenanceAcknowledgeResponses];
+
+export type FleetMaintenanceReleaseData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/fleet/hypervisors/{id}/maintenance/hold';
+};
+
+export type FleetMaintenanceReleaseErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type FleetMaintenanceReleaseError = FleetMaintenanceReleaseErrors[keyof FleetMaintenanceReleaseErrors];
+
+export type FleetMaintenanceReleaseResponses = {
+    /**
+     * OK
+     */
+    200: MaintenanceHoldResponseBody;
+};
+
+export type FleetMaintenanceReleaseResponse = FleetMaintenanceReleaseResponses[keyof FleetMaintenanceReleaseResponses];
+
+export type FleetMaintenanceHoldData = {
+    body: MaintenanceHoldRequestBodyWritable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/fleet/hypervisors/{id}/maintenance/hold';
+};
+
+export type FleetMaintenanceHoldErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type FleetMaintenanceHoldError = FleetMaintenanceHoldErrors[keyof FleetMaintenanceHoldErrors];
+
+export type FleetMaintenanceHoldResponses = {
+    /**
+     * OK
+     */
+    200: MaintenanceHoldResponseBody;
+};
+
+export type FleetMaintenanceHoldResponse = FleetMaintenanceHoldResponses[keyof FleetMaintenanceHoldResponses];
 
 export type FleetHypervisorsManagementAddressData = {
     body: ManagementAddressRequestBodyWritable;

@@ -131,6 +131,8 @@ const (
 	AuditMaintenanceScheduleDelete = "maintenance.schedule_delete"
 	AuditMaintenanceRunStop        = "maintenance.run_stop"
 	AuditMaintenanceAcknowledge    = "maintenance.acknowledge"
+	AuditMaintenanceHold           = "maintenance.hold"
+	AuditMaintenanceRelease        = "maintenance.release"
 	// Written by the run itself, as the system.
 	AuditMaintenanceStart  = "maintenance.run_start"
 	AuditMaintenanceNode   = "maintenance.node_upgrade"

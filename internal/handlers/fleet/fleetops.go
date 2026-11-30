@@ -135,6 +135,11 @@ type HypervisorView struct {
 	BeeID     string `json:"bee_id,omitempty" format:"uuid"`
 	BeeStatus string `json:"bee_status,omitempty" enum:"online,unavailable,offline" doc:"Reachability: derived from the agent's heartbeat, never stored. Absent when no agent is enrolled, which is not the same as offline."`
 
+	// Maintenance hold: absent when not held.
+	MaintenanceHoldAt     string `json:"maintenance_hold_at,omitempty" format:"date-time" doc:"Set while this host is excluded from automated maintenance: every window skips it and it never receives drained guests. A manual upgrade still works."`
+	MaintenanceHoldReason string `json:"maintenance_hold_reason,omitempty"`
+	MaintenanceHoldBy     string `json:"maintenance_hold_by,omitempty" format:"uuid" doc:"The user who placed the hold."`
+
 	// DepartureRefusals is empty when this host may leave its hive right now.
 	DepartureRefusals []RefusalView `json:"departure_refusals"`
 }
@@ -181,6 +186,10 @@ type FleetlessHostView struct {
 	// disarmed, and an "unknown" badge on every freshly onboarded host would
 	// train an operator to ignore the one that matters.
 	Disarm *DisarmView `json:"disarm,omitempty"`
+
+	// The standalone pool is maintained too, so a host here can be on hold.
+	MaintenanceHoldAt     string `json:"maintenance_hold_at,omitempty" format:"date-time" doc:"Set while this host is excluded from automated maintenance."`
+	MaintenanceHoldReason string `json:"maintenance_hold_reason,omitempty"`
 
 	// ArrivalRefusals answers "could this join a hive right now" without naming
 	// one, so the list can be rendered before a target is chosen. Refusals that
@@ -1322,6 +1331,10 @@ func RegisterFleetOps(hapi huma.API, deps *app.Deps) error {
 				ProvisioningState: m.ProvisioningState,
 				ProvisioningError: m.ProvisioningError,
 			}
+			if m.MaintenanceHoldAt != nil {
+				v.MaintenanceHoldAt = m.MaintenanceHoldAt.UTC().Format(time.RFC3339)
+				v.MaintenanceHoldReason = m.MaintenanceHoldReason
+			}
 			if m.BeeID != nil {
 				v.BeeID = m.BeeID.String()
 				if b, ok := bees[*m.BeeID]; ok {
@@ -2212,6 +2225,13 @@ func buildHypervisorViews(
 		}
 		if hv.LastOperationAt != nil {
 			v.LastOperationAt = hv.LastOperationAt.UTC().Format(time.RFC3339)
+		}
+		if hv.MaintenanceHoldAt != nil {
+			v.MaintenanceHoldAt = hv.MaintenanceHoldAt.UTC().Format(time.RFC3339)
+			v.MaintenanceHoldReason = hv.MaintenanceHoldReason
+			if hv.MaintenanceHoldByID != nil {
+				v.MaintenanceHoldBy = hv.MaintenanceHoldByID.String()
+			}
 		}
 		if hv.BeeID != nil {
 			v.BeeID = hv.BeeID.String()

@@ -35,6 +35,8 @@ Method | HTTP request | Description
 [**FleetHypervisorsManagementAddress**](FleetAPI.md#FleetHypervisorsManagementAddress) | **Put** /api/v1/fleet/hypervisors/{id}/management-address | Set where the control plane SSHes a hypervisor
 [**FleetHypervisorsReprovision**](FleetAPI.md#FleetHypervisorsReprovision) | **Post** /api/v1/fleet/hypervisors/{id}/reprovision | Redrive a machine&#39;s onboarding
 [**FleetMaintenanceAcknowledge**](FleetAPI.md#FleetMaintenanceAcknowledge) | **Post** /api/v1/fleet/hypervisors/{id}/maintenance/acknowledge | Acknowledge a hypervisor&#39;s maintenance failures
+[**FleetMaintenanceHold**](FleetAPI.md#FleetMaintenanceHold) | **Put** /api/v1/fleet/hypervisors/{id}/maintenance/hold | Exclude a hypervisor from automated maintenance
+[**FleetMaintenanceRelease**](FleetAPI.md#FleetMaintenanceRelease) | **Delete** /api/v1/fleet/hypervisors/{id}/maintenance/hold | Return a hypervisor to automated maintenance
 [**FleetMaintenanceRunsGet**](FleetAPI.md#FleetMaintenanceRunsGet) | **Get** /api/v1/fleet/maintenance/runs/{id} | Get one maintenance run
 [**FleetMaintenanceRunsList**](FleetAPI.md#FleetMaintenanceRunsList) | **Get** /api/v1/fleet/maintenance/runs | List recent maintenance runs
 [**FleetMaintenanceRunsStop**](FleetAPI.md#FleetMaintenanceRunsStop) | **Post** /api/v1/fleet/maintenance/runs/{id}/stop | Stop a maintenance run
@@ -2150,6 +2152,148 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**AcknowledgeMaintenanceResponseBody**](AcknowledgeMaintenanceResponseBody.md)
+
+### Authorization
+
+[OrgKeySecret](../README.md#OrgKeySecret), [OrgKeyAuth](../README.md#OrgKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth), [BearerAuth](../README.md#BearerAuth)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
+## FleetMaintenanceHold
+
+> MaintenanceHoldResponseBody FleetMaintenanceHold(ctx, id).MaintenanceHoldRequestBody(maintenanceHoldRequestBody).Execute()
+
+Exclude a hypervisor from automated maintenance
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	openapiclient "github.com/glueops/apiary/sdk/go/apiary"
+)
+
+func main() {
+	id := "38400000-8cf0-11bd-b23e-10b96e4ef00d" // string | 
+	maintenanceHoldRequestBody := *openapiclient.NewMaintenanceHoldRequestBody("Reason_example") // MaintenanceHoldRequestBody | 
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.FleetAPI.FleetMaintenanceHold(context.Background(), id).MaintenanceHoldRequestBody(maintenanceHoldRequestBody).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `FleetAPI.FleetMaintenanceHold``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `FleetMaintenanceHold`: MaintenanceHoldResponseBody
+	fmt.Fprintf(os.Stdout, "Response from `FleetAPI.FleetMaintenanceHold`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+**ctx** | **context.Context** | context for authentication, logging, cancellation, deadlines, tracing, etc.
+**id** | **string** |  | 
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiFleetMaintenanceHoldRequest struct via the builder pattern
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+
+ **maintenanceHoldRequestBody** | [**MaintenanceHoldRequestBody**](MaintenanceHoldRequestBody.md) |  | 
+
+### Return type
+
+[**MaintenanceHoldResponseBody**](MaintenanceHoldResponseBody.md)
+
+### Authorization
+
+[OrgKeySecret](../README.md#OrgKeySecret), [OrgKeyAuth](../README.md#OrgKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth), [BearerAuth](../README.md#BearerAuth)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
+## FleetMaintenanceRelease
+
+> MaintenanceHoldResponseBody FleetMaintenanceRelease(ctx, id).Execute()
+
+Return a hypervisor to automated maintenance
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	openapiclient "github.com/glueops/apiary/sdk/go/apiary"
+)
+
+func main() {
+	id := "38400000-8cf0-11bd-b23e-10b96e4ef00d" // string | 
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.FleetAPI.FleetMaintenanceRelease(context.Background(), id).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `FleetAPI.FleetMaintenanceRelease``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `FleetMaintenanceRelease`: MaintenanceHoldResponseBody
+	fmt.Fprintf(os.Stdout, "Response from `FleetAPI.FleetMaintenanceRelease`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+**ctx** | **context.Context** | context for authentication, logging, cancellation, deadlines, tracing, etc.
+**id** | **string** |  | 
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiFleetMaintenanceReleaseRequest struct via the builder pattern
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+
+
+### Return type
+
+[**MaintenanceHoldResponseBody**](MaintenanceHoldResponseBody.md)
 
 ### Authorization
 

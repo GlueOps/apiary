@@ -71,7 +71,9 @@ func (d *runDriver) draining() bool { return d.run.DrainMode != tenant.DrainOff 
 //
 // In this cluster, not this node, with an agent and a name, not cordoned (a
 // cordon withdraws a node from new placements, and a guest arriving is one) and
-// not departing; within the window's target list when it has one. One-way only
+// not departing, not on maintenance hold (a held host is dedicated, and other
+// nodes' guests landing on it would undo that); within the window's target list
+// when it has one. One-way only
 // moves guests onto nodes this run has already upgraded, so nothing lands on a
 // host that is still waiting for its own reboot.
 func (d *runDriver) drainTargets(tx *gorm.DB, hv tenant.Hypervisor) ([]string, string, error) {
@@ -80,7 +82,7 @@ func (d *runDriver) drainTargets(tx *gorm.DB, hv tenant.Hypervisor) ([]string, s
 	}
 	var hvs []tenant.Hypervisor
 	if err := tx.Where("hive_id = ? AND id <> ? AND name IS NOT NULL AND bee_id IS NOT NULL "+
-		"AND schedulable AND departing_at IS NULL", *d.run.HiveID, hv.ID).Find(&hvs).Error; err != nil {
+		"AND schedulable AND departing_at IS NULL AND maintenance_hold_at IS NULL", *d.run.HiveID, hv.ID).Find(&hvs).Error; err != nil {
 		return nil, "", err
 	}
 	allowed := map[uuid.UUID]bool{}
@@ -117,10 +119,10 @@ func (d *runDriver) drainTargets(tx *gorm.DB, hv tenant.Hypervisor) ([]string, s
 				"none of the allowed targets is yet; a one-way run needs an empty node to start from", nil
 		case len(allowed) > 0:
 			return nil, "none of the window's drain targets is available (each must be in this " +
-				"cluster, uncordoned, not departing, with an agent)", nil
+				"cluster, uncordoned, not departing, not on maintenance hold, with an agent)", nil
 		default:
 			return nil, "no other node in this cluster can take guests (uncordoned, not departing, " +
-				"with an agent)", nil
+				"not on maintenance hold, with an agent)", nil
 		}
 	}
 	return names, "", nil
