@@ -34,11 +34,11 @@ func capture(files map[string][]byte) writer {
 
 const aUnit = "[Unit]\nDescription=x\n\n[Service]\nExecStart=/usr/local/bin/apiary-agent start\n\n[Install]\nWantedBy=multi-user.target\n"
 
-// TestTheInstallEnablesAndStarts is the behaviour whose absence left a manually
+// TestTheInstallEnablesAndRestarts is the behaviour whose absence left a manually
 // enrolled host unsupervised: enable without start is a host that is silent
 // until someone power-cycles it, start without enable is one that works until it
 // reboots — which is worse, because it looks fine for weeks.
-func TestTheInstallEnablesAndStarts(t *testing.T) {
+func TestTheInstallEnablesAndRestarts(t *testing.T) {
 	t.Parallel()
 
 	r := &fakeRunner{}
@@ -52,9 +52,15 @@ func TestTheInstallEnablesAndStarts(t *testing.T) {
 	if !strings.Contains(joined, "daemon-reload") {
 		t.Fatalf("no daemon-reload in %q: systemd would run the previous unit", joined)
 	}
-	if !strings.Contains(joined, "enable --now") {
-		t.Fatalf("commands were %q, want `enable --now`: enabling alone never starts it, and "+
-			"starting alone does not survive a reboot", joined)
+	if !strings.Contains(joined, "enable "+UnitName) {
+		t.Fatalf("commands were %q, want it enabled: starting alone does not survive a reboot", joined)
+	}
+	// Restart, never `enable --now`: --now does nothing to a unit that is already
+	// running, so an agent re-enrolled in place kept its revoked credential and
+	// 401'd on every heartbeat until someone restarted it by hand.
+	if !strings.Contains(joined, "restart "+UnitName) || strings.Contains(joined, "--now") {
+		t.Fatalf("commands were %q, want `restart`: a running agent only reads its new "+
+			"credential when it starts", joined)
 	}
 	if _, ok := files[UnitPath]; !ok {
 		t.Fatalf("no unit written; wrote %v", keys(files))

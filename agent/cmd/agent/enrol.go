@@ -112,7 +112,7 @@ var enrolCmd = &cobra.Command{
 			cmd.Printf("the credential is stored; run `apiary-agent install` once that is fixed\n")
 			return nil
 		}
-		cmd.Printf("installed %s and started %s\n", hostinstall.UnitPath, hostinstall.UnitName)
+		cmd.Printf("installed %s and restarted %s\n", hostinstall.UnitPath, hostinstall.UnitName)
 		return nil
 	},
 }

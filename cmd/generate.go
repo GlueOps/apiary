@@ -237,6 +237,9 @@ func generateGo(inputSpec, outDir, version string) error {
 	if err := patchGoClientLogging(outDir); err != nil {
 		return err
 	}
+	if err := patchGoClientErrors(outDir); err != nil {
+		return err
+	}
 
 	edit := exec.Command("go", "mod", "edit", "-go=1.26.1")
 	edit.Dir = outDir
@@ -314,6 +317,98 @@ func patchGoClientLogging(outDir string) error {
 		return fmt.Errorf("write %s: %w", clientFile, err)
 	}
 	log.Printf("patched %s: replaced unsafe request/response dumps with metadata-only logging", clientFile)
+	return nil
+}
+
+// generatedErrorFormatter is the generator's formatErrorMessage, verbatim.
+//
+// It prints an RFC 7807 model's Title and Detail with %s, but the Go generator
+// makes every optional field a *string, so what reached the log was
+// `401 Unauthorized %!s(*string=0x...) (%!s(*string=0x...))` — the one line an
+// operator reads to learn why an agent is offline said nothing at all.
+const generatedErrorFormatter = `func formatErrorMessage(status string, v interface{}) string {
+	str := ""
+	metaValue := reflect.ValueOf(v).Elem()
+
+	if metaValue.Kind() == reflect.Struct {
+		field := metaValue.FieldByName("Title")
+		if field != (reflect.Value{}) {
+			str = fmt.Sprintf("%s", field.Interface())
+		}
+
+		field = metaValue.FieldByName("Detail")
+		if field != (reflect.Value{}) {
+			str = fmt.Sprintf("%s (%s)", str, field.Interface())
+		}
+	}
+
+	return strings.TrimSpace(fmt.Sprintf("%s %s", status, str))
+}`
+
+// readableErrorFormatter replaces it: fields are read through their pointers,
+// a Title that only repeats the status line is dropped, and the Detail — the
+// part that says what was actually wrong — follows a colon.
+const readableErrorFormatter = `func formatErrorMessage(status string, v interface{}) string {
+	msg := status
+	if title := errorModelField(v, "Title"); title != "" && !strings.HasSuffix(status, title) {
+		msg += " " + title
+	}
+	if detail := errorModelField(v, "Detail"); detail != "" {
+		msg += ": " + detail
+	}
+	return strings.TrimSpace(msg)
+}
+
+// errorModelField reads one string field of an error model, through the
+// pointer the generator gives every optional field. Empty when the model or the
+// field is absent, nil, or not a string.
+func errorModelField(v interface{}, name string) string {
+	rv := reflect.ValueOf(v)
+	for rv.Kind() == reflect.Ptr || rv.Kind() == reflect.Interface {
+		if rv.IsNil() {
+			return ""
+		}
+		rv = rv.Elem()
+	}
+	if rv.Kind() != reflect.Struct {
+		return ""
+	}
+	f := rv.FieldByName(name)
+	for f.IsValid() && (f.Kind() == reflect.Ptr || f.Kind() == reflect.Interface) {
+		if f.IsNil() {
+			return ""
+		}
+		f = f.Elem()
+	}
+	if !f.IsValid() || f.Kind() != reflect.String {
+		return ""
+	}
+	return f.String()
+}`
+
+// patchGoClientErrors swaps the generated error formatter for a readable one.
+// A template that no longer matches is a warning, like the logging patch: the
+// SDK still compiles, it just prints worse errors until this is updated.
+func patchGoClientErrors(outDir string) error {
+	clientFile := filepath.Join(outDir, "client.go")
+	b, err := os.ReadFile(clientFile)
+	if err != nil {
+		return fmt.Errorf("read %s: %w", clientFile, err)
+	}
+	content := string(b)
+	if strings.Contains(content, "func errorModelField(") {
+		return nil
+	}
+	if !strings.Contains(content, generatedErrorFormatter) {
+		log.Printf("WARNING: %s: formatErrorMessage no longer matches the known template; "+
+			"API errors may print pointer addresses instead of the server's message", clientFile)
+		return nil
+	}
+	patched := strings.Replace(content, generatedErrorFormatter, readableErrorFormatter, 1)
+	if err := os.WriteFile(clientFile, []byte(patched), 0o644); err != nil {
+		return fmt.Errorf("write %s: %w", clientFile, err)
+	}
+	log.Printf("patched %s: API errors now print the server's title and detail", clientFile)
 	return nil
 }
 
