@@ -614,13 +614,15 @@ func (c *Config) ValidateWorker() error {
 	if provisioner == "" {
 		return fmt.Errorf(
 			"config: PROVISIONER_DATABASE_URL must be set for the worker: a DSN for a role holding " +
-				"exactly CREATEDB + CREATEROLE, used only by tenant provisioning and destruction",
+				"exactly CREATEDB + CREATEROLE, used only by tenant provisioning and destruction. " +
+				"`apiary bootstrap-db --admin-url <superuser DSN>` creates it and prints the DSN",
 		)
 	}
 	if provisioner == strings.TrimSpace(c.DatabaseURL) && !IsDevEnv(c.Env) {
 		return fmt.Errorf(
 			"config: PROVISIONER_DATABASE_URL must not be the same DSN as DATABASE_URL (ENV=%q); "+
-				"the request-path role must not hold CREATEDB or CREATEROLE",
+				"the request-path role must not hold CREATEDB or CREATEROLE. "+
+				"`apiary bootstrap-db --admin-url <superuser DSN>` creates two separate roles",
 			NormalizeEnv(c.Env),
 		)
 	}

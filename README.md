@@ -109,6 +109,25 @@ If not using Docker:
    just migrate up
    ```
 
+### Production database roles
+
+Outside development, the api refuses a `DATABASE_URL` role holding SUPERUSER,
+CREATEDB or CREATEROLE, and the worker needs a separate
+`PROVISIONER_DATABASE_URL` role with exactly CREATEDB + CREATEROLE. On a fresh
+Postgres, create both in one step, as the superuser, against the database
+APIary will use:
+
+```bash
+apiary bootstrap-db --admin-url 'postgres://postgres:<pw>@<host>:5432/apiary?sslmode=require'
+```
+
+It creates `apiary_app` and `apiary_provisioner`, hands the database, its
+`public` schema and anything already in it to `apiary_app` (so the app can run
+its own migrations), and prints both DSNs. It is idempotent: re-running
+re-applies attributes and ownership and keeps existing passwords unless
+`--rotate` is given. Tenant databases are never touched. Then set
+`MIGRATE_ON_START=true` on the api and worker.
+
 ## Development Workflow
 
 ### Common Commands

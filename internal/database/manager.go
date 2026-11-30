@@ -94,7 +94,8 @@ func AssertNoDatabaseAdminRights(ctx context.Context, db *gorm.DB) error {
 		return fmt.Errorf(
 			"control db role holds %s; DATABASE_URL must be a role with none of "+
 				"SUPERUSER/CREATEDB/CREATEROLE — provisioning uses "+
-				"PROVISIONER_DATABASE_URL in the worker (F6)",
+				"PROVISIONER_DATABASE_URL in the worker (F6). To create both roles from a "+
+				"superuser DSN: apiary bootstrap-db --admin-url <superuser DSN>",
 			strings.Join(held, "+"),
 		)
 	}

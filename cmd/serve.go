@@ -140,7 +140,7 @@ func runServer() error {
 	if !cfg.AuthSeedPublicDomainRules {
 		log.Printf("AUTH_SEED_PUBLIC_DOMAIN_RULES=false: not seeding public mailbox create_org deny rules")
 	} else if inserted, err := repo.SeedPublicEmailDomainRules(context.Background(), controlDB); err != nil {
-		return fmt.Errorf("seed public email domain rules: %w", err)
+		return fmt.Errorf("seed public email domain rules: %w%s", err, schemaHint(err))
 	} else if inserted > 0 {
 		log.Printf("seeded %d public email domain create_org deny rules", inserted)
 	}
