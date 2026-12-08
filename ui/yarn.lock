@@ -603,9 +603,9 @@ __metadata:
   linkType: hard
 
 "@fontsource-variable/geist@npm:^5.3.0":
-  version: 5.3.0
-  resolution: "@fontsource-variable/geist@npm:5.3.0"
-  checksum: 10/2451088098c6a13498385d303c79be453e9de0ac7af04803c1e704548e730d3b31b97ef4344aac39152dd5946c9ced7fee7afba8b011060b84899ecfd5c0d11c
+  version: 5.3.1
+  resolution: "@fontsource-variable/geist@npm:5.3.1"
+  checksum: 10/3de1206b9aad7a8e0f1d3b5c2ec89bf08e37e12b4a97fd9d81d07f15466a67055044f3d3bbc0498a789009d3ca1982606bb2aec1fb40e50d1f7a756ae7e27dd8
   languageName: node
   linkType: hard
 
