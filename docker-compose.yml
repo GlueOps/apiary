@@ -61,7 +61,7 @@ services:
       - ./pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt
 
   mailpit:
-    image: axllent/mailpit@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
+    image: axllent/mailpit@sha256:e8e223dffcee725fc0e54371980e4c640a8994bcc38426a381f71988ef0749ec
     restart: always
     ports:
       - "1025:1025"
