@@ -96,6 +96,7 @@ const (
 	AuditTargetFirewall   = "firewall"
 	AuditTargetEstate     = "estate"
 	AuditTargetFleet      = "fleet"
+	AuditTargetIPNetwork  = "ip_network"
 )
 
 // Actions. Dotted, and named for what an operator did rather than for the
@@ -123,6 +124,11 @@ const (
 
 	AuditFirewallPublish = "firewall.publish"
 	AuditFirewallRevert  = "firewall.revert"
+
+	AuditIPNetworkCreate = "ipam.create"
+	AuditIPNetworkUpdate = "ipam.update"
+	AuditIPNetworkDelete = "ipam.delete"
+	AuditDHCPUpdate      = "dhcp.update"
 
 	AuditEstateRotate = "estate.rotate_credential"
 

@@ -55,11 +55,15 @@ type APIClient struct {
 
 	AuthAPI *AuthAPIService
 
+	DHCPAPI *DHCPAPIService
+
 	EstatesAPI *EstatesAPIService
 
 	FirewallAPI *FirewallAPIService
 
 	FleetAPI *FleetAPIService
+
+	IPAMAPI *IPAMAPIService
 
 	InvitationsAPI *InvitationsAPIService
 
@@ -93,9 +97,11 @@ func NewAPIClient(cfg *Configuration) *APIClient {
 	c.APIKeysAPI = (*APIKeysAPIService)(&c.common)
 	c.AdminAPI = (*AdminAPIService)(&c.common)
 	c.AuthAPI = (*AuthAPIService)(&c.common)
+	c.DHCPAPI = (*DHCPAPIService)(&c.common)
 	c.EstatesAPI = (*EstatesAPIService)(&c.common)
 	c.FirewallAPI = (*FirewallAPIService)(&c.common)
 	c.FleetAPI = (*FleetAPIService)(&c.common)
+	c.IPAMAPI = (*IPAMAPIService)(&c.common)
 	c.InvitationsAPI = (*InvitationsAPIService)(&c.common)
 	c.MeAPI = (*MeAPIService)(&c.common)
 	c.OrganizationAPI = (*OrganizationAPIService)(&c.common)

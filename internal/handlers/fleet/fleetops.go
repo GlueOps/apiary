@@ -2044,7 +2044,14 @@ func requestDeparture(
 				return err
 			}
 		}
-		var err error
+		serves, err := repo.DHCPServes(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if serves != "" {
+			refusals = []tenant.DepartureRefusal{tenant.RefuseDHCPServer(serves)}
+			return nil
+		}
 		if refusals, err = departureRefusals(ctx, tx, hv, th); err != nil || len(refusals) > 0 {
 			return err
 		}

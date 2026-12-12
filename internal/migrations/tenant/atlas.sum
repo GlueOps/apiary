@@ -1,4 +1,4 @@
-h1:Gutbh326LWXhGWfHxfO2o9fLWMcKY3oFZBnjksT9LLI=
+h1:pBB27Vs0IEZZ/ywXYlhaDJqJtjQDLIA/ttHaUpSiako=
 20260822172006_estates.sql h1:rTEElJsZJUdH3HKZ/+FQNTqE2iaNNyPsqo80T9sYe5A=
 20260823142715_ssh_keys.sql h1:c8wCjoqQekqeAjs9tp2snKXwVCFrx5PBRwnRW0p3AkA=
 20260823162038_fleet_and_firewall.sql h1:HlVO2kq7UciseX2dyBbRg01zIK6HCsg942S0zY3m0Qw=
@@ -32,3 +32,4 @@ h1:Gutbh326LWXhGWfHxfO2o9fLWMcKY3oFZBnjksT9LLI=
 20261129234135_add_bee_observed_host.sql h1:uI3vNeZedtjeB+i5oRq70CYBhyLGy/KCAZ8lutJy+cg=
 20261129235050_add_hypervisor_management_address.sql h1:w+BPi2Ior187nIklZuN7NUFQ0bjN38d9cmlOXGZE+FQ=
 20261130103637_add_hypervisor_maintenance_hold.sql h1:ss7FF3zz3sYw622QkwTzl3a2y/a5WENX4Jm6X8mzww4=
+20261212181612_add_ip_networks.sql h1:nVMCwFdFWXqORIB23GirdupSJhgEmG4UJxXKvpCI9cI=

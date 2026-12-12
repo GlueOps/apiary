@@ -14,6 +14,7 @@ import {
   IconLock,
   IconLockAccess,
   IconLogout,
+  IconNetwork,
   IconRoute,
   IconServer,
   IconServerBolt,
@@ -146,6 +147,7 @@ const navItems: NavEntry[] = [
       { title: 'Publish', href: '/firewall/publish', icon: IconCloudUpload },
     ],
   },
+  { title: 'IP addresses', href: '/ip-addresses', icon: IconNetwork },
 ];
 
 const settingsItems = [

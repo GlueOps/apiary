@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AdminImpersonateEndData, AdminImpersonateEndErrors, AdminImpersonateEndResponses, AdminImpersonateStartData, AdminImpersonateStartErrors, AdminImpersonateStartResponses, ApiKeysCreateData, ApiKeysCreateErrors, ApiKeysCreateResponses, ApiKeysListData, ApiKeysListErrors, ApiKeysListResponses, ApiKeysRevokeData, ApiKeysRevokeErrors, ApiKeysRevokeResponses, AuditEventsListData, AuditEventsListErrors, AuditEventsListResponses, AuthForgotPasswordData, AuthForgotPasswordErrors, AuthForgotPasswordResponses, AuthLoginData, AuthLoginErrors, AuthLoginResponses, AuthLogoutData, AuthLogoutErrors, AuthLogoutResponses, AuthMfaVerifyData, AuthMfaVerifyErrors, AuthMfaVerifyResponses, AuthPasskeyLoginBeginData, AuthPasskeyLoginBeginErrors, AuthPasskeyLoginBeginResponses, AuthPasskeyLoginFinishData, AuthPasskeyLoginFinishErrors, AuthPasskeyLoginFinishResponses, AuthPasskeyRegisterBeginData, AuthPasskeyRegisterBeginErrors, AuthPasskeyRegisterBeginResponses, AuthPasskeyRegisterFinishData, AuthPasskeyRegisterFinishErrors, AuthPasskeyRegisterFinishResponses, AuthPasskeysDeleteData, AuthPasskeysDeleteErrors, AuthPasskeysDeleteResponses, AuthPasskeysListData, AuthPasskeysListErrors, AuthPasskeysListResponses, AuthRefreshData, AuthRefreshErrors, AuthRefreshResponses, AuthRegisterData, AuthRegisterErrors, AuthRegisterResponses, AuthResendVerificationData, AuthResendVerificationErrors, AuthResendVerificationResponses, AuthResetPasswordData, AuthResetPasswordErrors, AuthResetPasswordResponses, AuthSocialCallbackData, AuthSocialCallbackErrors, AuthSocialCallbackResponses, AuthSocialStartData, AuthSocialStartErrors, AuthSocialStartResponses, AuthTotpConfirmData, AuthTotpConfirmErrors, AuthTotpConfirmResponses, AuthTotpDisableData, AuthTotpDisableErrors, AuthTotpDisableResponses, AuthTotpSetupData, AuthTotpSetupErrors, AuthTotpSetupResponses, AuthVerifyEmailData, AuthVerifyEmailErrors, AuthVerifyEmailResponses, EstatesCreateData, EstatesCreateErrors, EstatesCreateResponses, EstatesDeleteData, EstatesDeleteErrors, EstatesDeleteResponses, EstatesGetData, EstatesGetErrors, EstatesGetResponses, EstatesListData, EstatesListErrors, EstatesListResponses, EstatesRotateCredentialData, EstatesRotateCredentialErrors, EstatesRotateCredentialResponses, FirewallBindingsCreateData, FirewallBindingsCreateErrors, FirewallBindingsCreateResponses, FirewallBindingsDeleteData, FirewallBindingsDeleteErrors, FirewallBindingsDeleteResponses, FirewallBindingsListData, FirewallBindingsListErrors, FirewallBindingsListResponses, FirewallBindingsUpdateData, FirewallBindingsUpdateErrors, FirewallBindingsUpdateResponses, FirewallPreviewData, FirewallPreviewErrors, FirewallPreviewResponses, FirewallPublishData, FirewallPublishErrors, FirewallPublishResponses, FirewallRevertData, FirewallRevertErrors, FirewallRevertResponses, FirewallRulesCreateData, FirewallRulesCreateErrors, FirewallRulesCreateResponses, FirewallRulesDeleteData, FirewallRulesDeleteErrors, FirewallRulesDeleteResponses, FirewallRulesetsCreateData, FirewallRulesetsCreateErrors, FirewallRulesetsCreateResponses, FirewallRulesetsDeleteData, FirewallRulesetsDeleteErrors, FirewallRulesetsDeleteResponses, FirewallRulesetsListData, FirewallRulesetsListErrors, FirewallRulesetsListResponses, FirewallRulesetsUpdateData, FirewallRulesetsUpdateErrors, FirewallRulesetsUpdateResponses, FirewallRulesListData, FirewallRulesListErrors, FirewallRulesListResponses, FirewallRulesUpdateData, FirewallRulesUpdateErrors, FirewallRulesUpdateResponses, FirewallSetElementsAddData, FirewallSetElementsAddErrors, FirewallSetElementsAddResponses, FirewallSetElementsDeleteData, FirewallSetElementsDeleteErrors, FirewallSetElementsDeleteResponses, FirewallSetElementsListData, FirewallSetElementsListErrors, FirewallSetElementsListResponses, FirewallSetsCreateData, FirewallSetsCreateErrors, FirewallSetsCreateResponses, FirewallSetsDeleteData, FirewallSetsDeleteErrors, FirewallSetsDeleteResponses, FirewallSetsListData, FirewallSetsListErrors, FirewallSetsListResponses, FirewallSetsUpdateData, FirewallSetsUpdateErrors, FirewallSetsUpdateResponses, FirewallSnapshotBodyData, FirewallSnapshotBodyErrors, FirewallSnapshotBodyResponses, FirewallSnapshotsListData, FirewallSnapshotsListErrors, FirewallSnapshotsListResponses, FlagsListData, FlagsListErrors, FlagsListResponses, FlagsPublicData, FlagsPublicErrors, FlagsPublicResponses, FleetActivityListData, FleetActivityListErrors, FleetActivityListResponses, FleetAgentUpgradeData, FleetAgentUpgradeErrors, FleetAgentUpgradeResponses, FleetBeeAgentBinaryData, FleetBeeAgentBinaryErrors, FleetBeeAgentBinaryResponses, FleetBeeAgentDistData, FleetBeeAgentDistErrors, FleetBeeAgentDistResponses, FleetBeeAppendLogsData, FleetBeeAppendLogsErrors, FleetBeeAppendLogsResponses, FleetBeeEnrolData, FleetBeeEnrolErrors, FleetBeeEnrolResponses, FleetBeeFirewallData, FleetBeeFirewallErrors, FleetBeeFirewallResponses, FleetBeeHeartbeatData, FleetBeeHeartbeatErrors, FleetBeeHeartbeatResponses, FleetBeeMembershipData, FleetBeeMembershipErrors, FleetBeeMembershipResponses, FleetBeeReportTaskData, FleetBeeReportTaskErrors, FleetBeeReportTaskResponses, FleetBeesDeleteData, FleetBeesDeleteErrors, FleetBeesDeleteResponses, FleetBeesListData, FleetBeesListErrors, FleetBeesListResponses, FleetEnrolmentTokensMintData, FleetEnrolmentTokensMintErrors, FleetEnrolmentTokensMintResponses, FleetHivesCreateData, FleetHivesCreateErrors, FleetHivesCreateResponses, FleetHivesDeleteData, FleetHivesDeleteErrors, FleetHivesDeleteResponses, FleetHivesListData, FleetHivesListErrors, FleetHivesListResponses, FleetHivesSyncData, FleetHivesSyncErrors, FleetHivesSyncResponses, FleetHivesUpdateData, FleetHivesUpdateErrors, FleetHivesUpdateResponses, FleetHostsArriveData, FleetHostsArriveErrors, FleetHostsArriveResponses, FleetHostsBootstrapData, FleetHostsBootstrapErrors, FleetHostsBootstrapResponses, FleetHostsFleetlessData, FleetHostsFleetlessErrors, FleetHostsFleetlessResponses, FleetHypervisorsCordonData, FleetHypervisorsCordonErrors, FleetHypervisorsCordonResponses, FleetHypervisorsDeclareData, FleetHypervisorsDeclareErrors, FleetHypervisorsDeclareResponses, FleetHypervisorsDepartData, FleetHypervisorsDepartErrors, FleetHypervisorsDepartResponses, FleetHypervisorsDisarmData, FleetHypervisorsDisarmErrors, FleetHypervisorsDisarmResponses, FleetHypervisorsGetData, FleetHypervisorsGetErrors, FleetHypervisorsGetResponses, FleetHypervisorsListData, FleetHypervisorsListErrors, FleetHypervisorsListResponses, FleetHypervisorsManagementAddressData, FleetHypervisorsManagementAddressErrors, FleetHypervisorsManagementAddressResponses, FleetHypervisorsReprovisionData, FleetHypervisorsReprovisionErrors, FleetHypervisorsReprovisionResponses, FleetMaintenanceAcknowledgeData, FleetMaintenanceAcknowledgeErrors, FleetMaintenanceAcknowledgeResponses, FleetMaintenanceHoldData, FleetMaintenanceHoldErrors, FleetMaintenanceHoldResponses, FleetMaintenanceReleaseData, FleetMaintenanceReleaseErrors, FleetMaintenanceReleaseResponses, FleetMaintenanceRunsGetData, FleetMaintenanceRunsGetErrors, FleetMaintenanceRunsGetResponses, FleetMaintenanceRunsListData, FleetMaintenanceRunsListErrors, FleetMaintenanceRunsListResponses, FleetMaintenanceRunsStopData, FleetMaintenanceRunsStopErrors, FleetMaintenanceRunsStopResponses, FleetMaintenanceSchedulesCreateData, FleetMaintenanceSchedulesCreateErrors, FleetMaintenanceSchedulesCreateResponses, FleetMaintenanceSchedulesDeleteData, FleetMaintenanceSchedulesDeleteErrors, FleetMaintenanceSchedulesDeleteResponses, FleetMaintenanceSchedulesListData, FleetMaintenanceSchedulesListErrors, FleetMaintenanceSchedulesListResponses, FleetMaintenanceSchedulesUpdateData, FleetMaintenanceSchedulesUpdateErrors, FleetMaintenanceSchedulesUpdateResponses, FleetMaintenanceStrikesListData, FleetMaintenanceStrikesListErrors, FleetMaintenanceStrikesListResponses, FleetTasksCreateData, FleetTasksCreateErrors, FleetTasksCreateResponses, FleetTasksLogsData, FleetTasksLogsErrors, FleetTasksLogsResponses, InvitationsAcceptData, InvitationsAcceptErrors, InvitationsAcceptResponses, InvitationsPreviewData, InvitationsPreviewErrors, InvitationsPreviewResponses, MeChangePasswordData, MeChangePasswordErrors, MeChangePasswordResponses, MeDeleteAccountData, MeDeleteAccountErrors, MeDeleteAccountResponses, MeGetData, MeGetErrors, MeGetResponses, MeOrgsListData, MeOrgsListErrors, MeOrgsListResponses, MeSoleOwnershipsData, MeSoleOwnershipsErrors, MeSoleOwnershipsResponses, MeUpdateData, MeUpdateErrors, MeUpdateResponses, OrgDeleteData, OrgDeleteErrors, OrgDeleteResponses, OrgInvitationsCreateData, OrgInvitationsCreateErrors, OrgInvitationsCreateResponses, OrgInvitationsListData, OrgInvitationsListErrors, OrgInvitationsListResponses, OrgInvitationsRevokeData, OrgInvitationsRevokeErrors, OrgInvitationsRevokeResponses, OrgMembersListData, OrgMembersListErrors, OrgMembersListResponses, OrgMembersRemoveData, OrgMembersRemoveErrors, OrgMembersRemoveResponses, OrgMembersUpdateRoleData, OrgMembersUpdateRoleErrors, OrgMembersUpdateRoleResponses, OrgPoliciesClearData, OrgPoliciesClearErrors, OrgPoliciesClearResponses, OrgPoliciesImpactData, OrgPoliciesImpactErrors, OrgPoliciesImpactResponses, OrgPoliciesListData, OrgPoliciesListErrors, OrgPoliciesListResponses, OrgPoliciesSetData, OrgPoliciesSetErrors, OrgPoliciesSetResponses, PlatformAccessRulesCreateData, PlatformAccessRulesCreateErrors, PlatformAccessRulesCreateResponses, PlatformAccessRulesDeleteData, PlatformAccessRulesDeleteErrors, PlatformAccessRulesDeleteResponses, PlatformAccessRulesListData, PlatformAccessRulesListErrors, PlatformAccessRulesListResponses, PlatformAccessRulesUpdateData, PlatformAccessRulesUpdateErrors, PlatformAccessRulesUpdateResponses, PlatformFlagClearData, PlatformFlagClearErrors, PlatformFlagClearResponses, PlatformFlagOverridesData, PlatformFlagOverridesErrors, PlatformFlagOverridesResponses, PlatformFlagSetData, PlatformFlagSetErrors, PlatformFlagSetResponses, PlatformFlagsListData, PlatformFlagsListErrors, PlatformFlagsListResponses, PlatformOrganizationsListData, PlatformOrganizationsListErrors, PlatformOrganizationsListResponses, PlatformOrgFlagClearData, PlatformOrgFlagClearErrors, PlatformOrgFlagClearResponses, PlatformOrgFlagSetData, PlatformOrgFlagSetErrors, PlatformOrgFlagSetResponses, PlatformPoliciesClearData, PlatformPoliciesClearErrors, PlatformPoliciesClearResponses, PlatformPoliciesImpactData, PlatformPoliciesImpactErrors, PlatformPoliciesImpactResponses, PlatformPoliciesListData, PlatformPoliciesListErrors, PlatformPoliciesListResponses, PlatformPoliciesSetData, PlatformPoliciesSetErrors, PlatformPoliciesSetResponses, SshKeysListData, SshKeysListErrors, SshKeysListResponses, SshKeysMintData, SshKeysMintErrors, SshKeysMintResponses, SshKeysRevokeData, SshKeysRevokeErrors, SshKeysRevokeResponses, VersionGetData, VersionGetErrors, VersionGetResponses } from './types.gen';
+import type { AdminImpersonateEndData, AdminImpersonateEndErrors, AdminImpersonateEndResponses, AdminImpersonateStartData, AdminImpersonateStartErrors, AdminImpersonateStartResponses, ApiKeysCreateData, ApiKeysCreateErrors, ApiKeysCreateResponses, ApiKeysListData, ApiKeysListErrors, ApiKeysListResponses, ApiKeysRevokeData, ApiKeysRevokeErrors, ApiKeysRevokeResponses, AuditEventsListData, AuditEventsListErrors, AuditEventsListResponses, AuthForgotPasswordData, AuthForgotPasswordErrors, AuthForgotPasswordResponses, AuthLoginData, AuthLoginErrors, AuthLoginResponses, AuthLogoutData, AuthLogoutErrors, AuthLogoutResponses, AuthMfaVerifyData, AuthMfaVerifyErrors, AuthMfaVerifyResponses, AuthPasskeyLoginBeginData, AuthPasskeyLoginBeginErrors, AuthPasskeyLoginBeginResponses, AuthPasskeyLoginFinishData, AuthPasskeyLoginFinishErrors, AuthPasskeyLoginFinishResponses, AuthPasskeyRegisterBeginData, AuthPasskeyRegisterBeginErrors, AuthPasskeyRegisterBeginResponses, AuthPasskeyRegisterFinishData, AuthPasskeyRegisterFinishErrors, AuthPasskeyRegisterFinishResponses, AuthPasskeysDeleteData, AuthPasskeysDeleteErrors, AuthPasskeysDeleteResponses, AuthPasskeysListData, AuthPasskeysListErrors, AuthPasskeysListResponses, AuthRefreshData, AuthRefreshErrors, AuthRefreshResponses, AuthRegisterData, AuthRegisterErrors, AuthRegisterResponses, AuthResendVerificationData, AuthResendVerificationErrors, AuthResendVerificationResponses, AuthResetPasswordData, AuthResetPasswordErrors, AuthResetPasswordResponses, AuthSocialCallbackData, AuthSocialCallbackErrors, AuthSocialCallbackResponses, AuthSocialStartData, AuthSocialStartErrors, AuthSocialStartResponses, AuthTotpConfirmData, AuthTotpConfirmErrors, AuthTotpConfirmResponses, AuthTotpDisableData, AuthTotpDisableErrors, AuthTotpDisableResponses, AuthTotpSetupData, AuthTotpSetupErrors, AuthTotpSetupResponses, AuthVerifyEmailData, AuthVerifyEmailErrors, AuthVerifyEmailResponses, DhcpDisableData, DhcpDisableErrors, DhcpDisableResponses, DhcpServeBlockData, DhcpServeBlockErrors, DhcpServeBlockResponses, DhcpSetData, DhcpSetErrors, DhcpSetResponses, DhcpSetServersData, DhcpSetServersErrors, DhcpSetServersResponses, DhcpStopServingBlockData, DhcpStopServingBlockErrors, DhcpStopServingBlockResponses, EstatesCreateData, EstatesCreateErrors, EstatesCreateResponses, EstatesDeleteData, EstatesDeleteErrors, EstatesDeleteResponses, EstatesGetData, EstatesGetErrors, EstatesGetResponses, EstatesListData, EstatesListErrors, EstatesListResponses, EstatesRotateCredentialData, EstatesRotateCredentialErrors, EstatesRotateCredentialResponses, FirewallBindingsCreateData, FirewallBindingsCreateErrors, FirewallBindingsCreateResponses, FirewallBindingsDeleteData, FirewallBindingsDeleteErrors, FirewallBindingsDeleteResponses, FirewallBindingsListData, FirewallBindingsListErrors, FirewallBindingsListResponses, FirewallBindingsUpdateData, FirewallBindingsUpdateErrors, FirewallBindingsUpdateResponses, FirewallPreviewData, FirewallPreviewErrors, FirewallPreviewResponses, FirewallPublishData, FirewallPublishErrors, FirewallPublishResponses, FirewallRevertData, FirewallRevertErrors, FirewallRevertResponses, FirewallRulesCreateData, FirewallRulesCreateErrors, FirewallRulesCreateResponses, FirewallRulesDeleteData, FirewallRulesDeleteErrors, FirewallRulesDeleteResponses, FirewallRulesetsCreateData, FirewallRulesetsCreateErrors, FirewallRulesetsCreateResponses, FirewallRulesetsDeleteData, FirewallRulesetsDeleteErrors, FirewallRulesetsDeleteResponses, FirewallRulesetsListData, FirewallRulesetsListErrors, FirewallRulesetsListResponses, FirewallRulesetsUpdateData, FirewallRulesetsUpdateErrors, FirewallRulesetsUpdateResponses, FirewallRulesListData, FirewallRulesListErrors, FirewallRulesListResponses, FirewallRulesUpdateData, FirewallRulesUpdateErrors, FirewallRulesUpdateResponses, FirewallSetElementsAddData, FirewallSetElementsAddErrors, FirewallSetElementsAddResponses, FirewallSetElementsDeleteData, FirewallSetElementsDeleteErrors, FirewallSetElementsDeleteResponses, FirewallSetElementsListData, FirewallSetElementsListErrors, FirewallSetElementsListResponses, FirewallSetsCreateData, FirewallSetsCreateErrors, FirewallSetsCreateResponses, FirewallSetsDeleteData, FirewallSetsDeleteErrors, FirewallSetsDeleteResponses, FirewallSetsListData, FirewallSetsListErrors, FirewallSetsListResponses, FirewallSetsUpdateData, FirewallSetsUpdateErrors, FirewallSetsUpdateResponses, FirewallSnapshotBodyData, FirewallSnapshotBodyErrors, FirewallSnapshotBodyResponses, FirewallSnapshotsListData, FirewallSnapshotsListErrors, FirewallSnapshotsListResponses, FlagsListData, FlagsListErrors, FlagsListResponses, FlagsPublicData, FlagsPublicErrors, FlagsPublicResponses, FleetActivityListData, FleetActivityListErrors, FleetActivityListResponses, FleetAgentUpgradeData, FleetAgentUpgradeErrors, FleetAgentUpgradeResponses, FleetBeeAgentBinaryData, FleetBeeAgentBinaryErrors, FleetBeeAgentBinaryResponses, FleetBeeAgentDistData, FleetBeeAgentDistErrors, FleetBeeAgentDistResponses, FleetBeeAppendLogsData, FleetBeeAppendLogsErrors, FleetBeeAppendLogsResponses, FleetBeeEnrolData, FleetBeeEnrolErrors, FleetBeeEnrolResponses, FleetBeeFirewallData, FleetBeeFirewallErrors, FleetBeeFirewallResponses, FleetBeeHeartbeatData, FleetBeeHeartbeatErrors, FleetBeeHeartbeatResponses, FleetBeeMembershipData, FleetBeeMembershipErrors, FleetBeeMembershipResponses, FleetBeeReportTaskData, FleetBeeReportTaskErrors, FleetBeeReportTaskResponses, FleetBeesDeleteData, FleetBeesDeleteErrors, FleetBeesDeleteResponses, FleetBeesListData, FleetBeesListErrors, FleetBeesListResponses, FleetEnrolmentTokensMintData, FleetEnrolmentTokensMintErrors, FleetEnrolmentTokensMintResponses, FleetHivesCreateData, FleetHivesCreateErrors, FleetHivesCreateResponses, FleetHivesDeleteData, FleetHivesDeleteErrors, FleetHivesDeleteResponses, FleetHivesListData, FleetHivesListErrors, FleetHivesListResponses, FleetHivesSyncData, FleetHivesSyncErrors, FleetHivesSyncResponses, FleetHivesUpdateData, FleetHivesUpdateErrors, FleetHivesUpdateResponses, FleetHostsArriveData, FleetHostsArriveErrors, FleetHostsArriveResponses, FleetHostsBootstrapData, FleetHostsBootstrapErrors, FleetHostsBootstrapResponses, FleetHostsFleetlessData, FleetHostsFleetlessErrors, FleetHostsFleetlessResponses, FleetHypervisorsCordonData, FleetHypervisorsCordonErrors, FleetHypervisorsCordonResponses, FleetHypervisorsDeclareData, FleetHypervisorsDeclareErrors, FleetHypervisorsDeclareResponses, FleetHypervisorsDepartData, FleetHypervisorsDepartErrors, FleetHypervisorsDepartResponses, FleetHypervisorsDisarmData, FleetHypervisorsDisarmErrors, FleetHypervisorsDisarmResponses, FleetHypervisorsGetData, FleetHypervisorsGetErrors, FleetHypervisorsGetResponses, FleetHypervisorsListData, FleetHypervisorsListErrors, FleetHypervisorsListResponses, FleetHypervisorsManagementAddressData, FleetHypervisorsManagementAddressErrors, FleetHypervisorsManagementAddressResponses, FleetHypervisorsReprovisionData, FleetHypervisorsReprovisionErrors, FleetHypervisorsReprovisionResponses, FleetMaintenanceAcknowledgeData, FleetMaintenanceAcknowledgeErrors, FleetMaintenanceAcknowledgeResponses, FleetMaintenanceHoldData, FleetMaintenanceHoldErrors, FleetMaintenanceHoldResponses, FleetMaintenanceReleaseData, FleetMaintenanceReleaseErrors, FleetMaintenanceReleaseResponses, FleetMaintenanceRunsGetData, FleetMaintenanceRunsGetErrors, FleetMaintenanceRunsGetResponses, FleetMaintenanceRunsListData, FleetMaintenanceRunsListErrors, FleetMaintenanceRunsListResponses, FleetMaintenanceRunsStopData, FleetMaintenanceRunsStopErrors, FleetMaintenanceRunsStopResponses, FleetMaintenanceSchedulesCreateData, FleetMaintenanceSchedulesCreateErrors, FleetMaintenanceSchedulesCreateResponses, FleetMaintenanceSchedulesDeleteData, FleetMaintenanceSchedulesDeleteErrors, FleetMaintenanceSchedulesDeleteResponses, FleetMaintenanceSchedulesListData, FleetMaintenanceSchedulesListErrors, FleetMaintenanceSchedulesListResponses, FleetMaintenanceSchedulesUpdateData, FleetMaintenanceSchedulesUpdateErrors, FleetMaintenanceSchedulesUpdateResponses, FleetMaintenanceStrikesListData, FleetMaintenanceStrikesListErrors, FleetMaintenanceStrikesListResponses, FleetTasksCreateData, FleetTasksCreateErrors, FleetTasksCreateResponses, FleetTasksLogsData, FleetTasksLogsErrors, FleetTasksLogsResponses, InvitationsAcceptData, InvitationsAcceptErrors, InvitationsAcceptResponses, InvitationsPreviewData, InvitationsPreviewErrors, InvitationsPreviewResponses, IpamAddressesCreateData, IpamAddressesCreateErrors, IpamAddressesCreateResponses, IpamAddressesDeleteData, IpamAddressesDeleteErrors, IpamAddressesDeleteResponses, IpamAddressesUpdateData, IpamAddressesUpdateErrors, IpamAddressesUpdateResponses, IpamBlocksCreateData, IpamBlocksCreateErrors, IpamBlocksCreateResponses, IpamBlocksDeleteData, IpamBlocksDeleteErrors, IpamBlocksDeleteResponses, IpamBlocksUpdateData, IpamBlocksUpdateErrors, IpamBlocksUpdateResponses, IpamNetworksCreateData, IpamNetworksCreateErrors, IpamNetworksCreateResponses, IpamNetworksDeleteData, IpamNetworksDeleteErrors, IpamNetworksDeleteResponses, IpamNetworksListData, IpamNetworksListErrors, IpamNetworksListResponses, IpamNetworksSetClustersData, IpamNetworksSetClustersErrors, IpamNetworksSetClustersResponses, IpamNetworksUpdateData, IpamNetworksUpdateErrors, IpamNetworksUpdateResponses, MeChangePasswordData, MeChangePasswordErrors, MeChangePasswordResponses, MeDeleteAccountData, MeDeleteAccountErrors, MeDeleteAccountResponses, MeGetData, MeGetErrors, MeGetResponses, MeOrgsListData, MeOrgsListErrors, MeOrgsListResponses, MeSoleOwnershipsData, MeSoleOwnershipsErrors, MeSoleOwnershipsResponses, MeUpdateData, MeUpdateErrors, MeUpdateResponses, OrgDeleteData, OrgDeleteErrors, OrgDeleteResponses, OrgInvitationsCreateData, OrgInvitationsCreateErrors, OrgInvitationsCreateResponses, OrgInvitationsListData, OrgInvitationsListErrors, OrgInvitationsListResponses, OrgInvitationsRevokeData, OrgInvitationsRevokeErrors, OrgInvitationsRevokeResponses, OrgMembersListData, OrgMembersListErrors, OrgMembersListResponses, OrgMembersRemoveData, OrgMembersRemoveErrors, OrgMembersRemoveResponses, OrgMembersUpdateRoleData, OrgMembersUpdateRoleErrors, OrgMembersUpdateRoleResponses, OrgPoliciesClearData, OrgPoliciesClearErrors, OrgPoliciesClearResponses, OrgPoliciesImpactData, OrgPoliciesImpactErrors, OrgPoliciesImpactResponses, OrgPoliciesListData, OrgPoliciesListErrors, OrgPoliciesListResponses, OrgPoliciesSetData, OrgPoliciesSetErrors, OrgPoliciesSetResponses, PlatformAccessRulesCreateData, PlatformAccessRulesCreateErrors, PlatformAccessRulesCreateResponses, PlatformAccessRulesDeleteData, PlatformAccessRulesDeleteErrors, PlatformAccessRulesDeleteResponses, PlatformAccessRulesListData, PlatformAccessRulesListErrors, PlatformAccessRulesListResponses, PlatformAccessRulesUpdateData, PlatformAccessRulesUpdateErrors, PlatformAccessRulesUpdateResponses, PlatformFlagClearData, PlatformFlagClearErrors, PlatformFlagClearResponses, PlatformFlagOverridesData, PlatformFlagOverridesErrors, PlatformFlagOverridesResponses, PlatformFlagSetData, PlatformFlagSetErrors, PlatformFlagSetResponses, PlatformFlagsListData, PlatformFlagsListErrors, PlatformFlagsListResponses, PlatformOrganizationsListData, PlatformOrganizationsListErrors, PlatformOrganizationsListResponses, PlatformOrgFlagClearData, PlatformOrgFlagClearErrors, PlatformOrgFlagClearResponses, PlatformOrgFlagSetData, PlatformOrgFlagSetErrors, PlatformOrgFlagSetResponses, PlatformPoliciesClearData, PlatformPoliciesClearErrors, PlatformPoliciesClearResponses, PlatformPoliciesImpactData, PlatformPoliciesImpactErrors, PlatformPoliciesImpactResponses, PlatformPoliciesListData, PlatformPoliciesListErrors, PlatformPoliciesListResponses, PlatformPoliciesSetData, PlatformPoliciesSetErrors, PlatformPoliciesSetResponses, SshKeysListData, SshKeysListErrors, SshKeysListResponses, SshKeysMintData, SshKeysMintErrors, SshKeysMintResponses, SshKeysRevokeData, SshKeysRevokeErrors, SshKeysRevokeResponses, VersionGetData, VersionGetErrors, VersionGetResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -483,6 +483,98 @@ export const authSocialCallback = <ThrowOnError extends boolean = false>(options
  * Returns the provider authorization URL for the frontend to redirect to.
  */
 export const authSocialStart = <ThrowOnError extends boolean = false>(options: Options<AuthSocialStartData, ThrowOnError>): RequestResult<AuthSocialStartResponses, AuthSocialStartErrors, ThrowOnError> => (options.client ?? client).post<AuthSocialStartResponses, AuthSocialStartErrors, ThrowOnError>({ url: '/api/v1/auth/{provider}/start', ...options });
+
+/**
+ * Stop serving a block with DHCP
+ *
+ * Refused while any address in it is a DHCP address. The block and its record stay.
+ */
+export const dhcpStopServingBlock = <ThrowOnError extends boolean = false>(options: Options<DhcpStopServingBlockData, ThrowOnError>): RequestResult<DhcpStopServingBlockResponses, DhcpStopServingBlockErrors, ThrowOnError> => (options.client ?? client).delete<DhcpStopServingBlockResponses, DhcpStopServingBlockErrors, ThrowOnError>({
+    security: [
+        { scheme: 'bearer', type: 'http' },
+        { name: 'X-API-Key', type: 'apiKey' },
+        { name: 'X-ORG-Key', type: 'apiKey' },
+        { name: 'X-ORG-Secret', type: 'apiKey' }
+    ],
+    url: '/api/v1/dhcp/blocks/{id}',
+    ...options
+});
+
+/**
+ * Serve a block with DHCP, or change how
+ *
+ * All of its DHCP settings and pools, every time.
+ */
+export const dhcpServeBlock = <ThrowOnError extends boolean = false>(options: Options<DhcpServeBlockData, ThrowOnError>): RequestResult<DhcpServeBlockResponses, DhcpServeBlockErrors, ThrowOnError> => (options.client ?? client).put<DhcpServeBlockResponses, DhcpServeBlockErrors, ThrowOnError>({
+    security: [
+        { scheme: 'bearer', type: 'http' },
+        { name: 'X-API-Key', type: 'apiKey' },
+        { name: 'X-ORG-Key', type: 'apiKey' },
+        { name: 'X-ORG-Secret', type: 'apiKey' }
+    ],
+    url: '/api/v1/dhcp/blocks/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Turn DHCP off for a network
+ *
+ * Refused while a server is assigned or a block is served. The record of the addresses stays.
+ */
+export const dhcpDisable = <ThrowOnError extends boolean = false>(options: Options<DhcpDisableData, ThrowOnError>): RequestResult<DhcpDisableResponses, DhcpDisableErrors, ThrowOnError> => (options.client ?? client).delete<DhcpDisableResponses, DhcpDisableErrors, ThrowOnError>({
+    security: [
+        { scheme: 'bearer', type: 'http' },
+        { name: 'X-API-Key', type: 'apiKey' },
+        { name: 'X-ORG-Key', type: 'apiKey' },
+        { name: 'X-ORG-Secret', type: 'apiKey' }
+    ],
+    url: '/api/v1/dhcp/networks/{id}',
+    ...options
+});
+
+/**
+ * Turn DHCP on for a network, or change its settings
+ *
+ * All of its settings, every time.
+ */
+export const dhcpSet = <ThrowOnError extends boolean = false>(options: Options<DhcpSetData, ThrowOnError>): RequestResult<DhcpSetResponses, DhcpSetErrors, ThrowOnError> => (options.client ?? client).put<DhcpSetResponses, DhcpSetErrors, ThrowOnError>({
+    security: [
+        { scheme: 'bearer', type: 'http' },
+        { name: 'X-API-Key', type: 'apiKey' },
+        { name: 'X-ORG-Key', type: 'apiKey' },
+        { name: 'X-ORG-Secret', type: 'apiKey' }
+    ],
+    url: '/api/v1/dhcp/networks/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Set which hypervisors run DHCP
+ *
+ * One is a single server; two are a hot-standby pair.
+ */
+export const dhcpSetServers = <ThrowOnError extends boolean = false>(options: Options<DhcpSetServersData, ThrowOnError>): RequestResult<DhcpSetServersResponses, DhcpSetServersErrors, ThrowOnError> => (options.client ?? client).put<DhcpSetServersResponses, DhcpSetServersErrors, ThrowOnError>({
+    security: [
+        { scheme: 'bearer', type: 'http' },
+        { name: 'X-API-Key', type: 'apiKey' },
+        { name: 'X-ORG-Key', type: 'apiKey' },
+        { name: 'X-ORG-Secret', type: 'apiKey' }
+    ],
+    url: '/api/v1/dhcp/networks/{id}/servers',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * List estates
@@ -1738,6 +1830,206 @@ export const orgInvitationsRevoke = <ThrowOnError extends boolean = false>(optio
     ],
     url: '/api/v1/invitations/{id}',
     ...options
+});
+
+/**
+ * Free an address
+ *
+ * Refused while a DHCP address is marked in use.
+ */
+export const ipamAddressesDelete = <ThrowOnError extends boolean = false>(options: Options<IpamAddressesDeleteData, ThrowOnError>): RequestResult<IpamAddressesDeleteResponses, IpamAddressesDeleteErrors, ThrowOnError> => (options.client ?? client).delete<IpamAddressesDeleteResponses, IpamAddressesDeleteErrors, ThrowOnError>({
+    security: [
+        { scheme: 'bearer', type: 'http' },
+        { name: 'X-API-Key', type: 'apiKey' },
+        { name: 'X-ORG-Key', type: 'apiKey' },
+        { name: 'X-ORG-Secret', type: 'apiKey' }
+    ],
+    url: '/api/v1/ipam/addresses/{id}',
+    ...options
+});
+
+/**
+ * Change what an address is used for
+ */
+export const ipamAddressesUpdate = <ThrowOnError extends boolean = false>(options: Options<IpamAddressesUpdateData, ThrowOnError>): RequestResult<IpamAddressesUpdateResponses, IpamAddressesUpdateErrors, ThrowOnError> => (options.client ?? client).put<IpamAddressesUpdateResponses, IpamAddressesUpdateErrors, ThrowOnError>({
+    security: [
+        { scheme: 'bearer', type: 'http' },
+        { name: 'X-API-Key', type: 'apiKey' },
+        { name: 'X-ORG-Key', type: 'apiKey' },
+        { name: 'X-ORG-Secret', type: 'apiKey' }
+    ],
+    url: '/api/v1/ipam/addresses/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Remove a block from a network
+ *
+ * Refused while any DHCP address in it is marked in use.
+ */
+export const ipamBlocksDelete = <ThrowOnError extends boolean = false>(options: Options<IpamBlocksDeleteData, ThrowOnError>): RequestResult<IpamBlocksDeleteResponses, IpamBlocksDeleteErrors, ThrowOnError> => (options.client ?? client).delete<IpamBlocksDeleteResponses, IpamBlocksDeleteErrors, ThrowOnError>({
+    security: [
+        { scheme: 'bearer', type: 'http' },
+        { name: 'X-API-Key', type: 'apiKey' },
+        { name: 'X-ORG-Key', type: 'apiKey' },
+        { name: 'X-ORG-Secret', type: 'apiKey' }
+    ],
+    url: '/api/v1/ipam/blocks/{id}',
+    ...options
+});
+
+/**
+ * Change a block's gateway and description
+ *
+ * The block itself cannot change: what is recorded in it belongs to the addresses it has now.
+ */
+export const ipamBlocksUpdate = <ThrowOnError extends boolean = false>(options: Options<IpamBlocksUpdateData, ThrowOnError>): RequestResult<IpamBlocksUpdateResponses, IpamBlocksUpdateErrors, ThrowOnError> => (options.client ?? client).put<IpamBlocksUpdateResponses, IpamBlocksUpdateErrors, ThrowOnError>({
+    security: [
+        { scheme: 'bearer', type: 'http' },
+        { name: 'X-API-Key', type: 'apiKey' },
+        { name: 'X-ORG-Key', type: 'apiKey' },
+        { name: 'X-ORG-Secret', type: 'apiKey' }
+    ],
+    url: '/api/v1/ipam/blocks/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Record addresses
+ *
+ * A range records every address in it, each DHCP one with a MAC generated from the network's prefix.
+ */
+export const ipamAddressesCreate = <ThrowOnError extends boolean = false>(options: Options<IpamAddressesCreateData, ThrowOnError>): RequestResult<IpamAddressesCreateResponses, IpamAddressesCreateErrors, ThrowOnError> => (options.client ?? client).post<IpamAddressesCreateResponses, IpamAddressesCreateErrors, ThrowOnError>({
+    security: [
+        { scheme: 'bearer', type: 'http' },
+        { name: 'X-API-Key', type: 'apiKey' },
+        { name: 'X-ORG-Key', type: 'apiKey' },
+        { name: 'X-ORG-Secret', type: 'apiKey' }
+    ],
+    url: '/api/v1/ipam/blocks/{id}/addresses',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List IP networks
+ *
+ * Each is one layer-2 segment, with the public blocks routed to it and what each address is used for.
+ */
+export const ipamNetworksList = <ThrowOnError extends boolean = false>(options?: Options<IpamNetworksListData, ThrowOnError>): RequestResult<IpamNetworksListResponses, IpamNetworksListErrors, ThrowOnError> => (options?.client ?? client).get<IpamNetworksListResponses, IpamNetworksListErrors, ThrowOnError>({
+    security: [
+        { scheme: 'bearer', type: 'http' },
+        { name: 'X-API-Key', type: 'apiKey' },
+        { name: 'X-ORG-Key', type: 'apiKey' },
+        { name: 'X-ORG-Secret', type: 'apiKey' }
+    ],
+    url: '/api/v1/ipam/networks',
+    ...options
+});
+
+/**
+ * Create an IP network
+ */
+export const ipamNetworksCreate = <ThrowOnError extends boolean = false>(options: Options<IpamNetworksCreateData, ThrowOnError>): RequestResult<IpamNetworksCreateResponses, IpamNetworksCreateErrors, ThrowOnError> => (options.client ?? client).post<IpamNetworksCreateResponses, IpamNetworksCreateErrors, ThrowOnError>({
+    security: [
+        { scheme: 'bearer', type: 'http' },
+        { name: 'X-API-Key', type: 'apiKey' },
+        { name: 'X-ORG-Key', type: 'apiKey' },
+        { name: 'X-ORG-Secret', type: 'apiKey' }
+    ],
+    url: '/api/v1/ipam/networks',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete an IP network
+ *
+ * Refused while a DHCP server is assigned.
+ */
+export const ipamNetworksDelete = <ThrowOnError extends boolean = false>(options: Options<IpamNetworksDeleteData, ThrowOnError>): RequestResult<IpamNetworksDeleteResponses, IpamNetworksDeleteErrors, ThrowOnError> => (options.client ?? client).delete<IpamNetworksDeleteResponses, IpamNetworksDeleteErrors, ThrowOnError>({
+    security: [
+        { scheme: 'bearer', type: 'http' },
+        { name: 'X-API-Key', type: 'apiKey' },
+        { name: 'X-ORG-Key', type: 'apiKey' },
+        { name: 'X-ORG-Secret', type: 'apiKey' }
+    ],
+    url: '/api/v1/ipam/networks/{id}',
+    ...options
+});
+
+/**
+ * Change an IP network's settings
+ *
+ * All of its settings, every time. Its blocks, clusters and DHCP are left alone.
+ */
+export const ipamNetworksUpdate = <ThrowOnError extends boolean = false>(options: Options<IpamNetworksUpdateData, ThrowOnError>): RequestResult<IpamNetworksUpdateResponses, IpamNetworksUpdateErrors, ThrowOnError> => (options.client ?? client).put<IpamNetworksUpdateResponses, IpamNetworksUpdateErrors, ThrowOnError>({
+    security: [
+        { scheme: 'bearer', type: 'http' },
+        { name: 'X-API-Key', type: 'apiKey' },
+        { name: 'X-ORG-Key', type: 'apiKey' },
+        { name: 'X-ORG-Secret', type: 'apiKey' }
+    ],
+    url: '/api/v1/ipam/networks/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Add a public block to a network
+ *
+ * Recorded only. Serve it with DHCP separately.
+ */
+export const ipamBlocksCreate = <ThrowOnError extends boolean = false>(options: Options<IpamBlocksCreateData, ThrowOnError>): RequestResult<IpamBlocksCreateResponses, IpamBlocksCreateErrors, ThrowOnError> => (options.client ?? client).post<IpamBlocksCreateResponses, IpamBlocksCreateErrors, ThrowOnError>({
+    security: [
+        { scheme: 'bearer', type: 'http' },
+        { name: 'X-API-Key', type: 'apiKey' },
+        { name: 'X-ORG-Key', type: 'apiKey' },
+        { name: 'X-ORG-Secret', type: 'apiKey' }
+    ],
+    url: '/api/v1/ipam/networks/{id}/blocks',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Set which clusters are on a network
+ *
+ * Clusters sharing a fabric attach to one network, and share its addresses and DHCP servers.
+ */
+export const ipamNetworksSetClusters = <ThrowOnError extends boolean = false>(options: Options<IpamNetworksSetClustersData, ThrowOnError>): RequestResult<IpamNetworksSetClustersResponses, IpamNetworksSetClustersErrors, ThrowOnError> => (options.client ?? client).put<IpamNetworksSetClustersResponses, IpamNetworksSetClustersErrors, ThrowOnError>({
+    security: [
+        { scheme: 'bearer', type: 'http' },
+        { name: 'X-API-Key', type: 'apiKey' },
+        { name: 'X-ORG-Key', type: 'apiKey' },
+        { name: 'X-ORG-Secret', type: 'apiKey' }
+    ],
+    url: '/api/v1/ipam/networks/{id}/clusters',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**

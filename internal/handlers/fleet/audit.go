@@ -105,3 +105,10 @@ func auditRefused(ctx context.Context, db *gorm.DB, p *apimiddleware.Principal,
 		Outcome: tenant.AuditOutcomeRefused, Detail: detail, Metadata: meta,
 	})
 }
+
+// AuditOK is auditOK for the other handlers acting inside a tenant, so every
+// trail entry names its principal the same way.
+func AuditOK(ctx context.Context, db *gorm.DB, p *apimiddleware.Principal,
+	action, targetKind string, targetID *uuid.UUID, meta map[string]any) {
+	auditOK(ctx, db, p, action, targetKind, targetID, meta)
+}

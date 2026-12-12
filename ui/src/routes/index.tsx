@@ -22,6 +22,7 @@ import { Clusters } from '@/pages/fleet/hives.tsx';
 import { Hypervisors } from '@/pages/fleet/hypervisors.tsx';
 import { MaintenanceLogDetail, MaintenanceLogs } from '@/pages/fleet/maintenance-logs.tsx';
 import { Maintenance } from '@/pages/fleet/maintenance.tsx';
+import { IpNetworks } from '@/pages/ipam/networks.tsx';
 import { AccessRules } from '@/pages/settings/access-rules.tsx';
 import { ApiKeys } from '@/pages/settings/api-keys.tsx';
 import { DangerZone } from '@/pages/settings/danger-zone.tsx';
@@ -143,6 +144,11 @@ export const router = createBrowserRouter([
                 path: 'firewall/publish',
                 element: <FirewallPublish />,
                 handle: { title: 'Publish' },
+              },
+              {
+                path: 'ip-addresses',
+                element: <IpNetworks />,
+                handle: { title: 'IP addresses' },
               },
               {
                 path: 'settings/policies',

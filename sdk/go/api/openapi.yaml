@@ -1233,6 +1233,194 @@ paths:
       summary: Begin social login
       tags:
       - Auth
+  /api/v1/dhcp/blocks/{id}:
+    delete:
+      description: Refused while any address in it is a DHCP address. The block and
+        its record stay.
+      operationId: dhcp-stop-serving-block
+      parameters:
+      - explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: uuid
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IPAMNetworkView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+      - BearerAuth: []
+      - ApiKeyAuth: []
+      - OrgKeyAuth: []
+        OrgKeySecret: []
+      summary: Stop serving a block with DHCP
+      tags:
+      - DHCP
+    put:
+      description: "All of its DHCP settings and pools, every time."
+      operationId: dhcp-serve-block
+      parameters:
+      - explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: uuid
+          type: string
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DHCPSubnetSettings"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IPAMNetworkView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+      - BearerAuth: []
+      - ApiKeyAuth: []
+      - OrgKeyAuth: []
+        OrgKeySecret: []
+      summary: "Serve a block with DHCP, or change how"
+      tags:
+      - DHCP
+  /api/v1/dhcp/networks/{id}:
+    delete:
+      description: Refused while a server is assigned or a block is served. The record
+        of the addresses stays.
+      operationId: dhcp-disable
+      parameters:
+      - explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: uuid
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IPAMNetworkView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+      - BearerAuth: []
+      - ApiKeyAuth: []
+      - OrgKeyAuth: []
+        OrgKeySecret: []
+      summary: Turn DHCP off for a network
+      tags:
+      - DHCP
+    put:
+      description: "All of its settings, every time."
+      operationId: dhcp-set
+      parameters:
+      - explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: uuid
+          type: string
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DHCPSettings"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IPAMNetworkView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+      - BearerAuth: []
+      - ApiKeyAuth: []
+      - OrgKeyAuth: []
+        OrgKeySecret: []
+      summary: "Turn DHCP on for a network, or change its settings"
+      tags:
+      - DHCP
+  /api/v1/dhcp/networks/{id}/servers:
+    put:
+      description: One is a single server; two are a hot-standby pair.
+      operationId: dhcp-set-servers
+      parameters:
+      - explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: uuid
+          type: string
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DHCPSetServersRequestBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IPAMNetworkView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+      - BearerAuth: []
+      - ApiKeyAuth: []
+      - OrgKeyAuth: []
+        OrgKeySecret: []
+      summary: Set which hypervisors run DHCP
+      tags:
+      - DHCP
   /api/v1/estates:
     get:
       description: "Every estate in the caller's organization, with the fingerprint\
@@ -3840,6 +4028,399 @@ paths:
       summary: Withdraw an invitation
       tags:
       - Invitations
+  /api/v1/ipam/addresses/{id}:
+    delete:
+      description: Refused while a DHCP address is marked in use.
+      operationId: ipam-addresses-delete
+      parameters:
+      - explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: uuid
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IPAMNetworkView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+      - BearerAuth: []
+      - ApiKeyAuth: []
+      - OrgKeyAuth: []
+        OrgKeySecret: []
+      summary: Free an address
+      tags:
+      - IPAM
+    put:
+      operationId: ipam-addresses-update
+      parameters:
+      - explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: uuid
+          type: string
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IPAMUpdateAddressRequestBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IPAMNetworkView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+      - BearerAuth: []
+      - ApiKeyAuth: []
+      - OrgKeyAuth: []
+        OrgKeySecret: []
+      summary: Change what an address is used for
+      tags:
+      - IPAM
+  /api/v1/ipam/blocks/{id}:
+    delete:
+      description: Refused while any DHCP address in it is marked in use.
+      operationId: ipam-blocks-delete
+      parameters:
+      - explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: uuid
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IPAMNetworkView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+      - BearerAuth: []
+      - ApiKeyAuth: []
+      - OrgKeyAuth: []
+        OrgKeySecret: []
+      summary: Remove a block from a network
+      tags:
+      - IPAM
+    put:
+      description: "The block itself cannot change: what is recorded in it belongs\
+        \ to the addresses it has now."
+      operationId: ipam-blocks-update
+      parameters:
+      - explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: uuid
+          type: string
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IPAMBlockSettings"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IPAMNetworkView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+      - BearerAuth: []
+      - ApiKeyAuth: []
+      - OrgKeyAuth: []
+        OrgKeySecret: []
+      summary: Change a block's gateway and description
+      tags:
+      - IPAM
+  /api/v1/ipam/blocks/{id}/addresses:
+    post:
+      description: "A range records every address in it, each DHCP one with a MAC\
+        \ generated from the network's prefix."
+      operationId: ipam-addresses-create
+      parameters:
+      - explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: uuid
+          type: string
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IPAMAddAddressesRequestBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IPAMNetworkView"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+      - BearerAuth: []
+      - ApiKeyAuth: []
+      - OrgKeyAuth: []
+        OrgKeySecret: []
+      summary: Record addresses
+      tags:
+      - IPAM
+  /api/v1/ipam/networks:
+    get:
+      description: "Each is one layer-2 segment, with the public blocks routed to\
+        \ it and what each address is used for."
+      operationId: ipam-networks-list
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IPAMListResponseBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+      - BearerAuth: []
+      - ApiKeyAuth: []
+      - OrgKeyAuth: []
+        OrgKeySecret: []
+      summary: List IP networks
+      tags:
+      - IPAM
+    post:
+      operationId: ipam-networks-create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IPAMNetworkSettings"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IPAMNetworkView"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+      - BearerAuth: []
+      - ApiKeyAuth: []
+      - OrgKeyAuth: []
+        OrgKeySecret: []
+      summary: Create an IP network
+      tags:
+      - IPAM
+  /api/v1/ipam/networks/{id}:
+    delete:
+      description: Refused while a DHCP server is assigned.
+      operationId: ipam-networks-delete
+      parameters:
+      - explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: uuid
+          type: string
+        style: simple
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+      - BearerAuth: []
+      - ApiKeyAuth: []
+      - OrgKeyAuth: []
+        OrgKeySecret: []
+      summary: Delete an IP network
+      tags:
+      - IPAM
+    put:
+      description: "All of its settings, every time. Its blocks, clusters and DHCP\
+        \ are left alone."
+      operationId: ipam-networks-update
+      parameters:
+      - explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: uuid
+          type: string
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IPAMNetworkSettings"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IPAMNetworkView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+      - BearerAuth: []
+      - ApiKeyAuth: []
+      - OrgKeyAuth: []
+        OrgKeySecret: []
+      summary: Change an IP network's settings
+      tags:
+      - IPAM
+  /api/v1/ipam/networks/{id}/blocks:
+    post:
+      description: Recorded only. Serve it with DHCP separately.
+      operationId: ipam-blocks-create
+      parameters:
+      - explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: uuid
+          type: string
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IPAMAddBlockRequestBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IPAMNetworkView"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+      - BearerAuth: []
+      - ApiKeyAuth: []
+      - OrgKeyAuth: []
+        OrgKeySecret: []
+      summary: Add a public block to a network
+      tags:
+      - IPAM
+  /api/v1/ipam/networks/{id}/clusters:
+    put:
+      description: "Clusters sharing a fabric attach to one network, and share its\
+        \ addresses and DHCP servers."
+      operationId: ipam-networks-set-clusters
+      parameters:
+      - explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: uuid
+          type: string
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IPAMSetClustersRequestBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IPAMNetworkView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+      - BearerAuth: []
+      - ApiKeyAuth: []
+      - OrgKeyAuth: []
+        OrgKeySecret: []
+      summary: Set which clusters are on a network
+      tags:
+      - IPAM
   /api/v1/me:
     delete:
       description: "Refused while this account is the only owner of an organization\
@@ -6520,6 +7101,254 @@ components:
       required:
       - alg
       - type
+    DHCPPool:
+      additionalProperties: false
+      example:
+        first: first
+        last: last
+      properties:
+        first:
+          maxLength: 15
+          type: string
+        last:
+          maxLength: 15
+          type: string
+      required:
+      - first
+      - last
+    DHCPServerBody:
+      additionalProperties: false
+      example:
+        bridge: bridge
+        ha_address: ha_address
+        hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        next_server: next_server
+        role: primary
+        server_identifier: server_identifier
+      properties:
+        bridge:
+          description: Overrides the network's.
+          maxLength: 15
+          type: string
+        ha_address:
+          description: Where the peer reaches this server for lease sync. Required
+            for a pair.
+          maxLength: 15
+          type: string
+        hypervisor_id:
+          format: uuid
+          type: string
+        next_server:
+          description: Overrides the network's.
+          maxLength: 15
+          type: string
+        role:
+          enum:
+          - primary
+          - standby
+          type: string
+        server_identifier:
+          description: Overrides the network's.
+          maxLength: 15
+          type: string
+      required:
+      - hypervisor_id
+      - role
+    DHCPServerView:
+      additionalProperties: false
+      example:
+        bridge: bridge
+        ha_address: ha_address
+        hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        hypervisor_name: hypervisor_name
+        next_server: next_server
+        role: primary
+        server_identifier: server_identifier
+      properties:
+        bridge:
+          description: Overrides the network's.
+          maxLength: 15
+          type: string
+        ha_address:
+          description: Where the peer reaches this server for lease sync. Required
+            for a pair.
+          maxLength: 15
+          type: string
+        hypervisor_id:
+          format: uuid
+          type: string
+        hypervisor_name:
+          type: string
+        next_server:
+          description: Overrides the network's.
+          maxLength: 15
+          type: string
+        role:
+          enum:
+          - primary
+          - standby
+          type: string
+        server_identifier:
+          description: Overrides the network's.
+          maxLength: 15
+          type: string
+      required:
+      - hypervisor_id
+      - hypervisor_name
+      - role
+    DHCPSetServersRequestBody:
+      additionalProperties: false
+      example:
+        $schema: https://openapi-generator.tech
+        servers:
+        - bridge: bridge
+          ha_address: ha_address
+          hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          next_server: next_server
+          role: primary
+          server_identifier: server_identifier
+        - bridge: bridge
+          ha_address: ha_address
+          hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          next_server: next_server
+          role: primary
+          server_identifier: server_identifier
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          format: uri
+          readOnly: true
+          type: string
+        servers:
+          description: "None, one primary, or a primary and a standby."
+          items:
+            $ref: "#/components/schemas/DHCPServerBody"
+          maxItems: 2
+          nullable: true
+          type: array
+          default: null
+      required:
+      - servers
+    DHCPSettings:
+      additionalProperties: false
+      example:
+        $schema: https://openapi-generator.tech
+        boot_file: boot_file
+        bridge: vmbr_public
+        mac_filter: true
+        next_server: next_server
+        server_identifier: server_identifier
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          format: uri
+          readOnly: true
+          type: string
+        boot_file:
+          description: Offered to UEFI x86-64 clients.
+          maxLength: 128
+          type: string
+        bridge:
+          default: vmbr_public
+          description: The host bridge Kea listens on.
+          maxLength: 15
+          type: string
+        mac_filter:
+          description: Ignore any client whose MAC does not start with the network's
+            prefix.
+          type: boolean
+        next_server:
+          description: Where network boot fetches its file from.
+          maxLength: 15
+          type: string
+        server_identifier:
+          description: The DHCP server identifier option. Empty lets Kea choose.
+          maxLength: 15
+          type: string
+    DHCPSubnetSettings:
+      additionalProperties: false
+      example:
+        $schema: https://openapi-generator.tech
+        dns_servers:
+        - dns_servers
+        - dns_servers
+        - dns_servers
+        - dns_servers
+        - dns_servers
+        lease_seconds: 0
+        pools:
+        - first: first
+          last: last
+        - first: first
+          last: last
+        - first: first
+          last: last
+        - first: first
+          last: last
+        - first: first
+          last: last
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          format: uri
+          readOnly: true
+          type: string
+        dns_servers:
+          items:
+            type: string
+          maxItems: 8
+          minItems: 1
+          nullable: true
+          type: array
+          default: null
+        lease_seconds:
+          default: 3600
+          description: One of the list endpoint's lease_options.
+          format: int64
+          type: integer
+        pools:
+          items:
+            $ref: "#/components/schemas/DHCPPool"
+          maxItems: 32
+          nullable: true
+          type: array
+          default: null
+      required:
+      - dns_servers
+    DHCPSubnetView:
+      additionalProperties: false
+      properties:
+        dns_servers:
+          items:
+            type: string
+          nullable: true
+          type: array
+          default: null
+        kea_id:
+          format: int64
+          type: integer
+        lease_seconds:
+          format: int64
+          type: integer
+        pools:
+          items:
+            $ref: "#/components/schemas/DHCPPool"
+          nullable: true
+          type: array
+          default: null
+        rebind_seconds:
+          format: int64
+          type: integer
+        renew_seconds:
+          format: int64
+          type: integer
+      required:
+      - dns_servers
+      - kea_id
+      - lease_seconds
+      - pools
+      - rebind_seconds
+      - renew_seconds
     DeclareHostsRequestBody:
       additionalProperties: false
       example:
@@ -7979,6 +8808,714 @@ components:
       - provisioning_state
       - reserved
       - schedulable
+    IPAMAddAddressesRequestBody:
+      additionalProperties: false
+      example:
+        $schema: https://openapi-generator.tech
+        assigned_to: assigned_to
+        first: first
+        kind: dhcp
+        last: last
+        mac: mac
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          format: uri
+          readOnly: true
+          type: string
+        assigned_to:
+          maxLength: 100
+          type: string
+        first:
+          maxLength: 15
+          type: string
+        kind:
+          enum:
+          - dhcp
+          - static
+          - held
+          type: string
+        last:
+          description: The end of a range; empty adds one address.
+          maxLength: 15
+          type: string
+        mac:
+          description: Only for a single address. A DHCP address without one has it
+            generated from the network's prefix.
+          maxLength: 17
+          type: string
+      required:
+      - first
+      - kind
+    IPAMAddBlockRequestBody:
+      additionalProperties: false
+      example:
+        $schema: https://openapi-generator.tech
+        cidr: cidr
+        description: description
+        gateway: gateway
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          format: uri
+          readOnly: true
+          type: string
+        cidr:
+          maxLength: 18
+          type: string
+        description:
+          maxLength: 500
+          type: string
+        gateway:
+          maxLength: 15
+          type: string
+      required:
+      - cidr
+      - gateway
+    IPAMAddressView:
+      additionalProperties: false
+      example:
+        assigned_to: assigned_to
+        id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        in_use: true
+        ip: ip
+        kind: dhcp
+        mac: mac
+      properties:
+        assigned_to:
+          type: string
+        id:
+          format: uuid
+          type: string
+        in_use:
+          type: boolean
+        ip:
+          type: string
+        kind:
+          enum:
+          - dhcp
+          - static
+          - held
+          type: string
+        mac:
+          type: string
+      required:
+      - id
+      - in_use
+      - ip
+      - kind
+    IPAMBlockSettings:
+      additionalProperties: false
+      example:
+        $schema: https://openapi-generator.tech
+        description: description
+        gateway: gateway
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          format: uri
+          readOnly: true
+          type: string
+        description:
+          maxLength: 500
+          type: string
+        gateway:
+          maxLength: 15
+          type: string
+      required:
+      - gateway
+    IPAMBlockView:
+      additionalProperties: false
+      example:
+        addresses:
+        - assigned_to: assigned_to
+          id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          in_use: true
+          ip: ip
+          kind: dhcp
+          mac: mac
+        - assigned_to: assigned_to
+          id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          in_use: true
+          ip: ip
+          kind: dhcp
+          mac: mac
+        cidr: cidr
+        description: description
+        dhcp: ""
+        gateway: gateway
+        id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        usage:
+          free: 0
+          gateway: 6
+          held: 1
+          pool: 5
+          reserved: 5
+          reserved_in_use: 2
+          static: 7
+          usable: 9
+          used: 3
+      properties:
+        addresses:
+          items:
+            $ref: "#/components/schemas/IPAMAddressView"
+          nullable: true
+          type: array
+          default: null
+        cidr:
+          type: string
+        description:
+          type: string
+        dhcp:
+          allOf:
+          - $ref: "#/components/schemas/DHCPSubnetView"
+          description: How DHCP serves this block. Absent when it does not.
+        gateway:
+          type: string
+        id:
+          format: uuid
+          type: string
+        usage:
+          $ref: "#/components/schemas/IPAMUsage"
+      required:
+      - addresses
+      - cidr
+      - gateway
+      - id
+      - usage
+    IPAMClusterView:
+      additionalProperties: false
+      example:
+        hypervisors: 2
+        id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        name: name
+      properties:
+        hypervisors:
+          format: int64
+          type: integer
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+      required:
+      - hypervisors
+      - id
+      - name
+    IPAMListResponseBody:
+      additionalProperties: false
+      example:
+        $schema: https://openapi-generator.tech
+        lease_options:
+        - 0
+        - 0
+        networks:
+        - $schema: https://openapi-generator.tech
+          blocks:
+          - addresses:
+            - assigned_to: assigned_to
+              id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+              in_use: true
+              ip: ip
+              kind: dhcp
+              mac: mac
+            - assigned_to: assigned_to
+              id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+              in_use: true
+              ip: ip
+              kind: dhcp
+              mac: mac
+            cidr: cidr
+            description: description
+            dhcp: ""
+            gateway: gateway
+            id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            usage:
+              free: 0
+              gateway: 6
+              held: 1
+              pool: 5
+              reserved: 5
+              reserved_in_use: 2
+              static: 7
+              usable: 9
+              used: 3
+          - addresses:
+            - assigned_to: assigned_to
+              id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+              in_use: true
+              ip: ip
+              kind: dhcp
+              mac: mac
+            - assigned_to: assigned_to
+              id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+              in_use: true
+              ip: ip
+              kind: dhcp
+              mac: mac
+            cidr: cidr
+            description: description
+            dhcp: ""
+            gateway: gateway
+            id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            usage:
+              free: 0
+              gateway: 6
+              held: 1
+              pool: 5
+              reserved: 5
+              reserved_in_use: 2
+              static: 7
+              usable: 9
+              used: 3
+          clusters:
+          - hypervisors: 2
+            id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            name: name
+          - hypervisors: 2
+            id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            name: name
+          description: description
+          dhcp: ""
+          dhcp_servers:
+          - bridge: bridge
+            ha_address: ha_address
+            hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            hypervisor_name: hypervisor_name
+            next_server: next_server
+            role: primary
+            server_identifier: server_identifier
+          - bridge: bridge
+            ha_address: ha_address
+            hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            hypervisor_name: hypervisor_name
+            next_server: next_server
+            role: primary
+            server_identifier: server_identifier
+          id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          isolated: true
+          mac_prefix: mac_prefix
+          name: name
+          usage: ""
+          warnings:
+          - warnings
+          - warnings
+        - $schema: https://openapi-generator.tech
+          blocks:
+          - addresses:
+            - assigned_to: assigned_to
+              id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+              in_use: true
+              ip: ip
+              kind: dhcp
+              mac: mac
+            - assigned_to: assigned_to
+              id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+              in_use: true
+              ip: ip
+              kind: dhcp
+              mac: mac
+            cidr: cidr
+            description: description
+            dhcp: ""
+            gateway: gateway
+            id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            usage:
+              free: 0
+              gateway: 6
+              held: 1
+              pool: 5
+              reserved: 5
+              reserved_in_use: 2
+              static: 7
+              usable: 9
+              used: 3
+          - addresses:
+            - assigned_to: assigned_to
+              id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+              in_use: true
+              ip: ip
+              kind: dhcp
+              mac: mac
+            - assigned_to: assigned_to
+              id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+              in_use: true
+              ip: ip
+              kind: dhcp
+              mac: mac
+            cidr: cidr
+            description: description
+            dhcp: ""
+            gateway: gateway
+            id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            usage:
+              free: 0
+              gateway: 6
+              held: 1
+              pool: 5
+              reserved: 5
+              reserved_in_use: 2
+              static: 7
+              usable: 9
+              used: 3
+          clusters:
+          - hypervisors: 2
+            id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            name: name
+          - hypervisors: 2
+            id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            name: name
+          description: description
+          dhcp: ""
+          dhcp_servers:
+          - bridge: bridge
+            ha_address: ha_address
+            hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            hypervisor_name: hypervisor_name
+            next_server: next_server
+            role: primary
+            server_identifier: server_identifier
+          - bridge: bridge
+            ha_address: ha_address
+            hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            hypervisor_name: hypervisor_name
+            next_server: next_server
+            role: primary
+            server_identifier: server_identifier
+          id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          isolated: true
+          mac_prefix: mac_prefix
+          name: name
+          usage: ""
+          warnings:
+          - warnings
+          - warnings
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          format: uri
+          readOnly: true
+          type: string
+        lease_options:
+          description: "The DHCP lease times on offer, in seconds."
+          items:
+            format: int64
+            type: integer
+          nullable: true
+          type: array
+          default: null
+        networks:
+          items:
+            $ref: "#/components/schemas/IPAMNetworkView"
+          nullable: true
+          type: array
+          default: null
+      required:
+      - lease_options
+      - networks
+    IPAMNetworkSettings:
+      additionalProperties: false
+      example:
+        $schema: https://openapi-generator.tech
+        description: description
+        isolated: true
+        mac_prefix: mac_prefix
+        name: name
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          format: uri
+          readOnly: true
+          type: string
+        description:
+          maxLength: 500
+          type: string
+        isolated:
+          description: "Nobody else is on this segment. Without this, DHCP pools and\
+            \ network boot need the MAC filter."
+          type: boolean
+        mac_prefix:
+          description: The three octets guest MACs start with. DHCP addresses generate
+            theirs from it.
+          maxLength: 8
+          type: string
+        name:
+          maxLength: 100
+          minLength: 1
+          type: string
+      required:
+      - name
+    IPAMNetworkView:
+      additionalProperties: false
+      example:
+        $schema: https://openapi-generator.tech
+        blocks:
+        - addresses:
+          - assigned_to: assigned_to
+            id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            in_use: true
+            ip: ip
+            kind: dhcp
+            mac: mac
+          - assigned_to: assigned_to
+            id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            in_use: true
+            ip: ip
+            kind: dhcp
+            mac: mac
+          cidr: cidr
+          description: description
+          dhcp: ""
+          gateway: gateway
+          id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          usage:
+            free: 0
+            gateway: 6
+            held: 1
+            pool: 5
+            reserved: 5
+            reserved_in_use: 2
+            static: 7
+            usable: 9
+            used: 3
+        - addresses:
+          - assigned_to: assigned_to
+            id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            in_use: true
+            ip: ip
+            kind: dhcp
+            mac: mac
+          - assigned_to: assigned_to
+            id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            in_use: true
+            ip: ip
+            kind: dhcp
+            mac: mac
+          cidr: cidr
+          description: description
+          dhcp: ""
+          gateway: gateway
+          id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          usage:
+            free: 0
+            gateway: 6
+            held: 1
+            pool: 5
+            reserved: 5
+            reserved_in_use: 2
+            static: 7
+            usable: 9
+            used: 3
+        clusters:
+        - hypervisors: 2
+          id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          name: name
+        - hypervisors: 2
+          id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          name: name
+        description: description
+        dhcp: ""
+        dhcp_servers:
+        - bridge: bridge
+          ha_address: ha_address
+          hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          hypervisor_name: hypervisor_name
+          next_server: next_server
+          role: primary
+          server_identifier: server_identifier
+        - bridge: bridge
+          ha_address: ha_address
+          hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          hypervisor_name: hypervisor_name
+          next_server: next_server
+          role: primary
+          server_identifier: server_identifier
+        id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        isolated: true
+        mac_prefix: mac_prefix
+        name: name
+        usage: ""
+        warnings:
+        - warnings
+        - warnings
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          format: uri
+          readOnly: true
+          type: string
+        blocks:
+          items:
+            $ref: "#/components/schemas/IPAMBlockView"
+          nullable: true
+          type: array
+          default: null
+        clusters:
+          items:
+            $ref: "#/components/schemas/IPAMClusterView"
+          nullable: true
+          type: array
+          default: null
+        description:
+          maxLength: 500
+          type: string
+        dhcp:
+          allOf:
+          - $ref: "#/components/schemas/DHCPSettings"
+          description: Absent when DHCP is off on this network.
+        dhcp_servers:
+          items:
+            $ref: "#/components/schemas/DHCPServerView"
+          nullable: true
+          type: array
+          default: null
+        id:
+          format: uuid
+          type: string
+        isolated:
+          description: "Nobody else is on this segment. Without this, DHCP pools and\
+            \ network boot need the MAC filter."
+          type: boolean
+        mac_prefix:
+          description: The three octets guest MACs start with. DHCP addresses generate
+            theirs from it.
+          maxLength: 8
+          type: string
+        name:
+          maxLength: 100
+          minLength: 1
+          type: string
+        usage:
+          allOf:
+          - $ref: "#/components/schemas/IPAMUsage"
+          description: "Every block's, added up."
+        warnings:
+          items:
+            type: string
+          nullable: true
+          type: array
+          default: null
+      required:
+      - blocks
+      - clusters
+      - dhcp_servers
+      - id
+      - name
+      - usage
+      - warnings
+    IPAMSetClustersRequestBody:
+      additionalProperties: false
+      example:
+        $schema: https://openapi-generator.tech
+        cluster_ids:
+        - cluster_ids
+        - cluster_ids
+        - cluster_ids
+        - cluster_ids
+        - cluster_ids
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          format: uri
+          readOnly: true
+          type: string
+        cluster_ids:
+          items:
+            type: string
+          maxItems: 100
+          nullable: true
+          type: array
+          default: null
+      required:
+      - cluster_ids
+    IPAMUpdateAddressRequestBody:
+      additionalProperties: false
+      example:
+        $schema: https://openapi-generator.tech
+        assigned_to: assigned_to
+        in_use: true
+        kind: dhcp
+        mac: mac
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          format: uri
+          readOnly: true
+          type: string
+        assigned_to:
+          maxLength: 100
+          type: string
+        in_use:
+          description: A VM has this DHCP address.
+          type: boolean
+        kind:
+          enum:
+          - dhcp
+          - static
+          - held
+          type: string
+        mac:
+          description: Empty on a DHCP address generates one.
+          maxLength: 17
+          type: string
+      required:
+      - kind
+    IPAMUsage:
+      additionalProperties: false
+      example:
+        free: 0
+        gateway: 6
+        held: 1
+        pool: 5
+        reserved: 5
+        reserved_in_use: 2
+        static: 7
+        usable: 9
+        used: 3
+      properties:
+        free:
+          format: int64
+          type: integer
+        gateway:
+          format: int64
+          type: integer
+        held:
+          format: int64
+          type: integer
+        pool:
+          description: What DHCP pools could lease to anyone.
+          format: int64
+          type: integer
+        reserved:
+          description: DHCP addresses handed to a MAC.
+          format: int64
+          type: integer
+        reserved_in_use:
+          description: "Of those, how many a VM has."
+          format: int64
+          type: integer
+        static:
+          format: int64
+          type: integer
+        usable:
+          description: Every address but the block's first and last.
+          format: int64
+          type: integer
+        used:
+          description: "Gateway, static and DHCP addresses in use. Pool leases are\
+            \ not counted until the DHCP servers report them."
+          format: int64
+          type: integer
+      required:
+      - free
+      - gateway
+      - held
+      - pool
+      - reserved
+      - reserved_in_use
+      - static
+      - usable
+      - used
     ImpactResponseBody:
       additionalProperties: false
       example:

@@ -623,6 +623,114 @@ export type CredentialParameter = {
     type: string;
 };
 
+export type DhcpPool = {
+    first: string;
+    last: string;
+};
+
+export type DhcpServerBody = {
+    /**
+     * Overrides the network's.
+     */
+    bridge?: string;
+    /**
+     * Where the peer reaches this server for lease sync. Required for a pair.
+     */
+    ha_address?: string;
+    hypervisor_id: string;
+    /**
+     * Overrides the network's.
+     */
+    next_server?: string;
+    role: 'primary' | 'standby';
+    /**
+     * Overrides the network's.
+     */
+    server_identifier?: string;
+};
+
+export type DhcpServerView = {
+    /**
+     * Overrides the network's.
+     */
+    bridge?: string;
+    /**
+     * Where the peer reaches this server for lease sync. Required for a pair.
+     */
+    ha_address?: string;
+    hypervisor_id: string;
+    hypervisor_name: string;
+    /**
+     * Overrides the network's.
+     */
+    next_server?: string;
+    role: 'primary' | 'standby';
+    /**
+     * Overrides the network's.
+     */
+    server_identifier?: string;
+};
+
+export type DhcpSetServersRequestBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * None, one primary, or a primary and a standby.
+     */
+    servers: Array<DhcpServerBody> | null;
+};
+
+export type DhcpSettings = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Offered to UEFI x86-64 clients.
+     */
+    boot_file?: string;
+    /**
+     * The host bridge Kea listens on.
+     */
+    bridge?: string;
+    /**
+     * Ignore any client whose MAC does not start with the network's prefix.
+     */
+    mac_filter?: boolean;
+    /**
+     * Where network boot fetches its file from.
+     */
+    next_server?: string;
+    /**
+     * The DHCP server identifier option. Empty lets Kea choose.
+     */
+    server_identifier?: string;
+};
+
+export type DhcpSubnetSettings = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    dns_servers: Array<string> | null;
+    /**
+     * One of the list endpoint's lease_options.
+     */
+    lease_seconds?: number;
+    pools?: Array<DhcpPool> | null;
+};
+
+export type DhcpSubnetView = {
+    dns_servers: Array<string> | null;
+    kea_id: number;
+    lease_seconds: number;
+    pools: Array<DhcpPool> | null;
+    rebind_seconds: number;
+    renew_seconds: number;
+};
+
 export type DeclareHostsRequestBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -1268,6 +1376,182 @@ export type HypervisorView = {
      * False means cordoned: the placement query excludes it, so no new guests land here.
      */
     schedulable: boolean;
+};
+
+export type IpamAddAddressesRequestBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    assigned_to?: string;
+    first: string;
+    kind: 'dhcp' | 'static' | 'held';
+    /**
+     * The end of a range; empty adds one address.
+     */
+    last?: string;
+    /**
+     * Only for a single address. A DHCP address without one has it generated from the network's prefix.
+     */
+    mac?: string;
+};
+
+export type IpamAddBlockRequestBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    cidr: string;
+    description?: string;
+    gateway: string;
+};
+
+export type IpamAddressView = {
+    assigned_to?: string;
+    id: string;
+    in_use: boolean;
+    ip: string;
+    kind: 'dhcp' | 'static' | 'held';
+    mac?: string;
+};
+
+export type IpamBlockSettings = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    description?: string;
+    gateway: string;
+};
+
+export type IpamBlockView = {
+    addresses: Array<IpamAddressView> | null;
+    cidr: string;
+    description?: string;
+    /**
+     * How DHCP serves this block. Absent when it does not.
+     */
+    dhcp?: DhcpSubnetView;
+    gateway: string;
+    id: string;
+    usage: IpamUsage;
+};
+
+export type IpamClusterView = {
+    hypervisors: number;
+    id: string;
+    name: string;
+};
+
+export type IpamListResponseBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * The DHCP lease times on offer, in seconds.
+     */
+    lease_options: Array<number> | null;
+    networks: Array<IpamNetworkView> | null;
+};
+
+export type IpamNetworkSettings = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    description?: string;
+    /**
+     * Nobody else is on this segment. Without this, DHCP pools and network boot need the MAC filter.
+     */
+    isolated?: boolean;
+    /**
+     * The three octets guest MACs start with. DHCP addresses generate theirs from it.
+     */
+    mac_prefix?: string;
+    name: string;
+};
+
+export type IpamNetworkView = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    blocks: Array<IpamBlockView> | null;
+    clusters: Array<IpamClusterView> | null;
+    description?: string;
+    /**
+     * Absent when DHCP is off on this network.
+     */
+    dhcp?: DhcpSettings;
+    dhcp_servers: Array<DhcpServerView> | null;
+    id: string;
+    /**
+     * Nobody else is on this segment. Without this, DHCP pools and network boot need the MAC filter.
+     */
+    isolated?: boolean;
+    /**
+     * The three octets guest MACs start with. DHCP addresses generate theirs from it.
+     */
+    mac_prefix?: string;
+    name: string;
+    /**
+     * Every block's, added up.
+     */
+    usage: IpamUsage;
+    warnings: Array<string> | null;
+};
+
+export type IpamSetClustersRequestBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    cluster_ids: Array<string> | null;
+};
+
+export type IpamUpdateAddressRequestBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    assigned_to?: string;
+    /**
+     * A VM has this DHCP address.
+     */
+    in_use?: boolean;
+    kind: 'dhcp' | 'static' | 'held';
+    /**
+     * Empty on a DHCP address generates one.
+     */
+    mac?: string;
+};
+
+export type IpamUsage = {
+    free: number;
+    gateway: number;
+    held: number;
+    /**
+     * What DHCP pools could lease to anyone.
+     */
+    pool: number;
+    /**
+     * DHCP addresses handed to a MAC.
+     */
+    reserved: number;
+    /**
+     * Of those, how many a VM has.
+     */
+    reserved_in_use: number;
+    static: number;
+    /**
+     * Every address but the block's first and last.
+     */
+    usable: number;
+    /**
+     * Gateway, static and DHCP addresses in use. Pool leases are not counted until the DHCP servers report them.
+     */
+    used: number;
 };
 
 export type ImpactResponseBody = {
@@ -3184,6 +3468,45 @@ export type CreateTaskResponseBodyWritable = {
     status: string;
 };
 
+export type DhcpSetServersRequestBodyWritable = {
+    /**
+     * None, one primary, or a primary and a standby.
+     */
+    servers: Array<DhcpServerBody> | null;
+};
+
+export type DhcpSettingsWritable = {
+    /**
+     * Offered to UEFI x86-64 clients.
+     */
+    boot_file?: string;
+    /**
+     * The host bridge Kea listens on.
+     */
+    bridge?: string;
+    /**
+     * Ignore any client whose MAC does not start with the network's prefix.
+     */
+    mac_filter?: boolean;
+    /**
+     * Where network boot fetches its file from.
+     */
+    next_server?: string;
+    /**
+     * The DHCP server identifier option. Empty lets Kea choose.
+     */
+    server_identifier?: string;
+};
+
+export type DhcpSubnetSettingsWritable = {
+    dns_servers: Array<string> | null;
+    /**
+     * One of the list endpoint's lease_options.
+     */
+    lease_seconds?: number;
+    pools?: Array<DhcpPool> | null;
+};
+
 export type DeclareHostsRequestBodyWritable = {
     /**
      * Hostnames or IPs. Not URLs and not host:port — the control plane connects over SSH.
@@ -3597,6 +3920,95 @@ export type HypervisorViewWritable = {
      * False means cordoned: the placement query excludes it, so no new guests land here.
      */
     schedulable: boolean;
+};
+
+export type IpamAddAddressesRequestBodyWritable = {
+    assigned_to?: string;
+    first: string;
+    kind: 'dhcp' | 'static' | 'held';
+    /**
+     * The end of a range; empty adds one address.
+     */
+    last?: string;
+    /**
+     * Only for a single address. A DHCP address without one has it generated from the network's prefix.
+     */
+    mac?: string;
+};
+
+export type IpamAddBlockRequestBodyWritable = {
+    cidr: string;
+    description?: string;
+    gateway: string;
+};
+
+export type IpamBlockSettingsWritable = {
+    description?: string;
+    gateway: string;
+};
+
+export type IpamListResponseBodyWritable = {
+    /**
+     * The DHCP lease times on offer, in seconds.
+     */
+    lease_options: Array<number> | null;
+    networks: Array<IpamNetworkViewWritable> | null;
+};
+
+export type IpamNetworkSettingsWritable = {
+    description?: string;
+    /**
+     * Nobody else is on this segment. Without this, DHCP pools and network boot need the MAC filter.
+     */
+    isolated?: boolean;
+    /**
+     * The three octets guest MACs start with. DHCP addresses generate theirs from it.
+     */
+    mac_prefix?: string;
+    name: string;
+};
+
+export type IpamNetworkViewWritable = {
+    blocks: Array<IpamBlockView> | null;
+    clusters: Array<IpamClusterView> | null;
+    description?: string;
+    /**
+     * Absent when DHCP is off on this network.
+     */
+    dhcp?: DhcpSettingsWritable;
+    dhcp_servers: Array<DhcpServerView> | null;
+    id: string;
+    /**
+     * Nobody else is on this segment. Without this, DHCP pools and network boot need the MAC filter.
+     */
+    isolated?: boolean;
+    /**
+     * The three octets guest MACs start with. DHCP addresses generate theirs from it.
+     */
+    mac_prefix?: string;
+    name: string;
+    /**
+     * Every block's, added up.
+     */
+    usage: IpamUsage;
+    warnings: Array<string> | null;
+};
+
+export type IpamSetClustersRequestBodyWritable = {
+    cluster_ids: Array<string> | null;
+};
+
+export type IpamUpdateAddressRequestBodyWritable = {
+    assigned_to?: string;
+    /**
+     * A VM has this DHCP address.
+     */
+    in_use?: boolean;
+    kind: 'dhcp' | 'static' | 'held';
+    /**
+     * Empty on a DHCP address generates one.
+     */
+    mac?: string;
 };
 
 export type ImpactResponseBodyWritable = {
@@ -5359,6 +5771,141 @@ export type AuthSocialStartResponses = {
 };
 
 export type AuthSocialStartResponse = AuthSocialStartResponses[keyof AuthSocialStartResponses];
+
+export type DhcpStopServingBlockData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/dhcp/blocks/{id}';
+};
+
+export type DhcpStopServingBlockErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DhcpStopServingBlockError = DhcpStopServingBlockErrors[keyof DhcpStopServingBlockErrors];
+
+export type DhcpStopServingBlockResponses = {
+    /**
+     * OK
+     */
+    200: IpamNetworkView;
+};
+
+export type DhcpStopServingBlockResponse = DhcpStopServingBlockResponses[keyof DhcpStopServingBlockResponses];
+
+export type DhcpServeBlockData = {
+    body: DhcpSubnetSettingsWritable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/dhcp/blocks/{id}';
+};
+
+export type DhcpServeBlockErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DhcpServeBlockError = DhcpServeBlockErrors[keyof DhcpServeBlockErrors];
+
+export type DhcpServeBlockResponses = {
+    /**
+     * OK
+     */
+    200: IpamNetworkView;
+};
+
+export type DhcpServeBlockResponse = DhcpServeBlockResponses[keyof DhcpServeBlockResponses];
+
+export type DhcpDisableData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/dhcp/networks/{id}';
+};
+
+export type DhcpDisableErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DhcpDisableError = DhcpDisableErrors[keyof DhcpDisableErrors];
+
+export type DhcpDisableResponses = {
+    /**
+     * OK
+     */
+    200: IpamNetworkView;
+};
+
+export type DhcpDisableResponse = DhcpDisableResponses[keyof DhcpDisableResponses];
+
+export type DhcpSetData = {
+    body: DhcpSettingsWritable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/dhcp/networks/{id}';
+};
+
+export type DhcpSetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DhcpSetError = DhcpSetErrors[keyof DhcpSetErrors];
+
+export type DhcpSetResponses = {
+    /**
+     * OK
+     */
+    200: IpamNetworkView;
+};
+
+export type DhcpSetResponse = DhcpSetResponses[keyof DhcpSetResponses];
+
+export type DhcpSetServersData = {
+    body: DhcpSetServersRequestBodyWritable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/dhcp/networks/{id}/servers';
+};
+
+export type DhcpSetServersErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DhcpSetServersError = DhcpSetServersErrors[keyof DhcpSetServersErrors];
+
+export type DhcpSetServersResponses = {
+    /**
+     * OK
+     */
+    200: IpamNetworkView;
+};
+
+export type DhcpSetServersResponse = DhcpSetServersResponses[keyof DhcpSetServersResponses];
 
 export type EstatesListData = {
     body?: never;
@@ -7256,6 +7803,299 @@ export type OrgInvitationsRevokeResponses = {
 };
 
 export type OrgInvitationsRevokeResponse = OrgInvitationsRevokeResponses[keyof OrgInvitationsRevokeResponses];
+
+export type IpamAddressesDeleteData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/ipam/addresses/{id}';
+};
+
+export type IpamAddressesDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IpamAddressesDeleteError = IpamAddressesDeleteErrors[keyof IpamAddressesDeleteErrors];
+
+export type IpamAddressesDeleteResponses = {
+    /**
+     * OK
+     */
+    200: IpamNetworkView;
+};
+
+export type IpamAddressesDeleteResponse = IpamAddressesDeleteResponses[keyof IpamAddressesDeleteResponses];
+
+export type IpamAddressesUpdateData = {
+    body: IpamUpdateAddressRequestBodyWritable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/ipam/addresses/{id}';
+};
+
+export type IpamAddressesUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IpamAddressesUpdateError = IpamAddressesUpdateErrors[keyof IpamAddressesUpdateErrors];
+
+export type IpamAddressesUpdateResponses = {
+    /**
+     * OK
+     */
+    200: IpamNetworkView;
+};
+
+export type IpamAddressesUpdateResponse = IpamAddressesUpdateResponses[keyof IpamAddressesUpdateResponses];
+
+export type IpamBlocksDeleteData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/ipam/blocks/{id}';
+};
+
+export type IpamBlocksDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IpamBlocksDeleteError = IpamBlocksDeleteErrors[keyof IpamBlocksDeleteErrors];
+
+export type IpamBlocksDeleteResponses = {
+    /**
+     * OK
+     */
+    200: IpamNetworkView;
+};
+
+export type IpamBlocksDeleteResponse = IpamBlocksDeleteResponses[keyof IpamBlocksDeleteResponses];
+
+export type IpamBlocksUpdateData = {
+    body: IpamBlockSettingsWritable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/ipam/blocks/{id}';
+};
+
+export type IpamBlocksUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IpamBlocksUpdateError = IpamBlocksUpdateErrors[keyof IpamBlocksUpdateErrors];
+
+export type IpamBlocksUpdateResponses = {
+    /**
+     * OK
+     */
+    200: IpamNetworkView;
+};
+
+export type IpamBlocksUpdateResponse = IpamBlocksUpdateResponses[keyof IpamBlocksUpdateResponses];
+
+export type IpamAddressesCreateData = {
+    body: IpamAddAddressesRequestBodyWritable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/ipam/blocks/{id}/addresses';
+};
+
+export type IpamAddressesCreateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IpamAddressesCreateError = IpamAddressesCreateErrors[keyof IpamAddressesCreateErrors];
+
+export type IpamAddressesCreateResponses = {
+    /**
+     * Created
+     */
+    201: IpamNetworkView;
+};
+
+export type IpamAddressesCreateResponse = IpamAddressesCreateResponses[keyof IpamAddressesCreateResponses];
+
+export type IpamNetworksListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ipam/networks';
+};
+
+export type IpamNetworksListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IpamNetworksListError = IpamNetworksListErrors[keyof IpamNetworksListErrors];
+
+export type IpamNetworksListResponses = {
+    /**
+     * OK
+     */
+    200: IpamListResponseBody;
+};
+
+export type IpamNetworksListResponse = IpamNetworksListResponses[keyof IpamNetworksListResponses];
+
+export type IpamNetworksCreateData = {
+    body: IpamNetworkSettingsWritable;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ipam/networks';
+};
+
+export type IpamNetworksCreateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IpamNetworksCreateError = IpamNetworksCreateErrors[keyof IpamNetworksCreateErrors];
+
+export type IpamNetworksCreateResponses = {
+    /**
+     * Created
+     */
+    201: IpamNetworkView;
+};
+
+export type IpamNetworksCreateResponse = IpamNetworksCreateResponses[keyof IpamNetworksCreateResponses];
+
+export type IpamNetworksDeleteData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/ipam/networks/{id}';
+};
+
+export type IpamNetworksDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IpamNetworksDeleteError = IpamNetworksDeleteErrors[keyof IpamNetworksDeleteErrors];
+
+export type IpamNetworksDeleteResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type IpamNetworksDeleteResponse = IpamNetworksDeleteResponses[keyof IpamNetworksDeleteResponses];
+
+export type IpamNetworksUpdateData = {
+    body: IpamNetworkSettingsWritable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/ipam/networks/{id}';
+};
+
+export type IpamNetworksUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IpamNetworksUpdateError = IpamNetworksUpdateErrors[keyof IpamNetworksUpdateErrors];
+
+export type IpamNetworksUpdateResponses = {
+    /**
+     * OK
+     */
+    200: IpamNetworkView;
+};
+
+export type IpamNetworksUpdateResponse = IpamNetworksUpdateResponses[keyof IpamNetworksUpdateResponses];
+
+export type IpamBlocksCreateData = {
+    body: IpamAddBlockRequestBodyWritable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/ipam/networks/{id}/blocks';
+};
+
+export type IpamBlocksCreateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IpamBlocksCreateError = IpamBlocksCreateErrors[keyof IpamBlocksCreateErrors];
+
+export type IpamBlocksCreateResponses = {
+    /**
+     * Created
+     */
+    201: IpamNetworkView;
+};
+
+export type IpamBlocksCreateResponse = IpamBlocksCreateResponses[keyof IpamBlocksCreateResponses];
+
+export type IpamNetworksSetClustersData = {
+    body: IpamSetClustersRequestBodyWritable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/ipam/networks/{id}/clusters';
+};
+
+export type IpamNetworksSetClustersErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IpamNetworksSetClustersError = IpamNetworksSetClustersErrors[keyof IpamNetworksSetClustersErrors];
+
+export type IpamNetworksSetClustersResponses = {
+    /**
+     * OK
+     */
+    200: IpamNetworkView;
+};
+
+export type IpamNetworksSetClustersResponse = IpamNetworksSetClustersResponses[keyof IpamNetworksSetClustersResponses];
 
 export type MeDeleteAccountData = {
     body: DeleteAccountRequestBodyWritable;

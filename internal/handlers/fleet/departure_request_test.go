@@ -19,8 +19,8 @@ func departureDB(t *testing.T) *gorm.DB {
 	t.Helper()
 	db := testsupport.OpenSchema(t, departureSchema,
 		&tenant.Hive{}, &tenant.Bee{}, &tenant.Hypervisor{}, &tenant.Placement{},
-		&tenant.MembershipSnapshot{})
-	if err := db.Exec(`TRUNCATE membership_snapshots, placements, hypervisors, bees, hives ` +
+		&tenant.MembershipSnapshot{}, &tenant.IPNetwork{}, &tenant.DHCPServer{})
+	if err := db.Exec(`TRUNCATE dhcp_servers, ip_networks, membership_snapshots, placements, hypervisors, bees, hives ` +
 		`RESTART IDENTITY CASCADE`).Error; err != nil {
 		t.Fatalf("truncate: %v", err)
 	}
@@ -250,5 +250,29 @@ func TestADepartingNodeCannotBeDepartedAgain(t *testing.T) {
 	if hv.CredentialDisposition != tenant.CredentialsRotate {
 		t.Fatalf("the credential decision was replaced: %q, want %q",
 			hv.CredentialDisposition, tenant.CredentialsRotate)
+	}
+}
+
+// A DHCP server that leaves takes every guest's renewal with it, so it is
+// refused, and refused before anything is marked.
+func TestADHCPServerCannotDepart(t *testing.T) {
+	db := departureDB(t)
+	ctx := context.Background()
+	_, ids := seedDepartableHive(t, db, 4, 3)
+	n := tenant.IPNetwork{Name: "fabric"}
+	if err := db.Omit("Clusters", "Blocks", "DHCP", "DHCPServers").Create(&n).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&tenant.DHCPServer{HypervisorID: ids[0], NetworkID: n.ID, Role: tenant.DHCPRolePrimary}).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	rs, err := requestDeparture(ctx, db, ids[0], tenant.CredentialsRotate, tenant.DrainThresholds{})
+	if err != nil || !hasCode(rs, tenant.RefuseServesDHCP) || departingCount(t, db) != 0 {
+		t.Fatalf("refusals %v, err %v, departing %d", rs, err, departingCount(t, db))
+	}
+	// Another node in the same cluster is free to go.
+	if rs, err := requestDeparture(ctx, db, ids[1], tenant.CredentialsRotate, tenant.DrainThresholds{}); err != nil || len(rs) != 0 {
+		t.Fatalf("refusals %v, err %v", rs, err)
 	}
 }

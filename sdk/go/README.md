@@ -97,6 +97,11 @@ Class | Method | HTTP request | Description
 *AuthAPI* | [**AuthTotpSetup**](docs/AuthAPI.md#authtotpsetup) | **Post** /api/v1/auth/totp/setup | Start TOTP setup
 *AuthAPI* | [**AuthVerifyEmail**](docs/AuthAPI.md#authverifyemail) | **Post** /api/v1/auth/verify-email | Confirm an email address
 *AuthAPI* | [**FlagsPublic**](docs/AuthAPI.md#flagspublic) | **Get** /api/v1/flags/public | The flags a sign-in page needs before anyone has signed in
+*DHCPAPI* | [**DhcpDisable**](docs/DHCPAPI.md#dhcpdisable) | **Delete** /api/v1/dhcp/networks/{id} | Turn DHCP off for a network
+*DHCPAPI* | [**DhcpServeBlock**](docs/DHCPAPI.md#dhcpserveblock) | **Put** /api/v1/dhcp/blocks/{id} | Serve a block with DHCP, or change how
+*DHCPAPI* | [**DhcpSet**](docs/DHCPAPI.md#dhcpset) | **Put** /api/v1/dhcp/networks/{id} | Turn DHCP on for a network, or change its settings
+*DHCPAPI* | [**DhcpSetServers**](docs/DHCPAPI.md#dhcpsetservers) | **Put** /api/v1/dhcp/networks/{id}/servers | Set which hypervisors run DHCP
+*DHCPAPI* | [**DhcpStopServingBlock**](docs/DHCPAPI.md#dhcpstopservingblock) | **Delete** /api/v1/dhcp/blocks/{id} | Stop serving a block with DHCP
 *EstatesAPI* | [**EstatesCreate**](docs/EstatesAPI.md#estatescreate) | **Post** /api/v1/estates | Register an estate and its credential
 *EstatesAPI* | [**EstatesDelete**](docs/EstatesAPI.md#estatesdelete) | **Delete** /api/v1/estates/{id} | Delete an estate and its credential
 *EstatesAPI* | [**EstatesGet**](docs/EstatesAPI.md#estatesget) | **Get** /api/v1/estates/{id} | Get an estate
@@ -172,6 +177,17 @@ Class | Method | HTTP request | Description
 *FleetAPI* | [**SshKeysList**](docs/FleetAPI.md#sshkeyslist) | **Get** /api/v1/ssh-keys | List fleet SSH keys
 *FleetAPI* | [**SshKeysMint**](docs/FleetAPI.md#sshkeysmint) | **Post** /api/v1/ssh-keys | Mint a fleet SSH key
 *FleetAPI* | [**SshKeysRevoke**](docs/FleetAPI.md#sshkeysrevoke) | **Delete** /api/v1/ssh-keys/{id} | Revoke a fleet SSH key
+*IPAMAPI* | [**IpamAddressesCreate**](docs/IPAMAPI.md#ipamaddressescreate) | **Post** /api/v1/ipam/blocks/{id}/addresses | Record addresses
+*IPAMAPI* | [**IpamAddressesDelete**](docs/IPAMAPI.md#ipamaddressesdelete) | **Delete** /api/v1/ipam/addresses/{id} | Free an address
+*IPAMAPI* | [**IpamAddressesUpdate**](docs/IPAMAPI.md#ipamaddressesupdate) | **Put** /api/v1/ipam/addresses/{id} | Change what an address is used for
+*IPAMAPI* | [**IpamBlocksCreate**](docs/IPAMAPI.md#ipamblockscreate) | **Post** /api/v1/ipam/networks/{id}/blocks | Add a public block to a network
+*IPAMAPI* | [**IpamBlocksDelete**](docs/IPAMAPI.md#ipamblocksdelete) | **Delete** /api/v1/ipam/blocks/{id} | Remove a block from a network
+*IPAMAPI* | [**IpamBlocksUpdate**](docs/IPAMAPI.md#ipamblocksupdate) | **Put** /api/v1/ipam/blocks/{id} | Change a block&#39;s gateway and description
+*IPAMAPI* | [**IpamNetworksCreate**](docs/IPAMAPI.md#ipamnetworkscreate) | **Post** /api/v1/ipam/networks | Create an IP network
+*IPAMAPI* | [**IpamNetworksDelete**](docs/IPAMAPI.md#ipamnetworksdelete) | **Delete** /api/v1/ipam/networks/{id} | Delete an IP network
+*IPAMAPI* | [**IpamNetworksList**](docs/IPAMAPI.md#ipamnetworkslist) | **Get** /api/v1/ipam/networks | List IP networks
+*IPAMAPI* | [**IpamNetworksSetClusters**](docs/IPAMAPI.md#ipamnetworkssetclusters) | **Put** /api/v1/ipam/networks/{id}/clusters | Set which clusters are on a network
+*IPAMAPI* | [**IpamNetworksUpdate**](docs/IPAMAPI.md#ipamnetworksupdate) | **Put** /api/v1/ipam/networks/{id} | Change an IP network&#39;s settings
 *InvitationsAPI* | [**InvitationsAccept**](docs/InvitationsAPI.md#invitationsaccept) | **Post** /api/v1/invitations/accept | Accept an invitation
 *InvitationsAPI* | [**InvitationsPreview**](docs/InvitationsAPI.md#invitationspreview) | **Get** /api/v1/invitations/preview | Describe an invitation
 *InvitationsAPI* | [**OrgInvitationsCreate**](docs/InvitationsAPI.md#orginvitationscreate) | **Post** /api/v1/invitations | Invite someone into this organization
@@ -253,6 +269,13 @@ Class | Method | HTTP request | Description
  - [CredentialCreation](docs/CredentialCreation.md)
  - [CredentialDescriptor](docs/CredentialDescriptor.md)
  - [CredentialParameter](docs/CredentialParameter.md)
+ - [DHCPPool](docs/DHCPPool.md)
+ - [DHCPServerBody](docs/DHCPServerBody.md)
+ - [DHCPServerView](docs/DHCPServerView.md)
+ - [DHCPSetServersRequestBody](docs/DHCPSetServersRequestBody.md)
+ - [DHCPSettings](docs/DHCPSettings.md)
+ - [DHCPSubnetSettings](docs/DHCPSubnetSettings.md)
+ - [DHCPSubnetView](docs/DHCPSubnetView.md)
  - [DeclareHostsRequestBody](docs/DeclareHostsRequestBody.md)
  - [DeclareHostsResponseBody](docs/DeclareHostsResponseBody.md)
  - [DeclaredHostView](docs/DeclaredHostView.md)
@@ -293,6 +316,18 @@ Class | Method | HTTP request | Description
  - [HiveDetailView](docs/HiveDetailView.md)
  - [HiveView](docs/HiveView.md)
  - [HypervisorView](docs/HypervisorView.md)
+ - [IPAMAddAddressesRequestBody](docs/IPAMAddAddressesRequestBody.md)
+ - [IPAMAddBlockRequestBody](docs/IPAMAddBlockRequestBody.md)
+ - [IPAMAddressView](docs/IPAMAddressView.md)
+ - [IPAMBlockSettings](docs/IPAMBlockSettings.md)
+ - [IPAMBlockView](docs/IPAMBlockView.md)
+ - [IPAMClusterView](docs/IPAMClusterView.md)
+ - [IPAMListResponseBody](docs/IPAMListResponseBody.md)
+ - [IPAMNetworkSettings](docs/IPAMNetworkSettings.md)
+ - [IPAMNetworkView](docs/IPAMNetworkView.md)
+ - [IPAMSetClustersRequestBody](docs/IPAMSetClustersRequestBody.md)
+ - [IPAMUpdateAddressRequestBody](docs/IPAMUpdateAddressRequestBody.md)
+ - [IPAMUsage](docs/IPAMUsage.md)
  - [ImpactResponseBody](docs/ImpactResponseBody.md)
  - [ImpersonateEndRequestBody](docs/ImpersonateEndRequestBody.md)
  - [ImpersonateEndResponseBody](docs/ImpersonateEndResponseBody.md)
