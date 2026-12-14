@@ -38,6 +38,7 @@ func ipLoad(tx *gorm.DB) *gorm.DB {
 		Preload("Blocks", func(q *gorm.DB) *gorm.DB { return q.Order("cidr::inet") }).
 		Preload("Blocks.Addresses", func(q *gorm.DB) *gorm.DB { return q.Order("ip::inet") }).
 		Preload("Blocks.DHCP").
+		Preload("Blocks.Leases", func(q *gorm.DB) *gorm.DB { return q.Order("ip::inet") }).
 		Preload("Blocks.DHCP.Pools", func(q *gorm.DB) *gorm.DB { return q.Order("first::inet") }).
 		Preload("DHCP").
 		Preload("DHCPServers", func(q *gorm.DB) *gorm.DB { return q.Order("role") }).
@@ -305,16 +306,16 @@ func ipErr(err error) error {
 	}
 	msg := err.Error()
 	for constraint, say := range map[string]string{
-		"ux_ip_networks_name":          "a network with that name already exists",
-		"ux_ip_blocks_cidr":            "that block is already recorded",
-		"ux_ip_addresses_ip":           "one of those addresses is already recorded",
-		"ip_network_clusters_pkey":     "a cluster can be attached to only one network, once",
-		"dhcp_servers_pkey":            "a hypervisor can run DHCP for only one network",
-		"fk_ip_network_clusters_hive":  "no such cluster",
-		"fk_dhcp_servers_hypervisor":   "no such hypervisor",
-		"ck_ip_addresses_kind":         "an address is dhcp, static or held",
-		"ck_dhcp_servers_role":         "a DHCP server is the primary or the standby",
-		"ux_dhcp_servers_role":         "a network has one primary and at most one standby",
+		"ux_ip_networks_name":         "a network with that name already exists",
+		"ux_ip_blocks_cidr":           "that block is already recorded",
+		"ux_ip_addresses_ip":          "one of those addresses is already recorded",
+		"ip_network_clusters_pkey":    "a cluster can be attached to only one network, once",
+		"dhcp_servers_pkey":           "a hypervisor can run DHCP for only one network",
+		"fk_ip_network_clusters_hive": "no such cluster",
+		"fk_dhcp_servers_hypervisor":  "no such hypervisor",
+		"ck_ip_addresses_kind":        "an address is dhcp, static or held",
+		"ck_dhcp_servers_role":        "a DHCP server is the primary or the standby",
+		"ux_dhcp_servers_role":        "a network has one primary and at most one standby",
 	} {
 		if strings.Contains(msg, constraint) {
 			return ipConflict(say)

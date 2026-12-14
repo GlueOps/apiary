@@ -1,4 +1,4 @@
-import type { DhcpPool, IpamUsage } from '@/sdk/types.gen';
+import type { DhcpPool, DhcpServerView, IpamUsage } from '@/sdk/types.gen';
 
 /** 900 -> "15 minutes", 3600 -> "1 hour". */
 export function leaseLabel(seconds: number): string {
@@ -29,13 +29,79 @@ export function parsePools(text: string): { pools: DhcpPool[] } | { error: strin
  * exactly one, so they add up to usable.
  */
 export function usageParts(u: IpamUsage) {
+  const leased = u.pool_leased ?? 0;
   return {
-    used: u.used,
+    // used counts pool leases; they are shown as their own part.
+    used: u.used - leased,
+    leased,
     // Recorded for something, but nothing has it now.
     setAside: u.held + u.reserved - u.reserved_in_use,
-    pool: u.pool,
+    pool: u.pool - leased,
     free: u.free,
   };
+}
+
+/** After this long without a lease report, the leased figures are not trusted. */
+export const LEASES_STALE_MS = 10 * 60 * 1000;
+
+/** 90 -> "1 minute", 7200 -> "2 hours". */
+export function duration(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  const [n, unit] =
+    s < 60
+      ? [s, 'second']
+      : s < 3600
+        ? [Math.floor(s / 60), 'minute']
+        : s < 86400
+          ? [Math.floor(s / 3600), 'hour']
+          : [Math.floor(s / 86400), 'day'];
+  return `${n} ${unit}${n === 1 ? '' : 's'}`;
+}
+
+/** "3 minutes ago". */
+export const ago = (iso: string, now: number): string =>
+  `${duration((now - Date.parse(iso)) / 1000)} ago`;
+
+/** How recent a network's lease figures are, and whether to trust them. */
+export function leasesReport(
+  reportedAt: string | undefined,
+  hasPrimary: boolean,
+  now: number,
+): { text: string; stale: boolean } | null {
+  if (!hasPrimary) return null;
+  if (!reportedAt) return { text: 'No leases reported yet.', stale: true };
+  const stale = now - Date.parse(reportedAt) > LEASES_STALE_MS;
+  return {
+    text: stale
+      ? `Leases last reported ${ago(reportedAt, now)}, so the leased figures may be out of date.`
+      : `Leases reported ${ago(reportedAt, now)}.`,
+    stale,
+  };
+}
+
+const STATUS_LABEL: Record<string, string> = {
+  ok: 'serving',
+  standby_unsupported: 'standby not supported yet',
+  install_failed: 'Kea install failed',
+  kea_too_old: 'Kea too old',
+  bridge_unusable: 'bridge unusable',
+  invalid_config: 'config refused',
+  apply_failed: 'apply failed',
+  foreign_config: 'Kea configured by hand',
+};
+
+/** What a DHCP server's agent last said, for a badge. */
+export function serverStatus(s: DhcpServerView): {
+  label: string;
+  tone: 'ok' | 'pending' | 'problem';
+} {
+  if (!s.status) return { label: 'waiting for its agent', tone: 'pending' };
+  if (s.status === 'ok') {
+    return s.in_sync
+      ? { label: 'serving', tone: 'ok' }
+      : { label: 'applying changes', tone: 'pending' };
+  }
+  return { label: STATUS_LABEL[s.status] ?? s.status, tone: 'problem' };
 }
 
 export const KIND_LABEL = {

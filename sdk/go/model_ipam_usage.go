@@ -26,6 +26,8 @@ type IPAMUsage struct {
 	Held int64 `json:"held"`
 	// What DHCP pools could lease to anyone.
 	Pool int64 `json:"pool"`
+	// Of the pool, what the primary DHCP server last reported as leased.
+	PoolLeased int64 `json:"pool_leased"`
 	// DHCP addresses handed to a MAC.
 	Reserved int64 `json:"reserved"`
 	// Of those, how many a VM has.
@@ -33,7 +35,7 @@ type IPAMUsage struct {
 	Static int64 `json:"static"`
 	// Every address but the block's first and last.
 	Usable int64 `json:"usable"`
-	// Gateway, static and DHCP addresses in use. Pool leases are not counted until the DHCP servers report them.
+	// Gateway, static, reserved addresses a VM has, and leased pool addresses.
 	Used int64 `json:"used"`
 }
 
@@ -43,12 +45,13 @@ type _IPAMUsage IPAMUsage
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewIPAMUsage(free int64, gateway int64, held int64, pool int64, reserved int64, reservedInUse int64, static int64, usable int64, used int64) *IPAMUsage {
+func NewIPAMUsage(free int64, gateway int64, held int64, pool int64, poolLeased int64, reserved int64, reservedInUse int64, static int64, usable int64, used int64) *IPAMUsage {
 	this := IPAMUsage{}
 	this.Free = free
 	this.Gateway = gateway
 	this.Held = held
 	this.Pool = pool
+	this.PoolLeased = poolLeased
 	this.Reserved = reserved
 	this.ReservedInUse = reservedInUse
 	this.Static = static
@@ -159,6 +162,30 @@ func (o *IPAMUsage) GetPoolOk() (*int64, bool) {
 // SetPool sets field value
 func (o *IPAMUsage) SetPool(v int64) {
 	o.Pool = v
+}
+
+// GetPoolLeased returns the PoolLeased field value
+func (o *IPAMUsage) GetPoolLeased() int64 {
+	if o == nil {
+		var ret int64
+		return ret
+	}
+
+	return o.PoolLeased
+}
+
+// GetPoolLeasedOk returns a tuple with the PoolLeased field value
+// and a boolean to check if the value has been set.
+func (o *IPAMUsage) GetPoolLeasedOk() (*int64, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.PoolLeased, true
+}
+
+// SetPoolLeased sets field value
+func (o *IPAMUsage) SetPoolLeased(v int64) {
+	o.PoolLeased = v
 }
 
 // GetReserved returns the Reserved field value
@@ -295,6 +322,7 @@ func (o IPAMUsage) ToMap() (map[string]interface{}, error) {
 	toSerialize["gateway"] = o.Gateway
 	toSerialize["held"] = o.Held
 	toSerialize["pool"] = o.Pool
+	toSerialize["pool_leased"] = o.PoolLeased
 	toSerialize["reserved"] = o.Reserved
 	toSerialize["reserved_in_use"] = o.ReservedInUse
 	toSerialize["static"] = o.Static
@@ -312,6 +340,7 @@ func (o *IPAMUsage) UnmarshalJSON(data []byte) (err error) {
 		"gateway",
 		"held",
 		"pool",
+		"pool_leased",
 		"reserved",
 		"reserved_in_use",
 		"static",

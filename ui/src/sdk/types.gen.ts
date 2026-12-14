@@ -122,6 +122,42 @@ export type AgentBuildView = {
     size: number;
 };
 
+export type AgentDhcpLeasesRequestBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Every current lease. Replaces what was reported before.
+     */
+    leases: Array<DhcpLeaseLine> | null;
+};
+
+export type AgentDhcpLeasesResponseBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Leases outside the blocks this network serves, malformed, or repeated.
+     */
+    dropped: number;
+    kept: number;
+};
+
+export type AgentDhcpResponseBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * What to serve. Present only for a primary.
+     */
+    desired?: DhcpDesired;
+    digest?: string;
+    role: 'none' | 'primary' | 'standby';
+};
+
 export type AgentDistResponseBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -623,6 +659,92 @@ export type CredentialParameter = {
     type: string;
 };
 
+export type DhcpDesired = {
+    /**
+     * Offered to UEFI x86-64 clients; only ever set on a guarded network.
+     */
+    boot_file?: string;
+    /**
+     * The host bridge Kea listens on.
+     */
+    bridge: string;
+    /**
+     * When set, pools and network boot answer only clients whose MAC starts with these three octets.
+     */
+    mac_prefix?: string;
+    network_id: string;
+    next_server?: string;
+    server_identifier?: string;
+    subnets: Array<DhcpDesiredSubnet> | null;
+};
+
+export type DhcpDesiredPool = {
+    first: string;
+    last: string;
+};
+
+export type DhcpDesiredReservation = {
+    ip: string;
+    mac: string;
+};
+
+export type DhcpDesiredSubnet = {
+    cidr: string;
+    dns_servers: Array<string> | null;
+    gateway?: string;
+    /**
+     * Kea's subnet id. Never reused within the network.
+     */
+    id: number;
+    lease_seconds: number;
+    pools: Array<DhcpDesiredPool> | null;
+    rebind_seconds: number;
+    renew_seconds: number;
+    reservations: Array<DhcpDesiredReservation> | null;
+};
+
+export type DhcpDesiredView = {
+    /**
+     * Of the desired DHCP state. Set only for a primary.
+     */
+    digest?: string;
+    /**
+     * none is an instruction: this host serves no network, and a Kea that apiary configured here should stop. It is only ever sent after a lookup that succeeded.
+     */
+    role: 'none' | 'primary' | 'standby';
+};
+
+export type DhcpLeaseLine = {
+    /**
+     * Option 61, as hex. Colon-separated octets are accepted.
+     */
+    client_id?: string;
+    expires_at?: string;
+    /**
+     * What the client called itself. Untrusted: sanitised again on arrival.
+     */
+    hostname?: string;
+    ip: string;
+    mac: string;
+    state: 'assigned' | 'declined';
+};
+
+export type DhcpLeaseView = {
+    /**
+     * Option 61, as hex.
+     */
+    client_id?: string;
+    /**
+     * The DUID inside an RFC 4361 client identifier, as hex.
+     */
+    duid?: string;
+    expires_at?: string;
+    hostname?: string;
+    ip: string;
+    mac: string;
+    state: 'assigned' | 'declined';
+};
+
 export type DhcpPool = {
     first: string;
     last: string;
@@ -661,6 +783,10 @@ export type DhcpServerView = {
     hypervisor_id: string;
     hypervisor_name: string;
     /**
+     * The agent serves exactly what is desired now. Always false for a standby until HA exists.
+     */
+    in_sync: boolean;
+    /**
      * Overrides the network's.
      */
     next_server?: string;
@@ -669,6 +795,15 @@ export type DhcpServerView = {
      * Overrides the network's.
      */
     server_identifier?: string;
+    /**
+     * Empty until the agent reports.
+     */
+    status?: string;
+    /**
+     * When the status last changed.
+     */
+    status_at?: string;
+    status_detail?: string;
 };
 
 export type DhcpSetServersRequestBody = {
@@ -692,7 +827,7 @@ export type DhcpSettings = {
      */
     boot_file?: string;
     /**
-     * The host bridge Kea listens on.
+     * The host bridge Kea listens on. It needs an IPv4 address of some kind, not necessarily in a served block, or Kea cannot open a socket on it.
      */
     bridge?: string;
     /**
@@ -1191,6 +1326,10 @@ export type HeartbeatRequestBody = {
     agent_digest?: string;
     agent_version?: string;
     /**
+     * Digest of the DHCP state this host's Kea is serving. Omit if none.
+     */
+    applied_dhcp_digest?: string;
+    /**
      * Digest of the body actually loaded, so a host that applied the right revision from a stale body is still detected as diverged.
      */
     applied_firewall_digest?: string;
@@ -1207,6 +1346,11 @@ export type HeartbeatRequestBody = {
      * Withdraws a standing declaration: the host has returned.
      */
     back?: boolean;
+    /**
+     * What went wrong, for an operator.
+     */
+    dhcp_detail?: string;
+    dhcp_status?: 'ok' | 'standby_unsupported' | 'install_failed' | 'kea_too_old' | 'bridge_unusable' | 'invalid_config' | 'apply_failed' | 'foreign_config';
     /**
      * Global IPv4 and IPv6 addresses on this host's own interfaces (no loopback, link-local, or tunnel/guest interfaces).
      */
@@ -1252,6 +1396,7 @@ export type HeartbeatResponseBody = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
+    dhcp?: DhcpDesiredView;
     firewall?: FirewallDesiredView;
     membership?: MembershipDesiredView;
     /**
@@ -1434,6 +1579,10 @@ export type IpamBlockView = {
     dhcp?: DhcpSubnetView;
     gateway: string;
     id: string;
+    /**
+     * What the primary DHCP server last reported. See the network's leases_reported_at for how recent.
+     */
+    leases: Array<DhcpLeaseView> | null;
     usage: IpamUsage;
 };
 
@@ -1491,6 +1640,10 @@ export type IpamNetworkView = {
      */
     isolated?: boolean;
     /**
+     * When the primary last reported its leases. Absent when it never has.
+     */
+    leases_reported_at?: string;
+    /**
      * The three octets guest MACs start with. DHCP addresses generate theirs from it.
      */
     mac_prefix?: string;
@@ -1536,6 +1689,10 @@ export type IpamUsage = {
      */
     pool: number;
     /**
+     * Of the pool, what the primary DHCP server last reported as leased.
+     */
+    pool_leased: number;
+    /**
      * DHCP addresses handed to a MAC.
      */
     reserved: number;
@@ -1549,7 +1706,7 @@ export type IpamUsage = {
      */
     usable: number;
     /**
-     * Gateway, static and DHCP addresses in use. Pool leases are not counted until the DHCP servers report them.
+     * Gateway, static, reserved addresses a VM has, and leased pool addresses.
      */
     used: number;
 };
@@ -3182,6 +3339,30 @@ export type AddSetElementRequestBodyWritable = {
     value: string;
 };
 
+export type AgentDhcpLeasesRequestBodyWritable = {
+    /**
+     * Every current lease. Replaces what was reported before.
+     */
+    leases: Array<DhcpLeaseLine> | null;
+};
+
+export type AgentDhcpLeasesResponseBodyWritable = {
+    /**
+     * Leases outside the blocks this network serves, malformed, or repeated.
+     */
+    dropped: number;
+    kept: number;
+};
+
+export type AgentDhcpResponseBodyWritable = {
+    /**
+     * What to serve. Present only for a primary.
+     */
+    desired?: DhcpDesired;
+    digest?: string;
+    role: 'none' | 'primary' | 'standby';
+};
+
 export type AgentDistResponseBodyWritable = {
     /**
      * Empty when this server carries no agent binaries, which is normal for a development build. An agent treats that as nothing to do rather than as a failure.
@@ -3481,7 +3662,7 @@ export type DhcpSettingsWritable = {
      */
     boot_file?: string;
     /**
-     * The host bridge Kea listens on.
+     * The host bridge Kea listens on. It needs an IPv4 address of some kind, not necessarily in a served block, or Kea cannot open a socket on it.
      */
     bridge?: string;
     /**
@@ -3751,6 +3932,10 @@ export type HeartbeatRequestBodyWritable = {
     agent_digest?: string;
     agent_version?: string;
     /**
+     * Digest of the DHCP state this host's Kea is serving. Omit if none.
+     */
+    applied_dhcp_digest?: string;
+    /**
      * Digest of the body actually loaded, so a host that applied the right revision from a stale body is still detected as diverged.
      */
     applied_firewall_digest?: string;
@@ -3767,6 +3952,11 @@ export type HeartbeatRequestBodyWritable = {
      * Withdraws a standing declaration: the host has returned.
      */
     back?: boolean;
+    /**
+     * What went wrong, for an operator.
+     */
+    dhcp_detail?: string;
+    dhcp_status?: 'ok' | 'standby_unsupported' | 'install_failed' | 'kea_too_old' | 'bridge_unusable' | 'invalid_config' | 'apply_failed' | 'foreign_config';
     /**
      * Global IPv4 and IPv6 addresses on this host's own interfaces (no loopback, link-local, or tunnel/guest interfaces).
      */
@@ -3808,6 +3998,7 @@ export type HeartbeatRequestBodyWritable = {
 };
 
 export type HeartbeatResponseBodyWritable = {
+    dhcp?: DhcpDesiredView;
     firewall?: FirewallDesiredView;
     membership?: MembershipDesiredView;
     /**
@@ -3982,6 +4173,10 @@ export type IpamNetworkViewWritable = {
      * Nobody else is on this segment. Without this, DHCP pools and network boot need the MAC filter.
      */
     isolated?: boolean;
+    /**
+     * When the primary last reported its leases. Absent when it never has.
+     */
+    leases_reported_at?: string;
     /**
      * The three octets guest MACs start with. DHCP addresses generate theirs from it.
      */
@@ -4909,6 +5104,56 @@ export type AdminImpersonateEndResponses = {
 };
 
 export type AdminImpersonateEndResponse = AdminImpersonateEndResponses[keyof AdminImpersonateEndResponses];
+
+export type FleetBeeDhcpData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/agent/dhcp';
+};
+
+export type FleetBeeDhcpErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type FleetBeeDhcpError = FleetBeeDhcpErrors[keyof FleetBeeDhcpErrors];
+
+export type FleetBeeDhcpResponses = {
+    /**
+     * OK
+     */
+    200: AgentDhcpResponseBody;
+};
+
+export type FleetBeeDhcpResponse = FleetBeeDhcpResponses[keyof FleetBeeDhcpResponses];
+
+export type FleetBeeDhcpLeasesData = {
+    body: AgentDhcpLeasesRequestBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/api/v1/agent/dhcp/leases';
+};
+
+export type FleetBeeDhcpLeasesErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type FleetBeeDhcpLeasesError = FleetBeeDhcpLeasesErrors[keyof FleetBeeDhcpLeasesErrors];
+
+export type FleetBeeDhcpLeasesResponses = {
+    /**
+     * OK
+     */
+    200: AgentDhcpLeasesResponseBody;
+};
+
+export type FleetBeeDhcpLeasesResponse = FleetBeeDhcpLeasesResponses[keyof FleetBeeDhcpLeasesResponses];
 
 export type FleetBeeAgentDistData = {
     body?: never;

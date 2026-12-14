@@ -28,6 +28,9 @@ docs/AcknowledgeMaintenanceResponseBody.md
 docs/AddSetElementRequestBody.md
 docs/AdminAPI.md
 docs/AgentBuildView.md
+docs/AgentDHCPLeasesRequestBody.md
+docs/AgentDHCPLeasesResponseBody.md
+docs/AgentDHCPResponseBody.md
 docs/AgentDistResponseBody.md
 docs/AgentFirewallResponseBody.md
 docs/AgentMembershipResponseBody.md
@@ -64,6 +67,13 @@ docs/CredentialCreation.md
 docs/CredentialDescriptor.md
 docs/CredentialParameter.md
 docs/DHCPAPI.md
+docs/DHCPDesired.md
+docs/DHCPDesiredPool.md
+docs/DHCPDesiredReservation.md
+docs/DHCPDesiredSubnet.md
+docs/DHCPDesiredView.md
+docs/DHCPLeaseLine.md
+docs/DHCPLeaseView.md
 docs/DHCPPool.md
 docs/DHCPServerBody.md
 docs/DHCPServerView.md
@@ -277,6 +287,9 @@ model_access_rule_view.go
 model_acknowledge_maintenance_response_body.go
 model_add_set_element_request_body.go
 model_agent_build_view.go
+model_agent_dhcp_leases_request_body.go
+model_agent_dhcp_leases_response_body.go
+model_agent_dhcp_response_body.go
 model_agent_dist_response_body.go
 model_agent_firewall_response_body.go
 model_agent_membership_response_body.go
@@ -326,6 +339,13 @@ model_delete_response_body2.go
 model_deleted_response_body.go
 model_depart_request_body.go
 model_depart_response_body.go
+model_dhcp_desired.go
+model_dhcp_desired_pool.go
+model_dhcp_desired_reservation.go
+model_dhcp_desired_subnet.go
+model_dhcp_desired_view.go
+model_dhcp_lease_line.go
+model_dhcp_lease_view.go
 model_dhcp_pool.go
 model_dhcp_server_body.go
 model_dhcp_server_view.go

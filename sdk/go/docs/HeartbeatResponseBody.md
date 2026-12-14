@@ -5,6 +5,7 @@
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **Schema** | Pointer to **string** | A URL to the JSON Schema for this object. | [optional] [readonly] 
+**Dhcp** | Pointer to [**DHCPDesiredView**](DHCPDesiredView.md) |  | [optional] 
 **Firewall** | Pointer to [**FirewallDesiredView**](FirewallDesiredView.md) |  | [optional] 
 **Membership** | Pointer to [**MembershipDesiredView**](MembershipDesiredView.md) |  | [optional] 
 **Task** | Pointer to [**TaskView**](TaskView.md) | This bee&#39;s one outstanding task, or absent. A bee that already holds a task is handed the SAME one back. | [optional] 
@@ -52,6 +53,31 @@ SetSchema sets Schema field to given value.
 `func (o *HeartbeatResponseBody) HasSchema() bool`
 
 HasSchema returns a boolean if a field has been set.
+
+### GetDhcp
+
+`func (o *HeartbeatResponseBody) GetDhcp() DHCPDesiredView`
+
+GetDhcp returns the Dhcp field if non-nil, zero value otherwise.
+
+### GetDhcpOk
+
+`func (o *HeartbeatResponseBody) GetDhcpOk() (*DHCPDesiredView, bool)`
+
+GetDhcpOk returns a tuple with the Dhcp field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetDhcp
+
+`func (o *HeartbeatResponseBody) SetDhcp(v DHCPDesiredView)`
+
+SetDhcp sets Dhcp field to given value.
+
+### HasDhcp
+
+`func (o *HeartbeatResponseBody) HasDhcp() bool`
+
+HasDhcp returns a boolean if a field has been set.
 
 ### GetFirewall
 

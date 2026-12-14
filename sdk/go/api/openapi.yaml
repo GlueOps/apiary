@@ -101,6 +101,62 @@ paths:
       summary: End the current impersonated session
       tags:
       - Admin
+  /api/v1/agent/dhcp:
+    get:
+      description: "The network is the one this host's own DHCP server row names;\
+        \ there is no way to ask about another. Structured rather than a rendered\
+        \ Kea config, so the agent keeps host details local."
+      operationId: fleet-bee-dhcp
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentDHCPResponseBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+      - AgentKeyAuth: []
+        AgentKeySecret: []
+      summary: Fetch what this host should serve with DHCP
+      tags:
+      - Fleet
+  /api/v1/agent/dhcp/leases:
+    post:
+      description: "Accepted only from the network's primary DHCP server, and only\
+        \ for addresses inside the blocks it serves. The report replaces the network's\
+        \ leases."
+      operationId: fleet-bee-dhcp-leases
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentDHCPLeasesRequestBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentDHCPLeasesResponseBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+      - AgentKeyAuth: []
+        AgentKeySecret: []
+      summary: Report the leases this host's Kea holds
+      tags:
+      - Fleet
   /api/v1/agent/dist:
     get:
       description: |-
@@ -5840,6 +5896,107 @@ components:
       - os
       - sha256
       - size
+    AgentDHCPLeasesRequestBody:
+      additionalProperties: false
+      example:
+        $schema: https://openapi-generator.tech
+        leases:
+        - client_id: client_id
+          expires_at: 2000-01-23T04:56:07.000+00:00
+          hostname: hostname
+          ip: ip
+          mac: mac
+          state: assigned
+        - client_id: client_id
+          expires_at: 2000-01-23T04:56:07.000+00:00
+          hostname: hostname
+          ip: ip
+          mac: mac
+          state: assigned
+        - client_id: client_id
+          expires_at: 2000-01-23T04:56:07.000+00:00
+          hostname: hostname
+          ip: ip
+          mac: mac
+          state: assigned
+        - client_id: client_id
+          expires_at: 2000-01-23T04:56:07.000+00:00
+          hostname: hostname
+          ip: ip
+          mac: mac
+          state: assigned
+        - client_id: client_id
+          expires_at: 2000-01-23T04:56:07.000+00:00
+          hostname: hostname
+          ip: ip
+          mac: mac
+          state: assigned
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          format: uri
+          readOnly: true
+          type: string
+        leases:
+          description: Every current lease. Replaces what was reported before.
+          items:
+            $ref: "#/components/schemas/DHCPLeaseLine"
+          maxItems: 16384
+          nullable: true
+          type: array
+          default: null
+      required:
+      - leases
+    AgentDHCPLeasesResponseBody:
+      additionalProperties: false
+      example:
+        $schema: https://openapi-generator.tech
+        dropped: 0
+        kept: 6
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          format: uri
+          readOnly: true
+          type: string
+        dropped:
+          description: "Leases outside the blocks this network serves, malformed,\
+            \ or repeated."
+          format: int64
+          type: integer
+        kept:
+          format: int64
+          type: integer
+      required:
+      - dropped
+      - kept
+    AgentDHCPResponseBody:
+      additionalProperties: false
+      example:
+        $schema: https://openapi-generator.tech
+        desired: ""
+        digest: digest
+        role: none
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          format: uri
+          readOnly: true
+          type: string
+        desired:
+          allOf:
+          - $ref: "#/components/schemas/DHCPDesired"
+          description: What to serve. Present only for a primary.
+        digest:
+          type: string
+        role:
+          enum:
+          - none
+          - primary
+          - standby
+          type: string
+      required:
+      - role
     AgentDistResponseBody:
       additionalProperties: false
       example:
@@ -7101,6 +7258,196 @@ components:
       required:
       - alg
       - type
+    DHCPDesired:
+      additionalProperties: false
+      properties:
+        boot_file:
+          description: Offered to UEFI x86-64 clients; only ever set on a guarded
+            network.
+          type: string
+        bridge:
+          description: The host bridge Kea listens on.
+          type: string
+        mac_prefix:
+          description: "When set, pools and network boot answer only clients whose\
+            \ MAC starts with these three octets."
+          type: string
+        network_id:
+          format: uuid
+          type: string
+        next_server:
+          type: string
+        server_identifier:
+          type: string
+        subnets:
+          items:
+            $ref: "#/components/schemas/DHCPDesiredSubnet"
+          nullable: true
+          type: array
+          default: null
+      required:
+      - bridge
+      - network_id
+      - subnets
+    DHCPDesiredPool:
+      additionalProperties: false
+      properties:
+        first:
+          type: string
+        last:
+          type: string
+      required:
+      - first
+      - last
+    DHCPDesiredReservation:
+      additionalProperties: false
+      properties:
+        ip:
+          type: string
+        mac:
+          type: string
+      required:
+      - ip
+      - mac
+    DHCPDesiredSubnet:
+      additionalProperties: false
+      properties:
+        cidr:
+          type: string
+        dns_servers:
+          items:
+            type: string
+          nullable: true
+          type: array
+          default: null
+        gateway:
+          type: string
+        id:
+          description: Kea's subnet id. Never reused within the network.
+          format: int64
+          type: integer
+        lease_seconds:
+          format: int64
+          type: integer
+        pools:
+          items:
+            $ref: "#/components/schemas/DHCPDesiredPool"
+          nullable: true
+          type: array
+          default: null
+        rebind_seconds:
+          format: int64
+          type: integer
+        renew_seconds:
+          format: int64
+          type: integer
+        reservations:
+          items:
+            $ref: "#/components/schemas/DHCPDesiredReservation"
+          nullable: true
+          type: array
+          default: null
+      required:
+      - cidr
+      - dns_servers
+      - id
+      - lease_seconds
+      - pools
+      - rebind_seconds
+      - renew_seconds
+      - reservations
+    DHCPDesiredView:
+      additionalProperties: false
+      example:
+        digest: digest
+        role: none
+      properties:
+        digest:
+          description: Of the desired DHCP state. Set only for a primary.
+          type: string
+        role:
+          description: "none is an instruction: this host serves no network, and a\
+            \ Kea that apiary configured here should stop. It is only ever sent after\
+            \ a lookup that succeeded."
+          enum:
+          - none
+          - primary
+          - standby
+          type: string
+      required:
+      - role
+    DHCPLeaseLine:
+      additionalProperties: false
+      example:
+        client_id: client_id
+        expires_at: 2000-01-23T04:56:07.000+00:00
+        hostname: hostname
+        ip: ip
+        mac: mac
+        state: assigned
+      properties:
+        client_id:
+          description: "Option 61, as hex. Colon-separated octets are accepted."
+          maxLength: 765
+          type: string
+        expires_at:
+          format: date-time
+          type: string
+        hostname:
+          description: "What the client called itself. Untrusted: sanitised again\
+            \ on arrival."
+          maxLength: 253
+          type: string
+        ip:
+          maxLength: 15
+          type: string
+        mac:
+          maxLength: 17
+          type: string
+        state:
+          enum:
+          - assigned
+          - declined
+          type: string
+      required:
+      - ip
+      - mac
+      - state
+    DHCPLeaseView:
+      additionalProperties: false
+      example:
+        client_id: client_id
+        duid: duid
+        expires_at: 2000-01-23T04:56:07.000+00:00
+        hostname: hostname
+        ip: ip
+        mac: mac
+        state: assigned
+      properties:
+        client_id:
+          description: "Option 61, as hex."
+          type: string
+        duid:
+          description: "The DUID inside an RFC 4361 client identifier, as hex."
+          type: string
+        expires_at:
+          format: date-time
+          type: string
+        hostname:
+          type: string
+        ip:
+          type: string
+        mac:
+          type: string
+        state:
+          enum:
+          - assigned
+          - declined
+          type: string
+      required:
+      - ip
+      - mac
+      - state
     DHCPPool:
       additionalProperties: false
       example:
@@ -7161,9 +7508,13 @@ components:
         ha_address: ha_address
         hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
         hypervisor_name: hypervisor_name
+        in_sync: true
         next_server: next_server
         role: primary
         server_identifier: server_identifier
+        status: status
+        status_at: 2000-01-23T04:56:07.000+00:00
+        status_detail: status_detail
       properties:
         bridge:
           description: Overrides the network's.
@@ -7179,6 +7530,10 @@ components:
           type: string
         hypervisor_name:
           type: string
+        in_sync:
+          description: The agent serves exactly what is desired now. Always false
+            for a standby until HA exists.
+          type: boolean
         next_server:
           description: Overrides the network's.
           maxLength: 15
@@ -7192,9 +7547,19 @@ components:
           description: Overrides the network's.
           maxLength: 15
           type: string
+        status:
+          description: Empty until the agent reports.
+          type: string
+        status_at:
+          description: When the status last changed.
+          format: date-time
+          type: string
+        status_detail:
+          type: string
       required:
       - hypervisor_id
       - hypervisor_name
+      - in_sync
       - role
     DHCPSetServersRequestBody:
       additionalProperties: false
@@ -7250,7 +7615,9 @@ components:
           type: string
         bridge:
           default: vmbr_public
-          description: The host bridge Kea listens on.
+          description: "The host bridge Kea listens on. It needs an IPv4 address of\
+            \ some kind, not necessarily in a served block, or Kea cannot open a socket\
+            \ on it."
           maxLength: 15
           type: string
         mac_filter:
@@ -8361,11 +8728,14 @@ components:
         $schema: https://openapi-generator.tech
         agent_digest: agent_digest
         agent_version: agent_version
+        applied_dhcp_digest: applied_dhcp_digest
         applied_firewall_digest: applied_firewall_digest
         applied_firewall_revision: 0
         applied_membership_digest: applied_membership_digest
         applied_membership_revision: 0
         back: true
+        dhcp_detail: dhcp_detail
+        dhcp_status: ok
         observed_addresses:
         - observed_addresses
         - observed_addresses
@@ -8407,6 +8777,11 @@ components:
         agent_version:
           maxLength: 64
           type: string
+        applied_dhcp_digest:
+          description: Digest of the DHCP state this host's Kea is serving. Omit if
+            none.
+          maxLength: 71
+          type: string
         applied_firewall_digest:
           description: "Digest of the body actually loaded, so a host that applied\
             \ the right revision from a stale body is still detected as diverged."
@@ -8430,6 +8805,21 @@ components:
         back:
           description: "Withdraws a standing declaration: the host has returned."
           type: boolean
+        dhcp_detail:
+          description: "What went wrong, for an operator."
+          maxLength: 500
+          type: string
+        dhcp_status:
+          enum:
+          - ok
+          - standby_unsupported
+          - install_failed
+          - kea_too_old
+          - bridge_unusable
+          - invalid_config
+          - apply_failed
+          - foreign_config
+          type: string
         observed_addresses:
           description: "Global IPv4 and IPv6 addresses on this host's own interfaces\
             \ (no loopback, link-local, or tunnel/guest interfaces)."
@@ -8511,6 +8901,9 @@ components:
       additionalProperties: false
       example:
         $schema: https://openapi-generator.tech
+        dhcp:
+          digest: digest
+          role: none
         firewall:
           digest: digest
           revision: 0
@@ -8524,6 +8917,8 @@ components:
           format: uri
           readOnly: true
           type: string
+        dhcp:
+          $ref: "#/components/schemas/DHCPDesiredView"
         firewall:
           $ref: "#/components/schemas/FirewallDesiredView"
         membership:
@@ -8945,16 +9340,32 @@ components:
         dhcp: ""
         gateway: gateway
         id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        leases:
+        - client_id: client_id
+          duid: duid
+          expires_at: 2000-01-23T04:56:07.000+00:00
+          hostname: hostname
+          ip: ip
+          mac: mac
+          state: assigned
+        - client_id: client_id
+          duid: duid
+          expires_at: 2000-01-23T04:56:07.000+00:00
+          hostname: hostname
+          ip: ip
+          mac: mac
+          state: assigned
         usage:
           free: 0
           gateway: 6
           held: 1
           pool: 5
-          reserved: 5
-          reserved_in_use: 2
-          static: 7
-          usable: 9
-          used: 3
+          pool_leased: 5
+          reserved: 2
+          reserved_in_use: 7
+          static: 9
+          usable: 3
+          used: 2
       properties:
         addresses:
           items:
@@ -8975,6 +9386,14 @@ components:
         id:
           format: uuid
           type: string
+        leases:
+          description: What the primary DHCP server last reported. See the network's
+            leases_reported_at for how recent.
+          items:
+            $ref: "#/components/schemas/DHCPLeaseView"
+          nullable: true
+          type: array
+          default: null
         usage:
           $ref: "#/components/schemas/IPAMUsage"
       required:
@@ -8982,11 +9401,12 @@ components:
       - cidr
       - gateway
       - id
+      - leases
       - usage
     IPAMClusterView:
       additionalProperties: false
       example:
-        hypervisors: 2
+        hypervisors: 4
         id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
         name: name
       properties:
@@ -9030,16 +9450,32 @@ components:
             dhcp: ""
             gateway: gateway
             id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            leases:
+            - client_id: client_id
+              duid: duid
+              expires_at: 2000-01-23T04:56:07.000+00:00
+              hostname: hostname
+              ip: ip
+              mac: mac
+              state: assigned
+            - client_id: client_id
+              duid: duid
+              expires_at: 2000-01-23T04:56:07.000+00:00
+              hostname: hostname
+              ip: ip
+              mac: mac
+              state: assigned
             usage:
               free: 0
               gateway: 6
               held: 1
               pool: 5
-              reserved: 5
-              reserved_in_use: 2
-              static: 7
-              usable: 9
-              used: 3
+              pool_leased: 5
+              reserved: 2
+              reserved_in_use: 7
+              static: 9
+              usable: 3
+              used: 2
           - addresses:
             - assigned_to: assigned_to
               id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
@@ -9058,21 +9494,37 @@ components:
             dhcp: ""
             gateway: gateway
             id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            leases:
+            - client_id: client_id
+              duid: duid
+              expires_at: 2000-01-23T04:56:07.000+00:00
+              hostname: hostname
+              ip: ip
+              mac: mac
+              state: assigned
+            - client_id: client_id
+              duid: duid
+              expires_at: 2000-01-23T04:56:07.000+00:00
+              hostname: hostname
+              ip: ip
+              mac: mac
+              state: assigned
             usage:
               free: 0
               gateway: 6
               held: 1
               pool: 5
-              reserved: 5
-              reserved_in_use: 2
-              static: 7
-              usable: 9
-              used: 3
+              pool_leased: 5
+              reserved: 2
+              reserved_in_use: 7
+              static: 9
+              usable: 3
+              used: 2
           clusters:
-          - hypervisors: 2
+          - hypervisors: 4
             id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
             name: name
-          - hypervisors: 2
+          - hypervisors: 4
             id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
             name: name
           description: description
@@ -9082,18 +9534,27 @@ components:
             ha_address: ha_address
             hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
             hypervisor_name: hypervisor_name
+            in_sync: true
             next_server: next_server
             role: primary
             server_identifier: server_identifier
+            status: status
+            status_at: 2000-01-23T04:56:07.000+00:00
+            status_detail: status_detail
           - bridge: bridge
             ha_address: ha_address
             hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
             hypervisor_name: hypervisor_name
+            in_sync: true
             next_server: next_server
             role: primary
             server_identifier: server_identifier
+            status: status
+            status_at: 2000-01-23T04:56:07.000+00:00
+            status_detail: status_detail
           id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           isolated: true
+          leases_reported_at: 2000-01-23T04:56:07.000+00:00
           mac_prefix: mac_prefix
           name: name
           usage: ""
@@ -9120,16 +9581,32 @@ components:
             dhcp: ""
             gateway: gateway
             id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            leases:
+            - client_id: client_id
+              duid: duid
+              expires_at: 2000-01-23T04:56:07.000+00:00
+              hostname: hostname
+              ip: ip
+              mac: mac
+              state: assigned
+            - client_id: client_id
+              duid: duid
+              expires_at: 2000-01-23T04:56:07.000+00:00
+              hostname: hostname
+              ip: ip
+              mac: mac
+              state: assigned
             usage:
               free: 0
               gateway: 6
               held: 1
               pool: 5
-              reserved: 5
-              reserved_in_use: 2
-              static: 7
-              usable: 9
-              used: 3
+              pool_leased: 5
+              reserved: 2
+              reserved_in_use: 7
+              static: 9
+              usable: 3
+              used: 2
           - addresses:
             - assigned_to: assigned_to
               id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
@@ -9148,21 +9625,37 @@ components:
             dhcp: ""
             gateway: gateway
             id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            leases:
+            - client_id: client_id
+              duid: duid
+              expires_at: 2000-01-23T04:56:07.000+00:00
+              hostname: hostname
+              ip: ip
+              mac: mac
+              state: assigned
+            - client_id: client_id
+              duid: duid
+              expires_at: 2000-01-23T04:56:07.000+00:00
+              hostname: hostname
+              ip: ip
+              mac: mac
+              state: assigned
             usage:
               free: 0
               gateway: 6
               held: 1
               pool: 5
-              reserved: 5
-              reserved_in_use: 2
-              static: 7
-              usable: 9
-              used: 3
+              pool_leased: 5
+              reserved: 2
+              reserved_in_use: 7
+              static: 9
+              usable: 3
+              used: 2
           clusters:
-          - hypervisors: 2
+          - hypervisors: 4
             id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
             name: name
-          - hypervisors: 2
+          - hypervisors: 4
             id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
             name: name
           description: description
@@ -9172,18 +9665,27 @@ components:
             ha_address: ha_address
             hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
             hypervisor_name: hypervisor_name
+            in_sync: true
             next_server: next_server
             role: primary
             server_identifier: server_identifier
+            status: status
+            status_at: 2000-01-23T04:56:07.000+00:00
+            status_detail: status_detail
           - bridge: bridge
             ha_address: ha_address
             hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
             hypervisor_name: hypervisor_name
+            in_sync: true
             next_server: next_server
             role: primary
             server_identifier: server_identifier
+            status: status
+            status_at: 2000-01-23T04:56:07.000+00:00
+            status_detail: status_detail
           id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           isolated: true
+          leases_reported_at: 2000-01-23T04:56:07.000+00:00
           mac_prefix: mac_prefix
           name: name
           usage: ""
@@ -9268,16 +9770,32 @@ components:
           dhcp: ""
           gateway: gateway
           id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          leases:
+          - client_id: client_id
+            duid: duid
+            expires_at: 2000-01-23T04:56:07.000+00:00
+            hostname: hostname
+            ip: ip
+            mac: mac
+            state: assigned
+          - client_id: client_id
+            duid: duid
+            expires_at: 2000-01-23T04:56:07.000+00:00
+            hostname: hostname
+            ip: ip
+            mac: mac
+            state: assigned
           usage:
             free: 0
             gateway: 6
             held: 1
             pool: 5
-            reserved: 5
-            reserved_in_use: 2
-            static: 7
-            usable: 9
-            used: 3
+            pool_leased: 5
+            reserved: 2
+            reserved_in_use: 7
+            static: 9
+            usable: 3
+            used: 2
         - addresses:
           - assigned_to: assigned_to
             id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
@@ -9296,21 +9814,37 @@ components:
           dhcp: ""
           gateway: gateway
           id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          leases:
+          - client_id: client_id
+            duid: duid
+            expires_at: 2000-01-23T04:56:07.000+00:00
+            hostname: hostname
+            ip: ip
+            mac: mac
+            state: assigned
+          - client_id: client_id
+            duid: duid
+            expires_at: 2000-01-23T04:56:07.000+00:00
+            hostname: hostname
+            ip: ip
+            mac: mac
+            state: assigned
           usage:
             free: 0
             gateway: 6
             held: 1
             pool: 5
-            reserved: 5
-            reserved_in_use: 2
-            static: 7
-            usable: 9
-            used: 3
+            pool_leased: 5
+            reserved: 2
+            reserved_in_use: 7
+            static: 9
+            usable: 3
+            used: 2
         clusters:
-        - hypervisors: 2
+        - hypervisors: 4
           id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           name: name
-        - hypervisors: 2
+        - hypervisors: 4
           id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           name: name
         description: description
@@ -9320,18 +9854,27 @@ components:
           ha_address: ha_address
           hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           hypervisor_name: hypervisor_name
+          in_sync: true
           next_server: next_server
           role: primary
           server_identifier: server_identifier
+          status: status
+          status_at: 2000-01-23T04:56:07.000+00:00
+          status_detail: status_detail
         - bridge: bridge
           ha_address: ha_address
           hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           hypervisor_name: hypervisor_name
+          in_sync: true
           next_server: next_server
           role: primary
           server_identifier: server_identifier
+          status: status
+          status_at: 2000-01-23T04:56:07.000+00:00
+          status_detail: status_detail
         id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
         isolated: true
+        leases_reported_at: 2000-01-23T04:56:07.000+00:00
         mac_prefix: mac_prefix
         name: name
         usage: ""
@@ -9376,6 +9919,11 @@ components:
           description: "Nobody else is on this segment. Without this, DHCP pools and\
             \ network boot need the MAC filter."
           type: boolean
+        leases_reported_at:
+          description: When the primary last reported its leases. Absent when it never
+            has.
+          format: date-time
+          type: string
         mac_prefix:
           description: The three octets guest MACs start with. DHCP addresses generate
             theirs from it.
@@ -9467,11 +10015,12 @@ components:
         gateway: 6
         held: 1
         pool: 5
-        reserved: 5
-        reserved_in_use: 2
-        static: 7
-        usable: 9
-        used: 3
+        pool_leased: 5
+        reserved: 2
+        reserved_in_use: 7
+        static: 9
+        usable: 3
+        used: 2
       properties:
         free:
           format: int64
@@ -9484,6 +10033,11 @@ components:
           type: integer
         pool:
           description: What DHCP pools could lease to anyone.
+          format: int64
+          type: integer
+        pool_leased:
+          description: "Of the pool, what the primary DHCP server last reported as\
+            \ leased."
           format: int64
           type: integer
         reserved:
@@ -9502,8 +10056,8 @@ components:
           format: int64
           type: integer
         used:
-          description: "Gateway, static and DHCP addresses in use. Pool leases are\
-            \ not counted until the DHCP servers report them."
+          description: "Gateway, static, reserved addresses a VM has, and leased pool\
+            \ addresses."
           format: int64
           type: integer
       required:
@@ -9511,6 +10065,7 @@ components:
       - gateway
       - held
       - pool
+      - pool_leased
       - reserved
       - reserved_in_use
       - static

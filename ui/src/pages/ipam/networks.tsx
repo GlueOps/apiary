@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { IconAlertTriangle, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -16,13 +16,14 @@ import {
   ipamNetworksDeleteMutation,
   ipamNetworksListOptions,
 } from '@/sdk/@tanstack/react-query.gen';
-import type { IpamBlockView, IpamNetworkView } from '@/sdk/types.gen';
+import type { DhcpServerView, IpamBlockView, IpamNetworkView } from '@/sdk/types.gen';
 
 import { AddAddressesDialog, AddressTable } from './addresses';
 import { BlockDialog } from './block-dialog';
 import { ClustersDialog } from './clusters-dialog';
 import { DhcpDialog } from './dhcp-dialog';
-import { leaseLabel } from './format';
+import { leaseLabel, leasesReport, serverStatus } from './format';
+import { LeaseTable } from './leases';
 import { NetworkDialog } from './network-dialog';
 import { ServeDialog } from './serve-dialog';
 import { ServersDialog } from './servers-dialog';
@@ -54,8 +55,9 @@ export function IpNetworks() {
         </CardHeader>
         <CardContent className="space-y-2">
           <Hint>
-            DHCP changes are saved here but not sent to hypervisors yet. Kea keeps running the
-            configuration already on each host.
+            A network&apos;s primary DHCP server applies changes within a minute and reports its
+            leases back. A standby is recorded but does not run Kea yet: that needs failover, which
+            is coming.
           </Hint>
           {isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
           {error ? (
@@ -100,6 +102,14 @@ function NetworkCard({
   const servers = network.dhcp_servers ?? [];
   const blocks = network.blocks ?? [];
   const dhcp = network.dhcp;
+  const now = useNow();
+  const report = dhcp
+    ? leasesReport(
+        network.leases_reported_at,
+        servers.some((s) => s.role === 'primary'),
+        now,
+      )
+    : null;
 
   return (
     <Card>
@@ -159,6 +169,14 @@ function NetworkCard({
                   ? `Servers: ${servers.map((s) => `${s.hypervisor_name} (${s.role})`).join(', ') || 'none'} · bridge ${dhcp.bridge}`
                   : 'Off. Addresses here are recorded, and nothing hands them out.'}
               </p>
+              {dhcp ? <ServerStatuses servers={servers} /> : null}
+              {report ? (
+                <p
+                  className={`text-xs ${report.stale ? 'text-amber-600' : 'text-muted-foreground'}`}
+                >
+                  {report.text}
+                </p>
+              ) : null}
             </div>
             <div className="flex gap-2">
               {dhcp ? (
@@ -183,7 +201,13 @@ function NetworkCard({
         </section>
 
         {blocks.map((b) => (
-          <BlockSection key={b.id} network={network} block={b} leaseOptions={leaseOptions} />
+          <BlockSection
+            key={b.id}
+            network={network}
+            block={b}
+            leaseOptions={leaseOptions}
+            now={now}
+          />
         ))}
       </CardContent>
 
@@ -222,10 +246,12 @@ function BlockSection({
   network,
   block,
   leaseOptions,
+  now,
 }: {
   network: IpamNetworkView;
   block: IpamBlockView;
   leaseOptions: number[];
+  now: number;
 }) {
   const change = useIpamChange();
   const [open, setOpen] = useState<'edit' | 'add' | 'serve' | 'unserve' | 'delete' | null>(null);
@@ -290,6 +316,7 @@ function BlockSection({
       </div>
       <UsageBar usage={block.usage} />
       {(block.addresses ?? []).length ? <AddressTable block={block} /> : null}
+      <LeaseTable leases={block.leases ?? []} now={now} />
 
       {open === 'edit' ? <BlockDialog network={network} block={block} onClose={close} /> : null}
       {open === 'add' ? (
@@ -324,5 +351,42 @@ function BlockSection({
         onConfirm={() => remove.mutate({ path: { id: block.id } })}
       />
     </section>
+  );
+}
+
+/** The time, refreshed each minute, so report ages move on their own. */
+function useNow(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  return now;
+}
+
+const TONE = {
+  ok: 'secondary',
+  pending: 'outline',
+  problem: 'destructive',
+} as const;
+
+/** What each DHCP server's agent last said. */
+function ServerStatuses({ servers }: { servers: DhcpServerView[] }) {
+  if (servers.length === 0) return null;
+  return (
+    <ul className="mt-1 space-y-1">
+      {servers.map((s) => {
+        const st = serverStatus(s);
+        return (
+          <li key={s.hypervisor_id} className="flex flex-wrap items-center gap-2 text-xs">
+            <span>{s.hypervisor_name}</span>
+            <Badge variant={TONE[st.tone]}>{st.label}</Badge>
+            {st.tone === 'problem' && s.status_detail ? (
+              <span className="text-muted-foreground">{s.status_detail}</span>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

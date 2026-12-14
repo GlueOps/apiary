@@ -7,11 +7,14 @@ Name | Type | Description | Notes
 **Schema** | Pointer to **string** | A URL to the JSON Schema for this object. | [optional] [readonly] 
 **AgentDigest** | Pointer to **string** |  | [optional] 
 **AgentVersion** | Pointer to **string** |  | [optional] 
+**AppliedDhcpDigest** | Pointer to **string** | Digest of the DHCP state this host&#39;s Kea is serving. Omit if none. | [optional] 
 **AppliedFirewallDigest** | Pointer to **string** | Digest of the body actually loaded, so a host that applied the right revision from a stale body is still detected as diverged. | [optional] 
 **AppliedFirewallRevision** | Pointer to **int64** | The firewall revision this host has actually loaded. Omit or zero if it has applied none. | [optional] 
 **AppliedMembershipDigest** | Pointer to **string** |  | [optional] 
 **AppliedMembershipRevision** | Pointer to **int64** | The cluster composition this host has converged on. Omit or zero if it has converged on none. | [optional] 
 **Back** | Pointer to **bool** | Withdraws a standing declaration: the host has returned. | [optional] 
+**DhcpDetail** | Pointer to **string** | What went wrong, for an operator. | [optional] 
+**DhcpStatus** | Pointer to **string** |  | [optional] 
 **ObservedAddresses** | Pointer to **[]string** | Global IPv4 and IPv6 addresses on this host&#39;s own interfaces (no loopback, link-local, or tunnel/guest interfaces). | [optional] 
 **ObservedCluster** | Pointer to **string** | The corosync cluster this host is in. EMPTY STRING means standalone, which is an observation; omitting the field means this agent did not look. | [optional] 
 **ObservedClusterConfig** | Pointer to **bool** |  | [optional] 
@@ -120,6 +123,31 @@ SetAgentVersion sets AgentVersion field to given value.
 `func (o *HeartbeatRequestBody) HasAgentVersion() bool`
 
 HasAgentVersion returns a boolean if a field has been set.
+
+### GetAppliedDhcpDigest
+
+`func (o *HeartbeatRequestBody) GetAppliedDhcpDigest() string`
+
+GetAppliedDhcpDigest returns the AppliedDhcpDigest field if non-nil, zero value otherwise.
+
+### GetAppliedDhcpDigestOk
+
+`func (o *HeartbeatRequestBody) GetAppliedDhcpDigestOk() (*string, bool)`
+
+GetAppliedDhcpDigestOk returns a tuple with the AppliedDhcpDigest field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetAppliedDhcpDigest
+
+`func (o *HeartbeatRequestBody) SetAppliedDhcpDigest(v string)`
+
+SetAppliedDhcpDigest sets AppliedDhcpDigest field to given value.
+
+### HasAppliedDhcpDigest
+
+`func (o *HeartbeatRequestBody) HasAppliedDhcpDigest() bool`
+
+HasAppliedDhcpDigest returns a boolean if a field has been set.
 
 ### GetAppliedFirewallDigest
 
@@ -245,6 +273,56 @@ SetBack sets Back field to given value.
 `func (o *HeartbeatRequestBody) HasBack() bool`
 
 HasBack returns a boolean if a field has been set.
+
+### GetDhcpDetail
+
+`func (o *HeartbeatRequestBody) GetDhcpDetail() string`
+
+GetDhcpDetail returns the DhcpDetail field if non-nil, zero value otherwise.
+
+### GetDhcpDetailOk
+
+`func (o *HeartbeatRequestBody) GetDhcpDetailOk() (*string, bool)`
+
+GetDhcpDetailOk returns a tuple with the DhcpDetail field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetDhcpDetail
+
+`func (o *HeartbeatRequestBody) SetDhcpDetail(v string)`
+
+SetDhcpDetail sets DhcpDetail field to given value.
+
+### HasDhcpDetail
+
+`func (o *HeartbeatRequestBody) HasDhcpDetail() bool`
+
+HasDhcpDetail returns a boolean if a field has been set.
+
+### GetDhcpStatus
+
+`func (o *HeartbeatRequestBody) GetDhcpStatus() string`
+
+GetDhcpStatus returns the DhcpStatus field if non-nil, zero value otherwise.
+
+### GetDhcpStatusOk
+
+`func (o *HeartbeatRequestBody) GetDhcpStatusOk() (*string, bool)`
+
+GetDhcpStatusOk returns a tuple with the DhcpStatus field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetDhcpStatus
+
+`func (o *HeartbeatRequestBody) SetDhcpStatus(v string)`
+
+SetDhcpStatus sets DhcpStatus field to given value.
+
+### HasDhcpStatus
+
+`func (o *HeartbeatRequestBody) HasDhcpStatus() bool`
+
+HasDhcpStatus returns a boolean if a field has been set.
 
 ### GetObservedAddresses
 

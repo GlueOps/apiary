@@ -3,7 +3,14 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { leaseLabel, parseList, parsePools, usageParts } from './format';
+import {
+  leaseLabel,
+  leasesReport,
+  parseList,
+  parsePools,
+  serverStatus,
+  usageParts,
+} from './format';
 import { IpNetworks } from './networks';
 
 const USAGE = {
@@ -14,6 +21,7 @@ const USAGE = {
   reserved: 2,
   reserved_in_use: 1,
   pool: 0,
+  pool_leased: 0,
   free: 250,
   used: 3,
 };
@@ -119,7 +127,7 @@ describe('IP addresses', () => {
     expect(
       screen.getByRole('img', { name: '3 used · 1 set aside · 250 free of 254' }),
     ).toBeTruthy();
-    expect(screen.getByText(/not sent to hypervisors yet/)).toBeTruthy();
+    expect(screen.getByText(/does not run Kea yet/)).toBeTruthy();
   });
 
   it('records a block without DHCP, and offers to turn DHCP on', async () => {
@@ -249,7 +257,91 @@ describe('formats', () => {
 
   it('splits usage so every address is counted once', () => {
     const p = usageParts({ ...USAGE, held: 2, pool: 10, free: 238 });
-    expect(p).toEqual({ used: 3, setAside: 3, pool: 10, free: 238 });
+    expect(p).toEqual({ used: 3, leased: 0, setAside: 3, pool: 10, free: 238 });
     expect(p.used + p.setAside + p.pool + p.free).toBe(254);
+  });
+
+  it('shows pool leases as their own part, counted once', () => {
+    // The server's used already includes the 4 leased pool addresses.
+    const p = usageParts({ ...USAGE, pool: 10, pool_leased: 4, used: 7, free: 240 });
+    expect(p).toEqual({ used: 3, leased: 4, setAside: 1, pool: 6, free: 240 });
+    expect(p.used + p.leased + p.setAside + p.pool + p.free).toBe(254);
+  });
+
+  it('says how old the lease figures are, and when not to trust them', () => {
+    const now = Date.parse('2026-12-12T12:00:00Z');
+    expect(leasesReport('2026-12-12T11:57:00Z', true, now)).toEqual({
+      text: 'Leases reported 3 minutes ago.',
+      stale: false,
+    });
+    expect(leasesReport('2026-12-12T10:00:00Z', true, now)).toEqual({
+      text: 'Leases last reported 2 hours ago, so the leased figures may be out of date.',
+      stale: true,
+    });
+    expect(leasesReport(undefined, true, now)?.stale).toBe(true);
+    expect(leasesReport(undefined, false, now)).toBeNull();
+  });
+
+  it('labels what a server last reported', () => {
+    const base = { hypervisor_id: 'hv1', hypervisor_name: 'hv1', role: 'primary' as const };
+    expect(serverStatus({ ...base, in_sync: false })).toEqual({
+      label: 'waiting for its agent',
+      tone: 'pending',
+    });
+    expect(serverStatus({ ...base, status: 'ok', in_sync: true }).label).toBe('serving');
+    expect(serverStatus({ ...base, status: 'ok', in_sync: false }).label).toBe('applying changes');
+    expect(serverStatus({ ...base, status: 'bridge_unusable', in_sync: false })).toEqual({
+      label: 'bridge unusable',
+      tone: 'problem',
+    });
+  });
+});
+
+describe('DHCP convergence on the page', () => {
+  const now = new Date();
+  const LEASED = {
+    ...NETWORK,
+    leases_reported_at: new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString(),
+    dhcp_servers: [
+      {
+        hypervisor_id: 'hv1',
+        hypervisor_name: 'dc1-hv1',
+        role: 'primary',
+        status: 'bridge_unusable',
+        status_detail: 'the bridge vmbr_public has no IPv4 address',
+        in_sync: false,
+      },
+    ],
+    blocks: [
+      {
+        ...NETWORK.blocks[0],
+        leases: [
+          {
+            ip: '203.0.113.100',
+            mac: '02:aa:bb:00:00:01',
+            hostname: '<img src=x onerror=alert(1)>',
+            duid: '000100012c3d4e5f',
+            state: 'assigned',
+            expires_at: new Date(now.getTime() + 30 * 60 * 1000).toISOString(),
+          },
+        ],
+      },
+    ],
+  };
+
+  it("shows each server's status, the age of the leases, and the leases", async () => {
+    const { user } = setup(LEASED);
+    expect(await screen.findByText('bridge unusable')).toBeTruthy();
+    expect(screen.getByText(/has no IPv4 address/)).toBeTruthy();
+    expect(screen.getByText(/Leases last reported 2 hours ago/)).toBeTruthy();
+    await user.click(screen.getByText('1 lease'));
+    expect(screen.getByText('203.0.113.100')).toBeTruthy();
+    expect(screen.getByText('000100012c3d4e5f')).toBeTruthy();
+  });
+
+  it('shows a client-supplied hostname as text, never as markup', async () => {
+    setup(LEASED);
+    expect(await screen.findByText('<img src=x onerror=alert(1)>')).toBeTruthy();
+    expect(document.querySelector('img[src="x"]')).toBeNull();
   });
 });

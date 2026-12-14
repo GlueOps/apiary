@@ -23,7 +23,7 @@ type DHCPSettings struct {
 	Schema *string `json:"$schema,omitempty"`
 	// Offered to UEFI x86-64 clients.
 	BootFile *string `json:"boot_file,omitempty"`
-	// The host bridge Kea listens on.
+	// The host bridge Kea listens on. It needs an IPv4 address of some kind, not necessarily in a served block, or Kea cannot open a socket on it.
 	Bridge *string `json:"bridge,omitempty"`
 	// Ignore any client whose MAC does not start with the network's prefix.
 	MacFilter *bool `json:"mac_filter,omitempty"`

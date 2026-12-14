@@ -42,6 +42,10 @@ type IPNetwork struct {
 	// to a new one.
 	LastKeaID int `gorm:"not null"`
 
+	// LeasesReportedAt is when the primary DHCP server last reported its
+	// leases. Nil when none has.
+	LeasesReportedAt *time.Time `gorm:"type:timestamptz"`
+
 	Clusters []IPNetworkCluster `gorm:"foreignKey:NetworkID;constraint:OnDelete:CASCADE"`
 	Blocks   []IPBlock          `gorm:"foreignKey:NetworkID;constraint:OnDelete:CASCADE"`
 
@@ -77,6 +81,8 @@ type IPBlock struct {
 
 	// DHCP is how the block is served, or nil when it is not.
 	DHCP *DHCPSubnet `gorm:"foreignKey:BlockID;constraint:OnDelete:CASCADE"`
+
+	Leases []DHCPLease `gorm:"foreignKey:BlockID;constraint:OnDelete:CASCADE"`
 
 	CreatedAt time.Time `gorm:"type:timestamptz;not null;default:now()"`
 }

@@ -12,6 +12,7 @@ Name | Type | Description | Notes
 **DhcpServers** | [**[]DHCPServerView**](DHCPServerView.md) |  | 
 **Id** | **string** |  | 
 **Isolated** | Pointer to **bool** | Nobody else is on this segment. Without this, DHCP pools and network boot need the MAC filter. | [optional] 
+**LeasesReportedAt** | Pointer to **time.Time** | When the primary last reported its leases. Absent when it never has. | [optional] 
 **MacPrefix** | Pointer to **string** | The three octets guest MACs start with. DHCP addresses generate theirs from it. | [optional] 
 **Name** | **string** |  | 
 **Usage** | [**IPAMUsage**](IPAMUsage.md) | Every block&#39;s, added up. | 
@@ -245,6 +246,31 @@ SetIsolated sets Isolated field to given value.
 `func (o *IPAMNetworkView) HasIsolated() bool`
 
 HasIsolated returns a boolean if a field has been set.
+
+### GetLeasesReportedAt
+
+`func (o *IPAMNetworkView) GetLeasesReportedAt() time.Time`
+
+GetLeasesReportedAt returns the LeasesReportedAt field if non-nil, zero value otherwise.
+
+### GetLeasesReportedAtOk
+
+`func (o *IPAMNetworkView) GetLeasesReportedAtOk() (*time.Time, bool)`
+
+GetLeasesReportedAtOk returns a tuple with the LeasesReportedAt field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetLeasesReportedAt
+
+`func (o *IPAMNetworkView) SetLeasesReportedAt(v time.Time)`
+
+SetLeasesReportedAt sets LeasesReportedAt field to given value.
+
+### HasLeasesReportedAt
+
+`func (o *IPAMNetworkView) HasLeasesReportedAt() bool`
+
+HasLeasesReportedAt returns a boolean if a field has been set.
 
 ### GetMacPrefix
 

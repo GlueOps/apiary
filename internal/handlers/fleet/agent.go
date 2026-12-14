@@ -186,6 +186,12 @@ type HeartbeatRequest struct {
 
 		AppliedMembershipRevision int    `json:"applied_membership_revision,omitempty" minimum:"0" doc:"The cluster composition this host has converged on. Omit or zero if it has converged on none."`
 		AppliedMembershipDigest   string `json:"applied_membership_digest,omitempty" maxLength:"71"`
+
+		// What this host's Kea is doing. An agent that omits dhcp_status (an
+		// older one) leaves the stored status untouched.
+		AppliedDHCPDigest string `json:"applied_dhcp_digest,omitempty" maxLength:"71" doc:"Digest of the DHCP state this host's Kea is serving. Omit if none."`
+		DHCPStatus        string `json:"dhcp_status,omitempty" enum:"ok,standby_unsupported,install_failed,kea_too_old,bridge_unusable,invalid_config,apply_failed,foreign_config"`
+		DHCPDetail        string `json:"dhcp_detail,omitempty" maxLength:"500" doc:"What went wrong, for an operator."`
 	}
 }
 
@@ -215,6 +221,10 @@ type HeartbeatResponse struct {
 		// which keeps the common case — nothing has changed — to two small fields
 		// on a poll every host makes.
 		Membership *MembershipDesiredView `json:"membership,omitempty"`
+
+		// DHCP is ABSENT when the control plane could not tell what this host is
+		// to DHCP. Absent means HOLD; only role "none" stops a Kea.
+		DHCP *DHCPDesiredView `json:"dhcp,omitempty"`
 	}
 }
 
@@ -337,6 +347,10 @@ func mapErr(ctx context.Context, err error) error {
 		return huma.Error404NotFound("no such task for this bee")
 	case errors.Is(err, repo.ErrBeeBusy):
 		return huma.Error409Conflict(err.Error())
+	case errors.Is(err, repo.ErrNotDHCPPrimary):
+		return huma.Error409Conflict(err.Error())
+	case errors.Is(err, repo.ErrTooManyLeases):
+		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, service.ErrLogBatchTooLarge):
 		return huma.Error413RequestEntityTooLarge(err.Error())
 	default:
@@ -474,6 +488,14 @@ func RegisterBeeProtected(hapi huma.API, deps *app.Deps) error {
 				"bee_id", sess.Bee.ID, "error", err)
 		}
 
+		if err := svc.RecordDHCPReport(ctx, sess, repo.DHCPReport{
+			AppliedDigest: in.Body.AppliedDHCPDigest,
+			Status:        in.Body.DHCPStatus, Detail: in.Body.DHCPDetail,
+		}); err != nil {
+			slog.WarnContext(ctx, "could not record a bee's DHCP status",
+				"bee_id", sess.Bee.ID, "error", err)
+		}
+
 		res, err := svc.Heartbeat(ctx, service.HeartbeatInput{
 			Session:           sess,
 			AgentVersion:      in.Body.AgentVersion,
@@ -508,8 +530,11 @@ func RegisterBeeProtected(hapi huma.API, deps *app.Deps) error {
 		} else if m != nil {
 			out.Body.Membership = &MembershipDesiredView{Revision: m.Revision, Digest: m.Digest}
 		}
+		out.Body.DHCP = dhcpHeartbeatView(ctx, svc, sess)
 		return out, nil
 	})
+
+	registerAgentDHCP(hapi, svc)
 
 	huma.Register(hapi, huma.Operation{
 		OperationID: "fleet-bee-firewall",

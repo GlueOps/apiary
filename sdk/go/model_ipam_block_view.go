@@ -28,6 +28,8 @@ type IPAMBlockView struct {
 	Dhcp *DHCPSubnetView `json:"dhcp,omitempty"`
 	Gateway string `json:"gateway"`
 	Id string `json:"id"`
+	// What the primary DHCP server last reported. See the network's leases_reported_at for how recent.
+	Leases []DHCPLeaseView `json:"leases"`
 	Usage IPAMUsage `json:"usage"`
 }
 
@@ -37,12 +39,13 @@ type _IPAMBlockView IPAMBlockView
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewIPAMBlockView(addresses []IPAMAddressView, cidr string, gateway string, id string, usage IPAMUsage) *IPAMBlockView {
+func NewIPAMBlockView(addresses []IPAMAddressView, cidr string, gateway string, id string, leases []DHCPLeaseView, usage IPAMUsage) *IPAMBlockView {
 	this := IPAMBlockView{}
 	this.Addresses = addresses
 	this.Cidr = cidr
 	this.Gateway = gateway
 	this.Id = id
+	this.Leases = leases
 	this.Usage = usage
 	return &this
 }
@@ -217,6 +220,32 @@ func (o *IPAMBlockView) SetId(v string) {
 	o.Id = v
 }
 
+// GetLeases returns the Leases field value
+// If the value is explicit nil, the zero value for []DHCPLeaseView will be returned
+func (o *IPAMBlockView) GetLeases() []DHCPLeaseView {
+	if o == nil {
+		var ret []DHCPLeaseView
+		return ret
+	}
+
+	return o.Leases
+}
+
+// GetLeasesOk returns a tuple with the Leases field value
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *IPAMBlockView) GetLeasesOk() ([]DHCPLeaseView, bool) {
+	if o == nil || IsNil(o.Leases) {
+		return nil, false
+	}
+	return o.Leases, true
+}
+
+// SetLeases sets field value
+func (o *IPAMBlockView) SetLeases(v []DHCPLeaseView) {
+	o.Leases = v
+}
+
 // GetUsage returns the Usage field value
 func (o *IPAMBlockView) GetUsage() IPAMUsage {
 	if o == nil {
@@ -263,6 +292,9 @@ func (o IPAMBlockView) ToMap() (map[string]interface{}, error) {
 	}
 	toSerialize["gateway"] = o.Gateway
 	toSerialize["id"] = o.Id
+	if o.Leases != nil {
+		toSerialize["leases"] = o.Leases
+	}
 	toSerialize["usage"] = o.Usage
 	return toSerialize, nil
 }
@@ -276,6 +308,7 @@ func (o *IPAMBlockView) UnmarshalJSON(data []byte) (err error) {
 		"cidr",
 		"gateway",
 		"id",
+		"leases",
 		"usage",
 	}
 

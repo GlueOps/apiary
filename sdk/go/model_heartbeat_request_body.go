@@ -23,6 +23,8 @@ type HeartbeatRequestBody struct {
 	Schema *string `json:"$schema,omitempty"`
 	AgentDigest *string `json:"agent_digest,omitempty"`
 	AgentVersion *string `json:"agent_version,omitempty"`
+	// Digest of the DHCP state this host's Kea is serving. Omit if none.
+	AppliedDhcpDigest *string `json:"applied_dhcp_digest,omitempty"`
 	// Digest of the body actually loaded, so a host that applied the right revision from a stale body is still detected as diverged.
 	AppliedFirewallDigest *string `json:"applied_firewall_digest,omitempty"`
 	// The firewall revision this host has actually loaded. Omit or zero if it has applied none.
@@ -32,6 +34,9 @@ type HeartbeatRequestBody struct {
 	AppliedMembershipRevision *int64 `json:"applied_membership_revision,omitempty"`
 	// Withdraws a standing declaration: the host has returned.
 	Back *bool `json:"back,omitempty"`
+	// What went wrong, for an operator.
+	DhcpDetail *string `json:"dhcp_detail,omitempty"`
+	DhcpStatus *string `json:"dhcp_status,omitempty"`
 	// Global IPv4 and IPv6 addresses on this host's own interfaces (no loopback, link-local, or tunnel/guest interfaces).
 	ObservedAddresses []string `json:"observed_addresses,omitempty"`
 	// The corosync cluster this host is in. EMPTY STRING means standalone, which is an observation; omitting the field means this agent did not look.
@@ -167,6 +172,38 @@ func (o *HeartbeatRequestBody) HasAgentVersion() bool {
 // SetAgentVersion gets a reference to the given string and assigns it to the AgentVersion field.
 func (o *HeartbeatRequestBody) SetAgentVersion(v string) {
 	o.AgentVersion = &v
+}
+
+// GetAppliedDhcpDigest returns the AppliedDhcpDigest field value if set, zero value otherwise.
+func (o *HeartbeatRequestBody) GetAppliedDhcpDigest() string {
+	if o == nil || IsNil(o.AppliedDhcpDigest) {
+		var ret string
+		return ret
+	}
+	return *o.AppliedDhcpDigest
+}
+
+// GetAppliedDhcpDigestOk returns a tuple with the AppliedDhcpDigest field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *HeartbeatRequestBody) GetAppliedDhcpDigestOk() (*string, bool) {
+	if o == nil || IsNil(o.AppliedDhcpDigest) {
+		return nil, false
+	}
+	return o.AppliedDhcpDigest, true
+}
+
+// HasAppliedDhcpDigest returns a boolean if a field has been set.
+func (o *HeartbeatRequestBody) HasAppliedDhcpDigest() bool {
+	if o != nil && !IsNil(o.AppliedDhcpDigest) {
+		return true
+	}
+
+	return false
+}
+
+// SetAppliedDhcpDigest gets a reference to the given string and assigns it to the AppliedDhcpDigest field.
+func (o *HeartbeatRequestBody) SetAppliedDhcpDigest(v string) {
+	o.AppliedDhcpDigest = &v
 }
 
 // GetAppliedFirewallDigest returns the AppliedFirewallDigest field value if set, zero value otherwise.
@@ -327,6 +364,70 @@ func (o *HeartbeatRequestBody) HasBack() bool {
 // SetBack gets a reference to the given bool and assigns it to the Back field.
 func (o *HeartbeatRequestBody) SetBack(v bool) {
 	o.Back = &v
+}
+
+// GetDhcpDetail returns the DhcpDetail field value if set, zero value otherwise.
+func (o *HeartbeatRequestBody) GetDhcpDetail() string {
+	if o == nil || IsNil(o.DhcpDetail) {
+		var ret string
+		return ret
+	}
+	return *o.DhcpDetail
+}
+
+// GetDhcpDetailOk returns a tuple with the DhcpDetail field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *HeartbeatRequestBody) GetDhcpDetailOk() (*string, bool) {
+	if o == nil || IsNil(o.DhcpDetail) {
+		return nil, false
+	}
+	return o.DhcpDetail, true
+}
+
+// HasDhcpDetail returns a boolean if a field has been set.
+func (o *HeartbeatRequestBody) HasDhcpDetail() bool {
+	if o != nil && !IsNil(o.DhcpDetail) {
+		return true
+	}
+
+	return false
+}
+
+// SetDhcpDetail gets a reference to the given string and assigns it to the DhcpDetail field.
+func (o *HeartbeatRequestBody) SetDhcpDetail(v string) {
+	o.DhcpDetail = &v
+}
+
+// GetDhcpStatus returns the DhcpStatus field value if set, zero value otherwise.
+func (o *HeartbeatRequestBody) GetDhcpStatus() string {
+	if o == nil || IsNil(o.DhcpStatus) {
+		var ret string
+		return ret
+	}
+	return *o.DhcpStatus
+}
+
+// GetDhcpStatusOk returns a tuple with the DhcpStatus field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *HeartbeatRequestBody) GetDhcpStatusOk() (*string, bool) {
+	if o == nil || IsNil(o.DhcpStatus) {
+		return nil, false
+	}
+	return o.DhcpStatus, true
+}
+
+// HasDhcpStatus returns a boolean if a field has been set.
+func (o *HeartbeatRequestBody) HasDhcpStatus() bool {
+	if o != nil && !IsNil(o.DhcpStatus) {
+		return true
+	}
+
+	return false
+}
+
+// SetDhcpStatus gets a reference to the given string and assigns it to the DhcpStatus field.
+func (o *HeartbeatRequestBody) SetDhcpStatus(v string) {
+	o.DhcpStatus = &v
 }
 
 // GetObservedAddresses returns the ObservedAddresses field value if set, zero value otherwise (both if not set or set to explicit null).
@@ -799,6 +900,9 @@ func (o HeartbeatRequestBody) ToMap() (map[string]interface{}, error) {
 	if !IsNil(o.AgentVersion) {
 		toSerialize["agent_version"] = o.AgentVersion
 	}
+	if !IsNil(o.AppliedDhcpDigest) {
+		toSerialize["applied_dhcp_digest"] = o.AppliedDhcpDigest
+	}
 	if !IsNil(o.AppliedFirewallDigest) {
 		toSerialize["applied_firewall_digest"] = o.AppliedFirewallDigest
 	}
@@ -813,6 +917,12 @@ func (o HeartbeatRequestBody) ToMap() (map[string]interface{}, error) {
 	}
 	if !IsNil(o.Back) {
 		toSerialize["back"] = o.Back
+	}
+	if !IsNil(o.DhcpDetail) {
+		toSerialize["dhcp_detail"] = o.DhcpDetail
+	}
+	if !IsNil(o.DhcpStatus) {
+		toSerialize["dhcp_status"] = o.DhcpStatus
 	}
 	if o.ObservedAddresses != nil {
 		toSerialize["observed_addresses"] = o.ObservedAddresses

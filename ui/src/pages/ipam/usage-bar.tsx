@@ -4,6 +4,7 @@ import { usageParts } from './format';
 
 const SEGMENTS = [
   { key: 'used', label: 'used', className: 'bg-primary' },
+  { key: 'leased', label: 'leased', className: 'bg-primary/80' },
   { key: 'setAside', label: 'set aside', className: 'bg-primary/60' },
   { key: 'pool', label: 'in pools', className: 'bg-primary/25' },
 ] as const;

@@ -38,7 +38,7 @@ func setup(t *testing.T) fixture {
 	db := testsupport.OpenSchema(t, testSchema,
 		&tenant.Hive{}, &tenant.Swarm{}, &tenant.Bee{}, &tenant.Hypervisor{}, &tenant.AuditEvent{},
 		&tenant.IPNetwork{}, &tenant.IPNetworkCluster{}, &tenant.IPBlock{}, &tenant.IPAddress{},
-		&tenant.DHCPService{}, &tenant.DHCPServer{}, &tenant.DHCPSubnet{}, &tenant.DHCPPool{})
+		&tenant.DHCPService{}, &tenant.DHCPServer{}, &tenant.DHCPSubnet{}, &tenant.DHCPPool{}, &tenant.DHCPLease{})
 	if err := db.Exec(`TRUNCATE ip_networks, audit_events, hypervisors, hives CASCADE`).Error; err != nil {
 		t.Fatal(err)
 	}

@@ -32,6 +32,7 @@ func TestMain(m *testing.M) {
 		sshKeyTestSchema,
 		upgradeTestSchema,
 		socialTestSchema,
+		dhcpAgentTestSchema,
 	)
 	os.Exit(code)
 }

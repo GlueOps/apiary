@@ -47,7 +47,7 @@ export function DhcpDialog({
         label="Bridge"
         value={f.bridge}
         onChange={(bridge) => set({ bridge })}
-        hint="The host bridge Kea listens on."
+        hint="The host bridge Kea listens on. It needs an IPv4 address of its own, which need not be in a served block."
       />
       <CheckField
         label={`Ignore MAC addresses not starting with ${network.mac_prefix || 'the prefix'}`}

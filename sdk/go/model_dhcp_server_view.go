@@ -12,6 +12,7 @@ package apiary
 
 import (
 	"encoding/json"
+	"time"
 	"bytes"
 	"fmt"
 )
@@ -27,11 +28,18 @@ type DHCPServerView struct {
 	HaAddress *string `json:"ha_address,omitempty"`
 	HypervisorId string `json:"hypervisor_id"`
 	HypervisorName string `json:"hypervisor_name"`
+	// The agent serves exactly what is desired now. Always false for a standby until HA exists.
+	InSync bool `json:"in_sync"`
 	// Overrides the network's.
 	NextServer *string `json:"next_server,omitempty"`
 	Role string `json:"role"`
 	// Overrides the network's.
 	ServerIdentifier *string `json:"server_identifier,omitempty"`
+	// Empty until the agent reports.
+	Status *string `json:"status,omitempty"`
+	// When the status last changed.
+	StatusAt *time.Time `json:"status_at,omitempty"`
+	StatusDetail *string `json:"status_detail,omitempty"`
 }
 
 type _DHCPServerView DHCPServerView
@@ -40,10 +48,11 @@ type _DHCPServerView DHCPServerView
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewDHCPServerView(hypervisorId string, hypervisorName string, role string) *DHCPServerView {
+func NewDHCPServerView(hypervisorId string, hypervisorName string, inSync bool, role string) *DHCPServerView {
 	this := DHCPServerView{}
 	this.HypervisorId = hypervisorId
 	this.HypervisorName = hypervisorName
+	this.InSync = inSync
 	this.Role = role
 	return &this
 }
@@ -168,6 +177,30 @@ func (o *DHCPServerView) SetHypervisorName(v string) {
 	o.HypervisorName = v
 }
 
+// GetInSync returns the InSync field value
+func (o *DHCPServerView) GetInSync() bool {
+	if o == nil {
+		var ret bool
+		return ret
+	}
+
+	return o.InSync
+}
+
+// GetInSyncOk returns a tuple with the InSync field value
+// and a boolean to check if the value has been set.
+func (o *DHCPServerView) GetInSyncOk() (*bool, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.InSync, true
+}
+
+// SetInSync sets field value
+func (o *DHCPServerView) SetInSync(v bool) {
+	o.InSync = v
+}
+
 // GetNextServer returns the NextServer field value if set, zero value otherwise.
 func (o *DHCPServerView) GetNextServer() string {
 	if o == nil || IsNil(o.NextServer) {
@@ -256,6 +289,102 @@ func (o *DHCPServerView) SetServerIdentifier(v string) {
 	o.ServerIdentifier = &v
 }
 
+// GetStatus returns the Status field value if set, zero value otherwise.
+func (o *DHCPServerView) GetStatus() string {
+	if o == nil || IsNil(o.Status) {
+		var ret string
+		return ret
+	}
+	return *o.Status
+}
+
+// GetStatusOk returns a tuple with the Status field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *DHCPServerView) GetStatusOk() (*string, bool) {
+	if o == nil || IsNil(o.Status) {
+		return nil, false
+	}
+	return o.Status, true
+}
+
+// HasStatus returns a boolean if a field has been set.
+func (o *DHCPServerView) HasStatus() bool {
+	if o != nil && !IsNil(o.Status) {
+		return true
+	}
+
+	return false
+}
+
+// SetStatus gets a reference to the given string and assigns it to the Status field.
+func (o *DHCPServerView) SetStatus(v string) {
+	o.Status = &v
+}
+
+// GetStatusAt returns the StatusAt field value if set, zero value otherwise.
+func (o *DHCPServerView) GetStatusAt() time.Time {
+	if o == nil || IsNil(o.StatusAt) {
+		var ret time.Time
+		return ret
+	}
+	return *o.StatusAt
+}
+
+// GetStatusAtOk returns a tuple with the StatusAt field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *DHCPServerView) GetStatusAtOk() (*time.Time, bool) {
+	if o == nil || IsNil(o.StatusAt) {
+		return nil, false
+	}
+	return o.StatusAt, true
+}
+
+// HasStatusAt returns a boolean if a field has been set.
+func (o *DHCPServerView) HasStatusAt() bool {
+	if o != nil && !IsNil(o.StatusAt) {
+		return true
+	}
+
+	return false
+}
+
+// SetStatusAt gets a reference to the given time.Time and assigns it to the StatusAt field.
+func (o *DHCPServerView) SetStatusAt(v time.Time) {
+	o.StatusAt = &v
+}
+
+// GetStatusDetail returns the StatusDetail field value if set, zero value otherwise.
+func (o *DHCPServerView) GetStatusDetail() string {
+	if o == nil || IsNil(o.StatusDetail) {
+		var ret string
+		return ret
+	}
+	return *o.StatusDetail
+}
+
+// GetStatusDetailOk returns a tuple with the StatusDetail field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *DHCPServerView) GetStatusDetailOk() (*string, bool) {
+	if o == nil || IsNil(o.StatusDetail) {
+		return nil, false
+	}
+	return o.StatusDetail, true
+}
+
+// HasStatusDetail returns a boolean if a field has been set.
+func (o *DHCPServerView) HasStatusDetail() bool {
+	if o != nil && !IsNil(o.StatusDetail) {
+		return true
+	}
+
+	return false
+}
+
+// SetStatusDetail gets a reference to the given string and assigns it to the StatusDetail field.
+func (o *DHCPServerView) SetStatusDetail(v string) {
+	o.StatusDetail = &v
+}
+
 func (o DHCPServerView) MarshalJSON() ([]byte, error) {
 	toSerialize,err := o.ToMap()
 	if err != nil {
@@ -274,12 +403,22 @@ func (o DHCPServerView) ToMap() (map[string]interface{}, error) {
 	}
 	toSerialize["hypervisor_id"] = o.HypervisorId
 	toSerialize["hypervisor_name"] = o.HypervisorName
+	toSerialize["in_sync"] = o.InSync
 	if !IsNil(o.NextServer) {
 		toSerialize["next_server"] = o.NextServer
 	}
 	toSerialize["role"] = o.Role
 	if !IsNil(o.ServerIdentifier) {
 		toSerialize["server_identifier"] = o.ServerIdentifier
+	}
+	if !IsNil(o.Status) {
+		toSerialize["status"] = o.Status
+	}
+	if !IsNil(o.StatusAt) {
+		toSerialize["status_at"] = o.StatusAt
+	}
+	if !IsNil(o.StatusDetail) {
+		toSerialize["status_detail"] = o.StatusDetail
 	}
 	return toSerialize, nil
 }
@@ -291,6 +430,7 @@ func (o *DHCPServerView) UnmarshalJSON(data []byte) (err error) {
 	requiredProperties := []string{
 		"hypervisor_id",
 		"hypervisor_name",
+		"in_sync",
 		"role",
 	}
 

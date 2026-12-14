@@ -10,6 +10,8 @@ Method | HTTP request | Description
 [**FleetBeeAgentBinary**](FleetAPI.md#FleetBeeAgentBinary) | **Get** /api/v1/agent/dist/{os}/{arch} | Download the agent binary for one platform
 [**FleetBeeAgentDist**](FleetAPI.md#FleetBeeAgentDist) | **Get** /api/v1/agent/dist | What agent binaries this control plane can serve
 [**FleetBeeAppendLogs**](FleetAPI.md#FleetBeeAppendLogs) | **Post** /api/v1/agent/tasks/{id}/logs | Stream task output back to the control plane
+[**FleetBeeDhcp**](FleetAPI.md#FleetBeeDhcp) | **Get** /api/v1/agent/dhcp | Fetch what this host should serve with DHCP
+[**FleetBeeDhcpLeases**](FleetAPI.md#FleetBeeDhcpLeases) | **Post** /api/v1/agent/dhcp/leases | Report the leases this host&#39;s Kea holds
 [**FleetBeeEnrol**](FleetAPI.md#FleetBeeEnrol) | **Post** /api/v1/agent/enrol | Enrol a fleet agent into an organization
 [**FleetBeeFirewall**](FleetAPI.md#FleetBeeFirewall) | **Get** /api/v1/agent/firewall | Fetch the ruleset this host should enforce
 [**FleetBeeHeartbeat**](FleetAPI.md#FleetBeeHeartbeat) | **Post** /api/v1/agent/heartbeat | Report liveness and collect work
@@ -458,6 +460,133 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**LogsResponseBody**](LogsResponseBody.md)
+
+### Authorization
+
+[AgentKeySecret](../README.md#AgentKeySecret), [AgentKeyAuth](../README.md#AgentKeyAuth)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
+## FleetBeeDhcp
+
+> AgentDHCPResponseBody FleetBeeDhcp(ctx).Execute()
+
+Fetch what this host should serve with DHCP
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	openapiclient "github.com/glueops/apiary/sdk/go/apiary"
+)
+
+func main() {
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.FleetAPI.FleetBeeDhcp(context.Background()).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `FleetAPI.FleetBeeDhcp``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `FleetBeeDhcp`: AgentDHCPResponseBody
+	fmt.Fprintf(os.Stdout, "Response from `FleetAPI.FleetBeeDhcp`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+This endpoint does not need any parameter.
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiFleetBeeDhcpRequest struct via the builder pattern
+
+
+### Return type
+
+[**AgentDHCPResponseBody**](AgentDHCPResponseBody.md)
+
+### Authorization
+
+[AgentKeySecret](../README.md#AgentKeySecret), [AgentKeyAuth](../README.md#AgentKeyAuth)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
+## FleetBeeDhcpLeases
+
+> AgentDHCPLeasesResponseBody FleetBeeDhcpLeases(ctx).AgentDHCPLeasesRequestBody(agentDHCPLeasesRequestBody).Execute()
+
+Report the leases this host's Kea holds
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	openapiclient "github.com/glueops/apiary/sdk/go/apiary"
+)
+
+func main() {
+	agentDHCPLeasesRequestBody := *openapiclient.NewAgentDHCPLeasesRequestBody([]openapiclient.DHCPLeaseLine{*openapiclient.NewDHCPLeaseLine("Ip_example", "Mac_example", "State_example")}) // AgentDHCPLeasesRequestBody | 
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.FleetAPI.FleetBeeDhcpLeases(context.Background()).AgentDHCPLeasesRequestBody(agentDHCPLeasesRequestBody).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `FleetAPI.FleetBeeDhcpLeases``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `FleetBeeDhcpLeases`: AgentDHCPLeasesResponseBody
+	fmt.Fprintf(os.Stdout, "Response from `FleetAPI.FleetBeeDhcpLeases`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiFleetBeeDhcpLeasesRequest struct via the builder pattern
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **agentDHCPLeasesRequestBody** | [**AgentDHCPLeasesRequestBody**](AgentDHCPLeasesRequestBody.md) |  | 
+
+### Return type
+
+[**AgentDHCPLeasesResponseBody**](AgentDHCPLeasesResponseBody.md)
 
 ### Authorization
 

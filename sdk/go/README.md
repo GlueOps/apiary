@@ -137,6 +137,8 @@ Class | Method | HTTP request | Description
 *FleetAPI* | [**FleetBeeAgentBinary**](docs/FleetAPI.md#fleetbeeagentbinary) | **Get** /api/v1/agent/dist/{os}/{arch} | Download the agent binary for one platform
 *FleetAPI* | [**FleetBeeAgentDist**](docs/FleetAPI.md#fleetbeeagentdist) | **Get** /api/v1/agent/dist | What agent binaries this control plane can serve
 *FleetAPI* | [**FleetBeeAppendLogs**](docs/FleetAPI.md#fleetbeeappendlogs) | **Post** /api/v1/agent/tasks/{id}/logs | Stream task output back to the control plane
+*FleetAPI* | [**FleetBeeDhcp**](docs/FleetAPI.md#fleetbeedhcp) | **Get** /api/v1/agent/dhcp | Fetch what this host should serve with DHCP
+*FleetAPI* | [**FleetBeeDhcpLeases**](docs/FleetAPI.md#fleetbeedhcpleases) | **Post** /api/v1/agent/dhcp/leases | Report the leases this host&#39;s Kea holds
 *FleetAPI* | [**FleetBeeEnrol**](docs/FleetAPI.md#fleetbeeenrol) | **Post** /api/v1/agent/enrol | Enrol a fleet agent into an organization
 *FleetAPI* | [**FleetBeeFirewall**](docs/FleetAPI.md#fleetbeefirewall) | **Get** /api/v1/agent/firewall | Fetch the ruleset this host should enforce
 *FleetAPI* | [**FleetBeeHeartbeat**](docs/FleetAPI.md#fleetbeeheartbeat) | **Post** /api/v1/agent/heartbeat | Report liveness and collect work
@@ -235,6 +237,9 @@ Class | Method | HTTP request | Description
  - [AcknowledgeMaintenanceResponseBody](docs/AcknowledgeMaintenanceResponseBody.md)
  - [AddSetElementRequestBody](docs/AddSetElementRequestBody.md)
  - [AgentBuildView](docs/AgentBuildView.md)
+ - [AgentDHCPLeasesRequestBody](docs/AgentDHCPLeasesRequestBody.md)
+ - [AgentDHCPLeasesResponseBody](docs/AgentDHCPLeasesResponseBody.md)
+ - [AgentDHCPResponseBody](docs/AgentDHCPResponseBody.md)
  - [AgentDistResponseBody](docs/AgentDistResponseBody.md)
  - [AgentFirewallResponseBody](docs/AgentFirewallResponseBody.md)
  - [AgentMembershipResponseBody](docs/AgentMembershipResponseBody.md)
@@ -269,6 +274,13 @@ Class | Method | HTTP request | Description
  - [CredentialCreation](docs/CredentialCreation.md)
  - [CredentialDescriptor](docs/CredentialDescriptor.md)
  - [CredentialParameter](docs/CredentialParameter.md)
+ - [DHCPDesired](docs/DHCPDesired.md)
+ - [DHCPDesiredPool](docs/DHCPDesiredPool.md)
+ - [DHCPDesiredReservation](docs/DHCPDesiredReservation.md)
+ - [DHCPDesiredSubnet](docs/DHCPDesiredSubnet.md)
+ - [DHCPDesiredView](docs/DHCPDesiredView.md)
+ - [DHCPLeaseLine](docs/DHCPLeaseLine.md)
+ - [DHCPLeaseView](docs/DHCPLeaseView.md)
  - [DHCPPool](docs/DHCPPool.md)
  - [DHCPServerBody](docs/DHCPServerBody.md)
  - [DHCPServerView](docs/DHCPServerView.md)

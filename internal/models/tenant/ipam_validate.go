@@ -274,14 +274,16 @@ type IPBlockUsage struct {
 	Reserved      int
 	ReservedInUse int
 	// Pool is what the pools could lease to anyone, not counting addresses
-	// already listed. How much of it is leased comes from the DHCP servers.
-	Pool int
+	// already listed. PoolLeased is how much of it the primary DHCP server
+	// last reported as leased.
+	Pool       int
+	PoolLeased int
 
 	Free int
 }
 
 // Used is what something has now, or could have at any moment.
-func (u IPBlockUsage) Used() int { return u.Gateway + u.Static + u.ReservedInUse }
+func (u IPBlockUsage) Used() int { return u.Gateway + u.Static + u.ReservedInUse + u.PoolLeased }
 
 // BlockUsage counts b, pools included when DHCP serves it. A malformed block
 // counts as empty rather than failing: it is validated elsewhere.
@@ -330,6 +332,18 @@ func BlockUsage(b *IPBlock) IPBlockUsage {
 				}
 			}
 			u.Pool += n
+			// A lease counts once, and only where nothing above already
+			// counted its address: a reservation's lease is the reservation.
+			for _, l := range b.Leases {
+				ip, err := netip.ParseAddr(l.IP)
+				if err != nil || l.State != DHCPLeaseAssigned || listed[ipUint(ip)] {
+					continue
+				}
+				if v := ipUint(ip); v >= ipUint(lo) && v <= ipUint(hi) {
+					listed[v] = true
+					u.PoolLeased++
+				}
+			}
 		}
 	}
 	u.Free = max(u.Usable-u.Gateway-u.Static-u.Held-u.Reserved-u.Pool, 0)

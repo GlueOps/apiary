@@ -8,17 +8,18 @@ Name | Type | Description | Notes
 **Gateway** | **int64** |  | 
 **Held** | **int64** |  | 
 **Pool** | **int64** | What DHCP pools could lease to anyone. | 
+**PoolLeased** | **int64** | Of the pool, what the primary DHCP server last reported as leased. | 
 **Reserved** | **int64** | DHCP addresses handed to a MAC. | 
 **ReservedInUse** | **int64** | Of those, how many a VM has. | 
 **Static** | **int64** |  | 
 **Usable** | **int64** | Every address but the block&#39;s first and last. | 
-**Used** | **int64** | Gateway, static and DHCP addresses in use. Pool leases are not counted until the DHCP servers report them. | 
+**Used** | **int64** | Gateway, static, reserved addresses a VM has, and leased pool addresses. | 
 
 ## Methods
 
 ### NewIPAMUsage
 
-`func NewIPAMUsage(free int64, gateway int64, held int64, pool int64, reserved int64, reservedInUse int64, static int64, usable int64, used int64, ) *IPAMUsage`
+`func NewIPAMUsage(free int64, gateway int64, held int64, pool int64, poolLeased int64, reserved int64, reservedInUse int64, static int64, usable int64, used int64, ) *IPAMUsage`
 
 NewIPAMUsage instantiates a new IPAMUsage object
 This constructor will assign default values to properties that have it defined,
@@ -111,6 +112,26 @@ and a boolean to check if the value has been set.
 `func (o *IPAMUsage) SetPool(v int64)`
 
 SetPool sets Pool field to given value.
+
+
+### GetPoolLeased
+
+`func (o *IPAMUsage) GetPoolLeased() int64`
+
+GetPoolLeased returns the PoolLeased field if non-nil, zero value otherwise.
+
+### GetPoolLeasedOk
+
+`func (o *IPAMUsage) GetPoolLeasedOk() (*int64, bool)`
+
+GetPoolLeasedOk returns a tuple with the PoolLeased field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetPoolLeased
+
+`func (o *IPAMUsage) SetPoolLeased(v int64)`
+
+SetPoolLeased sets PoolLeased field to given value.
 
 
 ### GetReserved

@@ -30,6 +30,7 @@ import (
 
 	"github.com/glueops/apiary-agent/internal/firewall"
 	"github.com/glueops/apiary-agent/internal/fleetops"
+	"github.com/glueops/apiary-agent/internal/kea"
 	"github.com/glueops/apiary-agent/internal/selfupgrade"
 	"github.com/glueops/apiary-agent/internal/store"
 	apiary "github.com/glueops/apiary/sdk/go"
@@ -82,6 +83,10 @@ type Options struct {
 	// that would not start without a hypervisor could not be deployed ahead of
 	// one.
 	Fleet fleetops.Deps
+
+	// DHCP is Kea on this host. Nil means the real one, driven through
+	// FirewallRunner.
+	DHCP DHCPHost
 }
 
 type Bee struct {
@@ -124,6 +129,11 @@ type Bee struct {
 	// hold.
 	desiredFirewall atomic.Value
 
+	// dhcp is what this process has established about Kea here, and
+	// desiredDHCP what the last heartbeat said. Nil means hold.
+	dhcp        dhcpState
+	desiredDHCP atomic.Value
+
 	// sendDigest is cleared the first time a control plane rejects the agent
 	// digest as an unknown field, which is how an older server answers a newer
 	// agent. Starts true.
@@ -140,6 +150,9 @@ func New(opts Options, executors map[string]Executor) *Bee {
 	}
 	if opts.FirewallRunner == nil {
 		opts.FirewallRunner = firewall.OSRunner{}
+	}
+	if opts.DHCP == nil {
+		opts.DHCP = kea.NewHost(opts.FirewallRunner)
 	}
 	if opts.IdleBackoff <= 0 {
 		opts.IdleBackoff = 2 * time.Second
@@ -222,6 +235,15 @@ func (b *Bee) reportLoop(ctx context.Context) {
 			release()
 		}
 
+		// DHCP after membership: a host joining a cluster should do that first,
+		// and Kea on it is independent of both. Held alive for the length of an
+		// apt install on a slow mirror.
+		if d, _ := b.desiredDHCP.Load().(*desiredDHCP); d != nil {
+			release := b.notify.holdReportAlive(ctx, dhcpHoldMax)
+			b.convergeDHCP(ctx, d, time.Now())
+			release()
+		}
+
 		// EVERY cycle, not only while a composition is being converged. The drift
 		// it repairs is on a member that is already converged by every measure
 		// convergence has — its files and pmxcfs agree with the composition; only
@@ -300,6 +322,16 @@ func (b *Bee) heartbeatLocked(ctx context.Context, o heartbeatOpts) (bool, error
 	if rev, digest := b.firewall.get(); rev > 0 && digest != "" {
 		body.SetAppliedFirewallRevision(int64(rev))
 		body.SetAppliedFirewallDigest(digest)
+	}
+	// What Kea here is doing, once this process has established anything.
+	if digest, status, detail := b.dhcp.report(); status != "" {
+		body.SetDhcpStatus(status)
+		if digest != "" {
+			body.SetAppliedDhcpDigest(digest)
+		}
+		if detail != "" {
+			body.SetDhcpDetail(detail)
+		}
 	}
 	// What this host is actually running, counted from /etc/pve.
 	//
@@ -462,6 +494,14 @@ func (b *Bee) heartbeatLocked(ctx context.Context, o heartbeatOpts) (bool, error
 		// Clearing is what HOLD actually means here: do nothing, rather than keep
 		// acting on an instruction that has been withdrawn.
 		b.desiredMembership.Store((*desiredMembership)(nil))
+	}
+
+	// Absent means HOLD, the same as above. Only role "none" stops a Kea, and
+	// the control plane sends it only after a lookup that succeeded.
+	if d, ok := res.GetDhcpOk(); ok && d != nil {
+		b.desiredDHCP.Store(&desiredDHCP{role: d.GetRole(), digest: d.GetDigest()})
+	} else {
+		b.desiredDHCP.Store((*desiredDHCP)(nil))
 	}
 
 	task, ok := res.GetTaskOk()

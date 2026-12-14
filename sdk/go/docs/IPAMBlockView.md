@@ -10,13 +10,14 @@ Name | Type | Description | Notes
 **Dhcp** | Pointer to [**DHCPSubnetView**](DHCPSubnetView.md) | How DHCP serves this block. Absent when it does not. | [optional] 
 **Gateway** | **string** |  | 
 **Id** | **string** |  | 
+**Leases** | [**[]DHCPLeaseView**](DHCPLeaseView.md) | What the primary DHCP server last reported. See the network&#39;s leases_reported_at for how recent. | 
 **Usage** | [**IPAMUsage**](IPAMUsage.md) |  | 
 
 ## Methods
 
 ### NewIPAMBlockView
 
-`func NewIPAMBlockView(addresses []IPAMAddressView, cidr string, gateway string, id string, usage IPAMUsage, ) *IPAMBlockView`
+`func NewIPAMBlockView(addresses []IPAMAddressView, cidr string, gateway string, id string, leases []DHCPLeaseView, usage IPAMUsage, ) *IPAMBlockView`
 
 NewIPAMBlockView instantiates a new IPAMBlockView object
 This constructor will assign default values to properties that have it defined,
@@ -171,6 +172,36 @@ and a boolean to check if the value has been set.
 SetId sets Id field to given value.
 
 
+### GetLeases
+
+`func (o *IPAMBlockView) GetLeases() []DHCPLeaseView`
+
+GetLeases returns the Leases field if non-nil, zero value otherwise.
+
+### GetLeasesOk
+
+`func (o *IPAMBlockView) GetLeasesOk() (*[]DHCPLeaseView, bool)`
+
+GetLeasesOk returns a tuple with the Leases field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetLeases
+
+`func (o *IPAMBlockView) SetLeases(v []DHCPLeaseView)`
+
+SetLeases sets Leases field to given value.
+
+
+### SetLeasesNil
+
+`func (o *IPAMBlockView) SetLeasesNil(b bool)`
+
+ SetLeasesNil sets the value for Leases to be an explicit nil
+
+### UnsetLeases
+`func (o *IPAMBlockView) UnsetLeases()`
+
+UnsetLeases ensures that no value is present for Leases, not even an explicit nil
 ### GetUsage
 
 `func (o *IPAMBlockView) GetUsage() IPAMUsage`

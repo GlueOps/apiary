@@ -6,7 +6,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **Schema** | Pointer to **string** | A URL to the JSON Schema for this object. | [optional] [readonly] 
 **BootFile** | Pointer to **string** | Offered to UEFI x86-64 clients. | [optional] 
-**Bridge** | Pointer to **string** | The host bridge Kea listens on. | [optional] [default to "vmbr_public"]
+**Bridge** | Pointer to **string** | The host bridge Kea listens on. It needs an IPv4 address of some kind, not necessarily in a served block, or Kea cannot open a socket on it. | [optional] [default to "vmbr_public"]
 **MacFilter** | Pointer to **bool** | Ignore any client whose MAC does not start with the network&#39;s prefix. | [optional] 
 **NextServer** | Pointer to **string** | Where network boot fetches its file from. | [optional] 
 **ServerIdentifier** | Pointer to **string** | The DHCP server identifier option. Empty lets Kea choose. | [optional] 

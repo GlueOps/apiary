@@ -60,6 +60,7 @@ func main() {
 		&tenant.DHCPServer{},
 		&tenant.DHCPSubnet{},
 		&tenant.DHCPPool{},
+		&tenant.DHCPLease{},
 	)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "failed to load gorm schema: %v\n", err)

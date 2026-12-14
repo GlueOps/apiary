@@ -6,6 +6,8 @@
 package ipam
 
 import (
+	"time"
+
 	"context"
 	"errors"
 	"log/slog"
@@ -49,14 +51,15 @@ type IPAMUsage struct {
 	Reserved      int `json:"reserved" doc:"DHCP addresses handed to a MAC."`
 	ReservedInUse int `json:"reserved_in_use" doc:"Of those, how many a VM has."`
 	Pool          int `json:"pool" doc:"What DHCP pools could lease to anyone."`
+	PoolLeased    int `json:"pool_leased" doc:"Of the pool, what the primary DHCP server last reported as leased."`
 	Free          int `json:"free"`
-	Used          int `json:"used" doc:"Gateway, static and DHCP addresses in use. Pool leases are not counted until the DHCP servers report them."`
+	Used          int `json:"used" doc:"Gateway, static, reserved addresses a VM has, and leased pool addresses."`
 }
 
 func usageView(u tenant.IPBlockUsage) IPAMUsage {
 	return IPAMUsage{
 		Usable: u.Usable, Gateway: u.Gateway, Static: u.Static, Held: u.Held, Reserved: u.Reserved,
-		ReservedInUse: u.ReservedInUse, Pool: u.Pool, Free: u.Free, Used: u.Used(),
+		ReservedInUse: u.ReservedInUse, Pool: u.Pool, PoolLeased: u.PoolLeased, Free: u.Free, Used: u.Used(),
 	}
 }
 
@@ -68,6 +71,7 @@ func (u *IPAMUsage) add(o IPAMUsage) {
 	u.Reserved += o.Reserved
 	u.ReservedInUse += o.ReservedInUse
 	u.Pool += o.Pool
+	u.PoolLeased += o.PoolLeased
 	u.Free += o.Free
 	u.Used += o.Used
 }
@@ -79,6 +83,18 @@ type IPAMAddressView struct {
 	MAC        string `json:"mac,omitempty"`
 	AssignedTo string `json:"assigned_to,omitempty"`
 	InUse      bool   `json:"in_use"`
+}
+
+// DHCPLeaseView is a lease the primary DHCP server reported. The hostname is
+// what the client said, sanitised: show it as text.
+type DHCPLeaseView struct {
+	IP        string     `json:"ip"`
+	MAC       string     `json:"mac"`
+	ClientID  string     `json:"client_id,omitempty" doc:"Option 61, as hex."`
+	DUID      string     `json:"duid,omitempty" doc:"The DUID inside an RFC 4361 client identifier, as hex."`
+	Hostname  string     `json:"hostname,omitempty"`
+	State     string     `json:"state" enum:"assigned,declined"`
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
 }
 
 type DHCPPool struct {
@@ -103,10 +119,11 @@ type IPAMBlockView struct {
 	Usage       IPAMUsage         `json:"usage"`
 	Addresses   []IPAMAddressView `json:"addresses"`
 	DHCP        *DHCPSubnetView   `json:"dhcp,omitempty" doc:"How DHCP serves this block. Absent when it does not."`
+	Leases      []DHCPLeaseView   `json:"leases" doc:"What the primary DHCP server last reported. See the network's leases_reported_at for how recent."`
 }
 
 type DHCPSettings struct {
-	Bridge           string `json:"bridge,omitempty" maxLength:"15" default:"vmbr_public" doc:"The host bridge Kea listens on."`
+	Bridge           string `json:"bridge,omitempty" maxLength:"15" default:"vmbr_public" doc:"The host bridge Kea listens on. It needs an IPv4 address of some kind, not necessarily in a served block, or Kea cannot open a socket on it."`
 	MACFilter        bool   `json:"mac_filter,omitempty" doc:"Ignore any client whose MAC does not start with the network's prefix."`
 	ServerIdentifier string `json:"server_identifier,omitempty" maxLength:"15" doc:"The DHCP server identifier option. Empty lets Kea choose."`
 	NextServer       string `json:"next_server,omitempty" maxLength:"15" doc:"Where network boot fetches its file from."`
@@ -133,17 +150,24 @@ type DHCPServerBody struct {
 type DHCPServerView struct {
 	DHCPServerBody
 	HypervisorName string `json:"hypervisor_name"`
+
+	// What the server's agent last reported.
+	Status       string     `json:"status,omitempty" doc:"Empty until the agent reports."`
+	StatusDetail string     `json:"status_detail,omitempty"`
+	StatusAt     *time.Time `json:"status_at,omitempty" doc:"When the status last changed."`
+	InSync       bool       `json:"in_sync" doc:"The agent serves exactly what is desired now. Always false for a standby until HA exists."`
 }
 
 type IPAMNetworkView struct {
 	IPAMNetworkSettings
-	ID          string            `json:"id" format:"uuid"`
-	Clusters    []IPAMClusterView `json:"clusters"`
-	Blocks      []IPAMBlockView   `json:"blocks"`
-	Usage       IPAMUsage         `json:"usage" doc:"Every block's, added up."`
-	DHCP        *DHCPSettings     `json:"dhcp,omitempty" doc:"Absent when DHCP is off on this network."`
-	DHCPServers []DHCPServerView  `json:"dhcp_servers"`
-	Warnings    []string          `json:"warnings"`
+	ID               string            `json:"id" format:"uuid"`
+	Clusters         []IPAMClusterView `json:"clusters"`
+	Blocks           []IPAMBlockView   `json:"blocks"`
+	Usage            IPAMUsage         `json:"usage" doc:"Every block's, added up."`
+	DHCP             *DHCPSettings     `json:"dhcp,omitempty" doc:"Absent when DHCP is off on this network."`
+	DHCPServers      []DHCPServerView  `json:"dhcp_servers"`
+	LeasesReportedAt *time.Time        `json:"leases_reported_at,omitempty" doc:"When the primary last reported its leases. Absent when it never has."`
+	Warnings         []string          `json:"warnings"`
 }
 
 func toView(n tenant.IPNetwork, counts map[uuid.UUID]int) IPAMNetworkView {
@@ -153,6 +177,7 @@ func toView(n tenant.IPNetwork, counts map[uuid.UUID]int) IPAMNetworkView {
 			Name: n.Name, Description: n.Description, Isolated: n.Isolated, MACPrefix: n.MACPrefix,
 		},
 		Clusters: []IPAMClusterView{}, Blocks: []IPAMBlockView{}, DHCPServers: []DHCPServerView{},
+		LeasesReportedAt: n.LeasesReportedAt,
 	}
 	total := 0
 	for _, c := range n.Clusters {
@@ -173,7 +198,14 @@ func toView(n tenant.IPNetwork, counts map[uuid.UUID]int) IPAMNetworkView {
 		sv := DHCPServerView{DHCPServerBody: DHCPServerBody{
 			HypervisorID: s.HypervisorID.String(), Role: s.Role, HAAddress: s.HAAddress,
 			Bridge: s.Bridge, ServerIdentifier: s.ServerIdentifier, NextServer: s.NextServer,
-		}}
+		},
+			Status: s.Status, StatusDetail: s.StatusDetail, StatusAt: s.StatusAt,
+		}
+		if s.Role == tenant.DHCPRolePrimary && s.AppliedDigest != "" {
+			if d, err := tenant.BuildDHCPDesired(&n, &s); err == nil {
+				sv.InSync = s.AppliedDigest == d.Digest()
+			}
+		}
 		if h := s.Hypervisor; h != nil {
 			sv.HypervisorName = h.Address
 			if h.Name != nil {
@@ -187,6 +219,13 @@ func toView(n tenant.IPNetwork, counts map[uuid.UUID]int) IPAMNetworkView {
 		bv := IPAMBlockView{
 			ID: b.ID.String(), CIDR: b.CIDR, Gateway: b.Gateway, Description: b.Description,
 			Usage: usageView(tenant.BlockUsage(b)), Addresses: []IPAMAddressView{},
+			Leases: []DHCPLeaseView{},
+		}
+		for _, l := range b.Leases {
+			bv.Leases = append(bv.Leases, DHCPLeaseView{
+				IP: l.IP, MAC: l.MAC, ClientID: l.ClientID, DUID: l.DUID,
+				Hostname: l.Hostname, State: l.State, ExpiresAt: l.ExpiresAt,
+			})
 		}
 		for _, a := range b.Addresses {
 			bv.Addresses = append(bv.Addresses, IPAMAddressView{

@@ -12,6 +12,7 @@ package apiary
 
 import (
 	"encoding/json"
+	"time"
 	"bytes"
 	"fmt"
 )
@@ -32,6 +33,8 @@ type IPAMNetworkView struct {
 	Id string `json:"id"`
 	// Nobody else is on this segment. Without this, DHCP pools and network boot need the MAC filter.
 	Isolated *bool `json:"isolated,omitempty"`
+	// When the primary last reported its leases. Absent when it never has.
+	LeasesReportedAt *time.Time `json:"leases_reported_at,omitempty"`
 	// The three octets guest MACs start with. DHCP addresses generate theirs from it.
 	MacPrefix *string `json:"mac_prefix,omitempty"`
 	Name string `json:"name"`
@@ -296,6 +299,38 @@ func (o *IPAMNetworkView) SetIsolated(v bool) {
 	o.Isolated = &v
 }
 
+// GetLeasesReportedAt returns the LeasesReportedAt field value if set, zero value otherwise.
+func (o *IPAMNetworkView) GetLeasesReportedAt() time.Time {
+	if o == nil || IsNil(o.LeasesReportedAt) {
+		var ret time.Time
+		return ret
+	}
+	return *o.LeasesReportedAt
+}
+
+// GetLeasesReportedAtOk returns a tuple with the LeasesReportedAt field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *IPAMNetworkView) GetLeasesReportedAtOk() (*time.Time, bool) {
+	if o == nil || IsNil(o.LeasesReportedAt) {
+		return nil, false
+	}
+	return o.LeasesReportedAt, true
+}
+
+// HasLeasesReportedAt returns a boolean if a field has been set.
+func (o *IPAMNetworkView) HasLeasesReportedAt() bool {
+	if o != nil && !IsNil(o.LeasesReportedAt) {
+		return true
+	}
+
+	return false
+}
+
+// SetLeasesReportedAt gets a reference to the given time.Time and assigns it to the LeasesReportedAt field.
+func (o *IPAMNetworkView) SetLeasesReportedAt(v time.Time) {
+	o.LeasesReportedAt = &v
+}
+
 // GetMacPrefix returns the MacPrefix field value if set, zero value otherwise.
 func (o *IPAMNetworkView) GetMacPrefix() string {
 	if o == nil || IsNil(o.MacPrefix) {
@@ -433,6 +468,9 @@ func (o IPAMNetworkView) ToMap() (map[string]interface{}, error) {
 	toSerialize["id"] = o.Id
 	if !IsNil(o.Isolated) {
 		toSerialize["isolated"] = o.Isolated
+	}
+	if !IsNil(o.LeasesReportedAt) {
+		toSerialize["leases_reported_at"] = o.LeasesReportedAt
 	}
 	if !IsNil(o.MacPrefix) {
 		toSerialize["mac_prefix"] = o.MacPrefix
