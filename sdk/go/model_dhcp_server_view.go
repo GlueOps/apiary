@@ -24,11 +24,17 @@ var _ MappedNullable = &DHCPServerView{}
 type DHCPServerView struct {
 	// Overrides the network's.
 	Bridge *string `json:"bridge,omitempty"`
-	// Where the peer reaches this server for lease sync. Required for a pair.
+	// Where the partner reaches this server's HA listener, on TCP 8001. Must be an address on this host. Required for a pair.
 	HaAddress *string `json:"ha_address,omitempty"`
+	// This server's agent has reported its HA certificate. A pair runs once both have.
+	HaCertReported bool `json:"ha_cert_reported"`
+	// This server's Kea cannot reach its partner's HA listener.
+	HaPartnerUnreachable bool `json:"ha_partner_unreachable"`
+	// Kea's HA state on this server, e.g. hot-standby or partner-down. Absent when not running in a pair.
+	HaState *string `json:"ha_state,omitempty"`
 	HypervisorId string `json:"hypervisor_id"`
 	HypervisorName string `json:"hypervisor_name"`
-	// The agent serves exactly what is desired now. Always false for a standby until HA exists.
+	// The agent serves exactly what is desired now. False for a standby until its pair is ready.
 	InSync bool `json:"in_sync"`
 	// Overrides the network's.
 	NextServer *string `json:"next_server,omitempty"`
@@ -48,8 +54,10 @@ type _DHCPServerView DHCPServerView
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewDHCPServerView(hypervisorId string, hypervisorName string, inSync bool, role string) *DHCPServerView {
+func NewDHCPServerView(haCertReported bool, haPartnerUnreachable bool, hypervisorId string, hypervisorName string, inSync bool, role string) *DHCPServerView {
 	this := DHCPServerView{}
+	this.HaCertReported = haCertReported
+	this.HaPartnerUnreachable = haPartnerUnreachable
 	this.HypervisorId = hypervisorId
 	this.HypervisorName = hypervisorName
 	this.InSync = inSync
@@ -127,6 +135,86 @@ func (o *DHCPServerView) HasHaAddress() bool {
 // SetHaAddress gets a reference to the given string and assigns it to the HaAddress field.
 func (o *DHCPServerView) SetHaAddress(v string) {
 	o.HaAddress = &v
+}
+
+// GetHaCertReported returns the HaCertReported field value
+func (o *DHCPServerView) GetHaCertReported() bool {
+	if o == nil {
+		var ret bool
+		return ret
+	}
+
+	return o.HaCertReported
+}
+
+// GetHaCertReportedOk returns a tuple with the HaCertReported field value
+// and a boolean to check if the value has been set.
+func (o *DHCPServerView) GetHaCertReportedOk() (*bool, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.HaCertReported, true
+}
+
+// SetHaCertReported sets field value
+func (o *DHCPServerView) SetHaCertReported(v bool) {
+	o.HaCertReported = v
+}
+
+// GetHaPartnerUnreachable returns the HaPartnerUnreachable field value
+func (o *DHCPServerView) GetHaPartnerUnreachable() bool {
+	if o == nil {
+		var ret bool
+		return ret
+	}
+
+	return o.HaPartnerUnreachable
+}
+
+// GetHaPartnerUnreachableOk returns a tuple with the HaPartnerUnreachable field value
+// and a boolean to check if the value has been set.
+func (o *DHCPServerView) GetHaPartnerUnreachableOk() (*bool, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.HaPartnerUnreachable, true
+}
+
+// SetHaPartnerUnreachable sets field value
+func (o *DHCPServerView) SetHaPartnerUnreachable(v bool) {
+	o.HaPartnerUnreachable = v
+}
+
+// GetHaState returns the HaState field value if set, zero value otherwise.
+func (o *DHCPServerView) GetHaState() string {
+	if o == nil || IsNil(o.HaState) {
+		var ret string
+		return ret
+	}
+	return *o.HaState
+}
+
+// GetHaStateOk returns a tuple with the HaState field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *DHCPServerView) GetHaStateOk() (*string, bool) {
+	if o == nil || IsNil(o.HaState) {
+		return nil, false
+	}
+	return o.HaState, true
+}
+
+// HasHaState returns a boolean if a field has been set.
+func (o *DHCPServerView) HasHaState() bool {
+	if o != nil && !IsNil(o.HaState) {
+		return true
+	}
+
+	return false
+}
+
+// SetHaState gets a reference to the given string and assigns it to the HaState field.
+func (o *DHCPServerView) SetHaState(v string) {
+	o.HaState = &v
 }
 
 // GetHypervisorId returns the HypervisorId field value
@@ -401,6 +489,11 @@ func (o DHCPServerView) ToMap() (map[string]interface{}, error) {
 	if !IsNil(o.HaAddress) {
 		toSerialize["ha_address"] = o.HaAddress
 	}
+	toSerialize["ha_cert_reported"] = o.HaCertReported
+	toSerialize["ha_partner_unreachable"] = o.HaPartnerUnreachable
+	if !IsNil(o.HaState) {
+		toSerialize["ha_state"] = o.HaState
+	}
 	toSerialize["hypervisor_id"] = o.HypervisorId
 	toSerialize["hypervisor_name"] = o.HypervisorName
 	toSerialize["in_sync"] = o.InSync
@@ -428,6 +521,8 @@ func (o *DHCPServerView) UnmarshalJSON(data []byte) (err error) {
 	// by unmarshalling the object into a generic map with string keys and checking
 	// that every required field exists as a key in the generic map.
 	requiredProperties := []string{
+		"ha_cert_reported",
+		"ha_partner_unreachable",
 		"hypervisor_id",
 		"hypervisor_name",
 		"in_sync",

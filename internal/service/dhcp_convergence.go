@@ -23,7 +23,7 @@ func (s *FleetService) DesiredDHCPFor(ctx context.Context, sess *BeeSession) (*r
 	if err != nil {
 		return nil, err
 	}
-	return repo.DHCPAssignmentForBee(ctx, db, sess.Bee.ID)
+	return repo.DHCPAssignmentForBee(ctx, db, sess.Bee.ID, time.Now())
 }
 
 // RecordDHCPReport stores what an agent says about its Kea. An agent that
@@ -36,6 +36,9 @@ func (s *FleetService) RecordDHCPReport(ctx context.Context, sess *BeeSession, r
 	if r.Status == "" || !slices.Contains(tenant.DHCPStatuses, r.Status) {
 		return nil
 	}
+	if r.HAState != "" && !slices.Contains(tenant.DHCPHAStates, r.HAState) {
+		r.HAState = ""
+	}
 	db, err := s.dbFor(ctx, sess.OrganizationID.String())
 	if err != nil {
 		return err
@@ -43,7 +46,19 @@ func (s *FleetService) RecordDHCPReport(ctx context.Context, sess *BeeSession, r
 	return repo.RecordDHCPReport(ctx, db, sess.Bee.ID, r, time.Now())
 }
 
-// ReplaceDHCPLeases stores the leases a primary DHCP server reports.
+// SetDHCPHACert stores the HA certificate an agent made for its own server.
+func (s *FleetService) SetDHCPHACert(ctx context.Context, sess *BeeSession, certPEM string) (string, error) {
+	if sess == nil || sess.Bee == nil {
+		return "", repo.ErrBeeNotFound
+	}
+	db, err := s.dbFor(ctx, sess.OrganizationID.String())
+	if err != nil {
+		return "", err
+	}
+	return repo.SetDHCPHACert(ctx, db, sess.Bee.ID, certPEM, time.Now())
+}
+
+// ReplaceDHCPLeases stores the leases a serving DHCP server reports.
 func (s *FleetService) ReplaceDHCPLeases(
 	ctx context.Context, sess *BeeSession, leases []repo.DHCPLeaseReport,
 ) (kept, dropped int, err error) {

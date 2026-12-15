@@ -6,6 +6,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **BootFile** | Pointer to **string** | Offered to UEFI x86-64 clients; only ever set on a guarded network. | [optional] 
 **Bridge** | **string** | The host bridge Kea listens on. | 
+**Ha** | Pointer to [**DHCPDesiredHA**](DHCPDesiredHA.md) | Present when this server is one of a ready hot-standby pair. | [optional] 
 **MacPrefix** | Pointer to **string** | When set, pools and network boot answer only clients whose MAC starts with these three octets. | [optional] 
 **NetworkId** | **string** |  | 
 **NextServer** | Pointer to **string** |  | [optional] 
@@ -75,6 +76,31 @@ and a boolean to check if the value has been set.
 
 SetBridge sets Bridge field to given value.
 
+
+### GetHa
+
+`func (o *DHCPDesired) GetHa() DHCPDesiredHA`
+
+GetHa returns the Ha field if non-nil, zero value otherwise.
+
+### GetHaOk
+
+`func (o *DHCPDesired) GetHaOk() (*DHCPDesiredHA, bool)`
+
+GetHaOk returns a tuple with the Ha field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetHa
+
+`func (o *DHCPDesired) SetHa(v DHCPDesiredHA)`
+
+SetHa sets Ha field to given value.
+
+### HasHa
+
+`func (o *DHCPDesired) HasHa() bool`
+
+HasHa returns a boolean if a field has been set.
 
 ### GetMacPrefix
 

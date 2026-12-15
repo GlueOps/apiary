@@ -28,6 +28,9 @@ const (
 	StatusInvalidConfig      = "invalid_config"
 	StatusApplyFailed        = "apply_failed"
 	StatusForeignConfig      = "foreign_config"
+	StatusWaitingForPeer     = "waiting_for_peer"
+	StatusPartnerUnreachable = "partner_unreachable"
+	StatusHAAddress          = "ha_address_unusable"
 )
 
 const (
@@ -59,15 +62,31 @@ type Host struct {
 	command func(ctx context.Context, socket, cmd string, args any) (*response, error)
 	settle  time.Duration
 	now     func() time.Time
+
+	ids     *Identities
+	hasAddr func(ip string) (bool, error)
+	probe   func(ctx context.Context, ha HA) error
 }
 
 // NewHost is Kea as Debian installs it.
 func NewHost(r Runner) *Host {
-	return &Host{
+	h := &Host{
 		Runner: r, ConfPath: "/etc/kea/kea-dhcp4.conf", Socket: SocketPath,
 		lookPath: exec.LookPath, bridge: bridgeState, chown: chownToKea, command: command,
 		settle: 10 * time.Second, now: time.Now,
+		ids: NewIdentities(), hasAddr: addrOnHost,
 	}
+	h.probe = h.probePeer
+	return h
+}
+
+// Identity is this host's HA certificate, made the first time it is asked
+// for. Making one needs Kea installed: the files belong to its group.
+func (h *Host) Identity(ctx context.Context) (Identity, error) {
+	if r, ok := h.ensureKea(ctx); !ok {
+		return Identity{}, errors.New(r.Detail)
+	}
+	return h.ids.Ensure()
 }
 
 // Result is what Apply did, for the control plane.
@@ -106,6 +125,15 @@ func (h *Host) Apply(ctx context.Context, d Desired, digest string) Result {
 		return fail(StatusApplyFailed, "could not read %s: %v", h.ConfPath, err)
 	} else if !owned {
 		return fail(StatusForeignConfig, "%s was not written by apiary; it is left as it is", h.ConfPath)
+	}
+
+	peerFile := ""
+	if d.HA != nil {
+		ha := *d.HA // a copy: the file paths are this host's, not the caller's
+		if r, ok := h.prepareHA(&ha); !ok {
+			return r
+		}
+		d.HA, peerFile = &ha, ha.TrustAnchor
 	}
 
 	conf, err := Render(d, digest)
@@ -161,7 +189,33 @@ func (h *Host) Apply(ctx context.Context, d Desired, digest string) Result {
 	if got := h.servingDigest(ctx); got != digest {
 		return fail(StatusApplyFailed, "Kea is not serving the new config (serving %q)", got)
 	}
+	// Only now: until the new config is the one serving, the old one may
+	// still need the partner certificate it was validated with.
+	h.ids.PrunePeerCerts(peerFile)
 	return Result{Status: StatusOK}
+}
+
+// prepareHA checks the HA address is this host's and puts the TLS files in
+// place, filling in their paths.
+func (h *Host) prepareHA(ha *HA) (Result, bool) {
+	present, err := h.hasAddr(ha.ThisAddress)
+	switch {
+	case err != nil:
+		return fail(StatusHAAddress, "could not list this host's addresses: %v", err), false
+	case !present:
+		return fail(StatusHAAddress, "the HA address %s is not assigned on this host; Kea's HA "+
+			"listener binds to it", ha.ThisAddress), false
+	}
+	id, err := h.ids.Ensure()
+	if err != nil {
+		return fail(StatusApplyFailed, "%v", err), false
+	}
+	peer, err := h.ids.PeerCertFile(ha.PeerCert)
+	if err != nil {
+		return fail(StatusInvalidConfig, "%v", err), false
+	}
+	ha.CertFile, ha.KeyFile, ha.TrustAnchor = id.CertFile, id.KeyFile, peer
+	return Result{}, true
 }
 
 // Stop stops and disables a Kea that apiary configured, for a host that no

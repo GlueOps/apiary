@@ -324,13 +324,19 @@ func (b *Bee) heartbeatLocked(ctx context.Context, o heartbeatOpts) (bool, error
 		body.SetAppliedFirewallDigest(digest)
 	}
 	// What Kea here is doing, once this process has established anything.
-	if digest, status, detail := b.dhcp.report(); status != "" {
+	if digest, status, detail, ha := b.dhcp.report(); status != "" {
 		body.SetDhcpStatus(status)
 		if digest != "" {
 			body.SetAppliedDhcpDigest(digest)
 		}
 		if detail != "" {
 			body.SetDhcpDetail(detail)
+		}
+		if ha.State != "" {
+			body.SetDhcpHaState(ha.State)
+		}
+		if ha.PartnerUnreachable {
+			body.SetDhcpHaPartnerUnreachable(true)
 		}
 	}
 	// What this host is actually running, counted from /etc/pve.
@@ -499,7 +505,10 @@ func (b *Bee) heartbeatLocked(ctx context.Context, o heartbeatOpts) (bool, error
 	// Absent means HOLD, the same as above. Only role "none" stops a Kea, and
 	// the control plane sends it only after a lookup that succeeded.
 	if d, ok := res.GetDhcpOk(); ok && d != nil {
-		b.desiredDHCP.Store(&desiredDHCP{role: d.GetRole(), digest: d.GetDigest()})
+		b.desiredDHCP.Store(&desiredDHCP{
+			role: d.GetRole(), digest: d.GetDigest(), haCertSHA256: d.GetHaCertSha256(),
+			partnerRunning: d.PartnerRunning,
+		})
 	} else {
 		b.desiredDHCP.Store((*desiredDHCP)(nil))
 	}

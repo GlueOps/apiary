@@ -23,7 +23,7 @@ var _ MappedNullable = &DHCPServerBody{}
 type DHCPServerBody struct {
 	// Overrides the network's.
 	Bridge *string `json:"bridge,omitempty"`
-	// Where the peer reaches this server for lease sync. Required for a pair.
+	// Where the partner reaches this server's HA listener, on TCP 8001. Must be an address on this host. Required for a pair.
 	HaAddress *string `json:"ha_address,omitempty"`
 	HypervisorId string `json:"hypervisor_id"`
 	// Overrides the network's.

@@ -120,7 +120,7 @@ export function ServersDialog({
               value={slots[role].ha_address}
               placeholder="10.0.0.2"
               onChange={(ha_address) => set(role, { ha_address })}
-              hint="Where the other server reaches this one to keep leases in sync."
+              hint="An address on this host. The other server reaches it on TCP 8001 to keep leases in sync, so allow that between the two."
             />
           ) : null}
           {slots[role].hypervisor_id ? (

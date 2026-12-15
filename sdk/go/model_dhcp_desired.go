@@ -25,6 +25,8 @@ type DHCPDesired struct {
 	BootFile *string `json:"boot_file,omitempty"`
 	// The host bridge Kea listens on.
 	Bridge string `json:"bridge"`
+	// Present when this server is one of a ready hot-standby pair.
+	Ha *DHCPDesiredHA `json:"ha,omitempty"`
 	// When set, pools and network boot answer only clients whose MAC starts with these three octets.
 	MacPrefix *string `json:"mac_prefix,omitempty"`
 	NetworkId string `json:"network_id"`
@@ -109,6 +111,38 @@ func (o *DHCPDesired) GetBridgeOk() (*string, bool) {
 // SetBridge sets field value
 func (o *DHCPDesired) SetBridge(v string) {
 	o.Bridge = v
+}
+
+// GetHa returns the Ha field value if set, zero value otherwise.
+func (o *DHCPDesired) GetHa() DHCPDesiredHA {
+	if o == nil || IsNil(o.Ha) {
+		var ret DHCPDesiredHA
+		return ret
+	}
+	return *o.Ha
+}
+
+// GetHaOk returns a tuple with the Ha field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *DHCPDesired) GetHaOk() (*DHCPDesiredHA, bool) {
+	if o == nil || IsNil(o.Ha) {
+		return nil, false
+	}
+	return o.Ha, true
+}
+
+// HasHa returns a boolean if a field has been set.
+func (o *DHCPDesired) HasHa() bool {
+	if o != nil && !IsNil(o.Ha) {
+		return true
+	}
+
+	return false
+}
+
+// SetHa gets a reference to the given DHCPDesiredHA and assigns it to the Ha field.
+func (o *DHCPDesired) SetHa(v DHCPDesiredHA) {
+	o.Ha = &v
 }
 
 // GetMacPrefix returns the MacPrefix field value if set, zero value otherwise.
@@ -271,6 +305,9 @@ func (o DHCPDesired) ToMap() (map[string]interface{}, error) {
 		toSerialize["boot_file"] = o.BootFile
 	}
 	toSerialize["bridge"] = o.Bridge
+	if !IsNil(o.Ha) {
+		toSerialize["ha"] = o.Ha
+	}
 	if !IsNil(o.MacPrefix) {
 		toSerialize["mac_prefix"] = o.MacPrefix
 	}

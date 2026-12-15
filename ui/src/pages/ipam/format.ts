@@ -88,20 +88,51 @@ const STATUS_LABEL: Record<string, string> = {
   invalid_config: 'config refused',
   apply_failed: 'apply failed',
   foreign_config: 'Kea configured by hand',
+  waiting_for_peer: 'waiting for its partner',
+  partner_unreachable: "can't reach its partner",
+  ha_address_unusable: 'HA address not on this host',
 };
+
+/** Shown when Kea runs but cannot reach its partner, which the agent does not report as a failure. */
+export const PARTNER_UNREACHABLE_NOTE =
+  "Kea can't reach its partner's HA listener. Allow TCP 8001 between the two servers' HA addresses.";
 
 /** What a DHCP server's agent last said, for a badge. */
 export function serverStatus(s: DhcpServerView): {
   label: string;
   tone: 'ok' | 'pending' | 'problem';
+  note?: string;
 } {
   if (!s.status) return { label: 'waiting for its agent', tone: 'pending' };
-  if (s.status === 'ok') {
-    return s.in_sync
-      ? { label: 'serving', tone: 'ok' }
-      : { label: 'applying changes', tone: 'pending' };
+  if (s.status === 'waiting_for_peer') {
+    return { label: STATUS_LABEL.waiting_for_peer, tone: 'pending' };
   }
-  return { label: STATUS_LABEL[s.status] ?? s.status, tone: 'problem' };
+  if (s.status !== 'ok') {
+    return { label: STATUS_LABEL[s.status] ?? s.status, tone: 'problem' };
+  }
+  if (!s.in_sync) return { label: 'applying changes', tone: 'pending' };
+  const note = s.ha_partner_unreachable ? PARTNER_UNREACHABLE_NOTE : undefined;
+  switch (s.ha_state) {
+    case undefined:
+    case '':
+      return { label: 'serving', tone: 'ok' };
+    case 'hot-standby':
+      if (s.ha_partner_unreachable) {
+        return { label: "can't reach its partner", tone: 'problem', note };
+      }
+      return s.role === 'primary'
+        ? { label: 'serving', tone: 'ok' }
+        : { label: 'standing by', tone: 'ok' };
+    case 'partner-down':
+      return { label: 'serving alone, partner down', tone: 'problem', note };
+    case 'waiting':
+    case 'syncing':
+    case 'ready':
+    case 'communication-recovery':
+      return { label: 'joining its partner', tone: 'pending', note };
+    default:
+      return { label: s.ha_state ?? 'serving', tone: 'pending', note };
+  }
 }
 
 export const KIND_LABEL = {

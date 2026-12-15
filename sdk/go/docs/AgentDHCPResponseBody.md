@@ -5,7 +5,7 @@
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **Schema** | Pointer to **string** | A URL to the JSON Schema for this object. | [optional] [readonly] 
-**Desired** | Pointer to [**DHCPDesired**](DHCPDesired.md) | What to serve. Present only for a primary. | [optional] 
+**Desired** | Pointer to [**DHCPDesired**](DHCPDesired.md) | What to serve. Present for a primary, and for a standby once its pair is ready. | [optional] 
 **Digest** | Pointer to **string** |  | [optional] 
 **Role** | **string** |  | 
 

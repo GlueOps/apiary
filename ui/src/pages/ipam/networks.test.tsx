@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  PARTNER_UNREACHABLE_NOTE,
   leaseLabel,
   leasesReport,
   parseList,
@@ -127,7 +128,7 @@ describe('IP addresses', () => {
     expect(
       screen.getByRole('img', { name: '3 used · 1 set aside · 250 free of 254' }),
     ).toBeTruthy();
-    expect(screen.getByText(/does not run Kea yet/)).toBeTruthy();
+    expect(screen.getByText(/TCP 8001 at their HA addresses/)).toBeTruthy();
   });
 
   it('records a block without DHCP, and offers to turn DHCP on', async () => {
@@ -283,7 +284,13 @@ describe('formats', () => {
   });
 
   it('labels what a server last reported', () => {
-    const base = { hypervisor_id: 'hv1', hypervisor_name: 'hv1', role: 'primary' as const };
+    const base = {
+      hypervisor_id: 'hv1',
+      hypervisor_name: 'hv1',
+      role: 'primary' as const,
+      ha_partner_unreachable: false,
+      ha_cert_reported: false,
+    };
     expect(serverStatus({ ...base, in_sync: false })).toEqual({
       label: 'waiting for its agent',
       tone: 'pending',
@@ -294,6 +301,45 @@ describe('formats', () => {
       label: 'bridge unusable',
       tone: 'problem',
     });
+  });
+
+  it('says what each server of a pair is doing', () => {
+    const ok = {
+      hypervisor_id: 'hv1',
+      hypervisor_name: 'hv1',
+      status: 'ok',
+      in_sync: true,
+      ha_partner_unreachable: false,
+      ha_cert_reported: true,
+    };
+    const primary = { ...ok, role: 'primary' as const };
+    const standby = { ...ok, role: 'standby' as const };
+    expect(serverStatus({ ...primary, ha_state: 'hot-standby' })).toEqual({
+      label: 'serving',
+      tone: 'ok',
+    });
+    expect(serverStatus({ ...standby, ha_state: 'hot-standby' })).toEqual({
+      label: 'standing by',
+      tone: 'ok',
+    });
+    expect(
+      serverStatus({ ...standby, ha_state: 'partner-down', ha_partner_unreachable: true }),
+    ).toEqual({
+      label: 'serving alone, partner down',
+      tone: 'problem',
+      note: PARTNER_UNREACHABLE_NOTE,
+    });
+    expect(
+      serverStatus({ ...primary, ha_state: 'hot-standby', ha_partner_unreachable: true }).note,
+    ).toContain('TCP 8001');
+    expect(serverStatus({ ...standby, ha_state: 'syncing' }).label).toBe('joining its partner');
+    expect(serverStatus({ ...standby, status: 'waiting_for_peer', in_sync: false })).toEqual({
+      label: 'waiting for its partner',
+      tone: 'pending',
+    });
+    expect(serverStatus({ ...standby, status: 'partner_unreachable', in_sync: false }).tone).toBe(
+      'problem',
+    );
   });
 });
 

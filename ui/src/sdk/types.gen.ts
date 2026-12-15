@@ -122,6 +122,28 @@ export type AgentBuildView = {
     size: number;
 };
 
+export type AgentDhcphaCertRequestBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * This host's HA certificate, PEM. The certificate alone: a request carrying anything else, a key above all, is refused.
+     */
+    cert: string;
+};
+
+export type AgentDhcphaCertResponseBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Fingerprint of the certificate as stored.
+     */
+    sha256: string;
+};
+
 export type AgentDhcpLeasesRequestBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -151,7 +173,7 @@ export type AgentDhcpResponseBody = {
      */
     readonly $schema?: string;
     /**
-     * What to serve. Present only for a primary.
+     * What to serve. Present for a primary, and for a standby once its pair is ready.
      */
     desired?: DhcpDesired;
     digest?: string;
@@ -669,6 +691,10 @@ export type DhcpDesired = {
      */
     bridge: string;
     /**
+     * Present when this server is one of a ready hot-standby pair.
+     */
+    ha?: DhcpDesiredHa;
+    /**
      * When set, pools and network boot answer only clients whose MAC starts with these three octets.
      */
     mac_prefix?: string;
@@ -676,6 +702,30 @@ export type DhcpDesired = {
     next_server?: string;
     server_identifier?: string;
     subnets: Array<DhcpDesiredSubnet> | null;
+};
+
+export type DhcpDesiredHa = {
+    peer_address: string;
+    /**
+     * The partner's certificate, PEM: the only one this server's HA listener accepts.
+     */
+    peer_cert: string;
+    peer_name: string;
+    peer_role: 'primary' | 'standby';
+    port: number;
+    /**
+     * Where this server's HA listener listens. Must be on this host.
+     */
+    this_address: string;
+    /**
+     * Fingerprint of this server's own certificate as the partner pins it. Reload when it changes.
+     */
+    this_cert_sha256: string;
+    /**
+     * This server's name in the pair.
+     */
+    this_name: string;
+    this_role: 'primary' | 'standby';
 };
 
 export type DhcpDesiredPool = {
@@ -705,9 +755,17 @@ export type DhcpDesiredSubnet = {
 
 export type DhcpDesiredView = {
     /**
-     * Of the desired DHCP state. Set only for a primary.
+     * Of the desired DHCP state. Set for a primary, and for a standby once its pair is ready; a standby without one keeps Kea stopped.
      */
     digest?: string;
+    /**
+     * Fingerprint of the HA certificate the control plane holds for this server. When it is not the agent's own, the agent uploads its certificate.
+     */
+    ha_cert_sha256?: string;
+    /**
+     * For a standby in a ready pair: whether its primary is running Kea, as the control plane last heard. A standby that cannot reach a running primary stops Kea.
+     */
+    partner_running?: boolean;
     /**
      * none is an instruction: this host serves no network, and a Kea that apiary configured here should stop. It is only ever sent after a lookup that succeeded.
      */
@@ -756,7 +814,7 @@ export type DhcpServerBody = {
      */
     bridge?: string;
     /**
-     * Where the peer reaches this server for lease sync. Required for a pair.
+     * Where the partner reaches this server's HA listener, on TCP 8001. Must be an address on this host. Required for a pair.
      */
     ha_address?: string;
     hypervisor_id: string;
@@ -777,13 +835,25 @@ export type DhcpServerView = {
      */
     bridge?: string;
     /**
-     * Where the peer reaches this server for lease sync. Required for a pair.
+     * Where the partner reaches this server's HA listener, on TCP 8001. Must be an address on this host. Required for a pair.
      */
     ha_address?: string;
+    /**
+     * This server's agent has reported its HA certificate. A pair runs once both have.
+     */
+    ha_cert_reported: boolean;
+    /**
+     * This server's Kea cannot reach its partner's HA listener.
+     */
+    ha_partner_unreachable: boolean;
+    /**
+     * Kea's HA state on this server, e.g. hot-standby or partner-down. Absent when not running in a pair.
+     */
+    ha_state?: string;
     hypervisor_id: string;
     hypervisor_name: string;
     /**
-     * The agent serves exactly what is desired now. Always false for a standby until HA exists.
+     * The agent serves exactly what is desired now. False for a standby until its pair is ready.
      */
     in_sync: boolean;
     /**
@@ -1350,7 +1420,15 @@ export type HeartbeatRequestBody = {
      * What went wrong, for an operator.
      */
     dhcp_detail?: string;
-    dhcp_status?: 'ok' | 'standby_unsupported' | 'install_failed' | 'kea_too_old' | 'bridge_unusable' | 'invalid_config' | 'apply_failed' | 'foreign_config';
+    /**
+     * This host's Kea cannot reach its partner's HA listener.
+     */
+    dhcp_ha_partner_unreachable?: boolean;
+    /**
+     * Kea's HA state on this host. Omit when Kea is not running in a pair. An unknown state is recorded as none.
+     */
+    dhcp_ha_state?: string;
+    dhcp_status?: 'ok' | 'standby_unsupported' | 'install_failed' | 'kea_too_old' | 'bridge_unusable' | 'invalid_config' | 'apply_failed' | 'foreign_config' | 'waiting_for_peer' | 'partner_unreachable' | 'ha_address_unusable';
     /**
      * Global IPv4 and IPv6 addresses on this host's own interfaces (no loopback, link-local, or tunnel/guest interfaces).
      */
@@ -3339,6 +3417,20 @@ export type AddSetElementRequestBodyWritable = {
     value: string;
 };
 
+export type AgentDhcphaCertRequestBodyWritable = {
+    /**
+     * This host's HA certificate, PEM. The certificate alone: a request carrying anything else, a key above all, is refused.
+     */
+    cert: string;
+};
+
+export type AgentDhcphaCertResponseBodyWritable = {
+    /**
+     * Fingerprint of the certificate as stored.
+     */
+    sha256: string;
+};
+
 export type AgentDhcpLeasesRequestBodyWritable = {
     /**
      * Every current lease. Replaces what was reported before.
@@ -3356,7 +3448,7 @@ export type AgentDhcpLeasesResponseBodyWritable = {
 
 export type AgentDhcpResponseBodyWritable = {
     /**
-     * What to serve. Present only for a primary.
+     * What to serve. Present for a primary, and for a standby once its pair is ready.
      */
     desired?: DhcpDesired;
     digest?: string;
@@ -3956,7 +4048,15 @@ export type HeartbeatRequestBodyWritable = {
      * What went wrong, for an operator.
      */
     dhcp_detail?: string;
-    dhcp_status?: 'ok' | 'standby_unsupported' | 'install_failed' | 'kea_too_old' | 'bridge_unusable' | 'invalid_config' | 'apply_failed' | 'foreign_config';
+    /**
+     * This host's Kea cannot reach its partner's HA listener.
+     */
+    dhcp_ha_partner_unreachable?: boolean;
+    /**
+     * Kea's HA state on this host. Omit when Kea is not running in a pair. An unknown state is recorded as none.
+     */
+    dhcp_ha_state?: string;
+    dhcp_status?: 'ok' | 'standby_unsupported' | 'install_failed' | 'kea_too_old' | 'bridge_unusable' | 'invalid_config' | 'apply_failed' | 'foreign_config' | 'waiting_for_peer' | 'partner_unreachable' | 'ha_address_unusable';
     /**
      * Global IPv4 and IPv6 addresses on this host's own interfaces (no loopback, link-local, or tunnel/guest interfaces).
      */
@@ -5129,6 +5229,31 @@ export type FleetBeeDhcpResponses = {
 };
 
 export type FleetBeeDhcpResponse = FleetBeeDhcpResponses[keyof FleetBeeDhcpResponses];
+
+export type FleetBeeDhcpHaCertData = {
+    body: AgentDhcphaCertRequestBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/api/v1/agent/dhcp/ha-cert';
+};
+
+export type FleetBeeDhcpHaCertErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type FleetBeeDhcpHaCertError = FleetBeeDhcpHaCertErrors[keyof FleetBeeDhcpHaCertErrors];
+
+export type FleetBeeDhcpHaCertResponses = {
+    /**
+     * OK
+     */
+    200: AgentDhcphaCertResponseBody;
+};
+
+export type FleetBeeDhcpHaCertResponse = FleetBeeDhcpHaCertResponses[keyof FleetBeeDhcpHaCertResponses];
 
 export type FleetBeeDhcpLeasesData = {
     body: AgentDhcpLeasesRequestBodyWritable;

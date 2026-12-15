@@ -126,11 +126,42 @@ paths:
       summary: Fetch what this host should serve with DHCP
       tags:
       - Fleet
+  /api/v1/agent/dhcp/ha-cert:
+    put:
+      description: "Stored on this host's own DHCP server row and handed to its partner\
+        \ to pin. A self-signed ECDSA P-256 certificate, valid now, alone in its PEM.\
+        \ The key never leaves the host."
+      operationId: fleet-bee-dhcp-ha-cert
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentDHCPHACertRequestBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentDHCPHACertResponseBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+      - AgentKeyAuth: []
+        AgentKeySecret: []
+      summary: Report this host's Kea HA certificate
+      tags:
+      - Fleet
   /api/v1/agent/dhcp/leases:
     post:
-      description: "Accepted only from the network's primary DHCP server, and only\
-        \ for addresses inside the blocks it serves. The report replaces the network's\
-        \ leases."
+      description: "Accepted only from one of the network's DHCP servers, and only\
+        \ for addresses inside the blocks it serves. The agent reports only while\
+        \ its own Kea is serving. The report replaces the network's leases."
       operationId: fleet-bee-dhcp-leases
       requestBody:
         content:
@@ -5896,6 +5927,40 @@ components:
       - os
       - sha256
       - size
+    AgentDHCPHACertRequestBody:
+      additionalProperties: false
+      example:
+        $schema: https://openapi-generator.tech
+        cert: cert
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          format: uri
+          readOnly: true
+          type: string
+        cert:
+          description: "This host's HA certificate, PEM. The certificate alone: a\
+            \ request carrying anything else, a key above all, is refused."
+          maxLength: 4096
+          type: string
+      required:
+      - cert
+    AgentDHCPHACertResponseBody:
+      additionalProperties: false
+      example:
+        $schema: https://openapi-generator.tech
+        sha256: sha256
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          format: uri
+          readOnly: true
+          type: string
+        sha256:
+          description: Fingerprint of the certificate as stored.
+          type: string
+      required:
+      - sha256
     AgentDHCPLeasesRequestBody:
       additionalProperties: false
       example:
@@ -5986,7 +6051,8 @@ components:
         desired:
           allOf:
           - $ref: "#/components/schemas/DHCPDesired"
-          description: What to serve. Present only for a primary.
+          description: "What to serve. Present for a primary, and for a standby once\
+            \ its pair is ready."
         digest:
           type: string
         role:
@@ -7268,6 +7334,10 @@ components:
         bridge:
           description: The host bridge Kea listens on.
           type: string
+        ha:
+          allOf:
+          - $ref: "#/components/schemas/DHCPDesiredHA"
+          description: Present when this server is one of a ready hot-standby pair.
         mac_prefix:
           description: "When set, pools and network boot answer only clients whose\
             \ MAC starts with these three octets."
@@ -7289,6 +7359,50 @@ components:
       - bridge
       - network_id
       - subnets
+    DHCPDesiredHA:
+      additionalProperties: false
+      properties:
+        peer_address:
+          type: string
+        peer_cert:
+          description: "The partner's certificate, PEM: the only one this server's\
+            \ HA listener accepts."
+          type: string
+        peer_name:
+          type: string
+        peer_role:
+          enum:
+          - primary
+          - standby
+          type: string
+        port:
+          format: int64
+          type: integer
+        this_address:
+          description: Where this server's HA listener listens. Must be on this host.
+          type: string
+        this_cert_sha256:
+          description: Fingerprint of this server's own certificate as the partner
+            pins it. Reload when it changes.
+          type: string
+        this_name:
+          description: This server's name in the pair.
+          type: string
+        this_role:
+          enum:
+          - primary
+          - standby
+          type: string
+      required:
+      - peer_address
+      - peer_cert
+      - peer_name
+      - peer_role
+      - port
+      - this_address
+      - this_cert_sha256
+      - this_name
+      - this_role
     DHCPDesiredPool:
       additionalProperties: false
       properties:
@@ -7360,11 +7474,24 @@ components:
       additionalProperties: false
       example:
         digest: digest
+        ha_cert_sha256: ha_cert_sha256
+        partner_running: true
         role: none
       properties:
         digest:
-          description: Of the desired DHCP state. Set only for a primary.
+          description: "Of the desired DHCP state. Set for a primary, and for a standby\
+            \ once its pair is ready; a standby without one keeps Kea stopped."
           type: string
+        ha_cert_sha256:
+          description: "Fingerprint of the HA certificate the control plane holds\
+            \ for this server. When it is not the agent's own, the agent uploads its\
+            \ certificate."
+          type: string
+        partner_running:
+          description: "For a standby in a ready pair: whether its primary is running\
+            \ Kea, as the control plane last heard. A standby that cannot reach a\
+            \ running primary stops Kea."
+          type: boolean
         role:
           description: "none is an instruction: this host serves no network, and a\
             \ Kea that apiary configured here should stop. It is only ever sent after\
@@ -7478,8 +7605,8 @@ components:
           maxLength: 15
           type: string
         ha_address:
-          description: Where the peer reaches this server for lease sync. Required
-            for a pair.
+          description: "Where the partner reaches this server's HA listener, on TCP\
+            \ 8001. Must be an address on this host. Required for a pair."
           maxLength: 15
           type: string
         hypervisor_id:
@@ -7506,6 +7633,9 @@ components:
       example:
         bridge: bridge
         ha_address: ha_address
+        ha_cert_reported: true
+        ha_partner_unreachable: true
+        ha_state: ha_state
         hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
         hypervisor_name: hypervisor_name
         in_sync: true
@@ -7521,9 +7651,20 @@ components:
           maxLength: 15
           type: string
         ha_address:
-          description: Where the peer reaches this server for lease sync. Required
-            for a pair.
+          description: "Where the partner reaches this server's HA listener, on TCP\
+            \ 8001. Must be an address on this host. Required for a pair."
           maxLength: 15
+          type: string
+        ha_cert_reported:
+          description: This server's agent has reported its HA certificate. A pair
+            runs once both have.
+          type: boolean
+        ha_partner_unreachable:
+          description: This server's Kea cannot reach its partner's HA listener.
+          type: boolean
+        ha_state:
+          description: "Kea's HA state on this server, e.g. hot-standby or partner-down.\
+            \ Absent when not running in a pair."
           type: string
         hypervisor_id:
           format: uuid
@@ -7531,8 +7672,8 @@ components:
         hypervisor_name:
           type: string
         in_sync:
-          description: The agent serves exactly what is desired now. Always false
-            for a standby until HA exists.
+          description: The agent serves exactly what is desired now. False for a standby
+            until its pair is ready.
           type: boolean
         next_server:
           description: Overrides the network's.
@@ -7557,6 +7698,8 @@ components:
         status_detail:
           type: string
       required:
+      - ha_cert_reported
+      - ha_partner_unreachable
       - hypervisor_id
       - hypervisor_name
       - in_sync
@@ -8735,6 +8878,8 @@ components:
         applied_membership_revision: 0
         back: true
         dhcp_detail: dhcp_detail
+        dhcp_ha_partner_unreachable: true
+        dhcp_ha_state: dhcp_ha_state
         dhcp_status: ok
         observed_addresses:
         - observed_addresses
@@ -8809,6 +8954,14 @@ components:
           description: "What went wrong, for an operator."
           maxLength: 500
           type: string
+        dhcp_ha_partner_unreachable:
+          description: This host's Kea cannot reach its partner's HA listener.
+          type: boolean
+        dhcp_ha_state:
+          description: Kea's HA state on this host. Omit when Kea is not running in
+            a pair. An unknown state is recorded as none.
+          maxLength: 32
+          type: string
         dhcp_status:
           enum:
           - ok
@@ -8819,6 +8972,9 @@ components:
           - invalid_config
           - apply_failed
           - foreign_config
+          - waiting_for_peer
+          - partner_unreachable
+          - ha_address_unusable
           type: string
         observed_addresses:
           description: "Global IPv4 and IPv6 addresses on this host's own interfaces\
@@ -8903,6 +9059,8 @@ components:
         $schema: https://openapi-generator.tech
         dhcp:
           digest: digest
+          ha_cert_sha256: ha_cert_sha256
+          partner_running: true
           role: none
         firewall:
           digest: digest
@@ -9532,6 +9690,9 @@ components:
           dhcp_servers:
           - bridge: bridge
             ha_address: ha_address
+            ha_cert_reported: true
+            ha_partner_unreachable: true
+            ha_state: ha_state
             hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
             hypervisor_name: hypervisor_name
             in_sync: true
@@ -9543,6 +9704,9 @@ components:
             status_detail: status_detail
           - bridge: bridge
             ha_address: ha_address
+            ha_cert_reported: true
+            ha_partner_unreachable: true
+            ha_state: ha_state
             hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
             hypervisor_name: hypervisor_name
             in_sync: true
@@ -9663,6 +9827,9 @@ components:
           dhcp_servers:
           - bridge: bridge
             ha_address: ha_address
+            ha_cert_reported: true
+            ha_partner_unreachable: true
+            ha_state: ha_state
             hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
             hypervisor_name: hypervisor_name
             in_sync: true
@@ -9674,6 +9841,9 @@ components:
             status_detail: status_detail
           - bridge: bridge
             ha_address: ha_address
+            ha_cert_reported: true
+            ha_partner_unreachable: true
+            ha_state: ha_state
             hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
             hypervisor_name: hypervisor_name
             in_sync: true
@@ -9852,6 +10022,9 @@ components:
         dhcp_servers:
         - bridge: bridge
           ha_address: ha_address
+          ha_cert_reported: true
+          ha_partner_unreachable: true
+          ha_state: ha_state
           hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           hypervisor_name: hypervisor_name
           in_sync: true
@@ -9863,6 +10036,9 @@ components:
           status_detail: status_detail
         - bridge: bridge
           ha_address: ha_address
+          ha_cert_reported: true
+          ha_partner_unreachable: true
+          ha_state: ha_state
           hypervisor_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           hypervisor_name: hypervisor_name
           in_sync: true

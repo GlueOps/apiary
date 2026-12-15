@@ -189,9 +189,11 @@ type HeartbeatRequest struct {
 
 		// What this host's Kea is doing. An agent that omits dhcp_status (an
 		// older one) leaves the stored status untouched.
-		AppliedDHCPDigest string `json:"applied_dhcp_digest,omitempty" maxLength:"71" doc:"Digest of the DHCP state this host's Kea is serving. Omit if none."`
-		DHCPStatus        string `json:"dhcp_status,omitempty" enum:"ok,standby_unsupported,install_failed,kea_too_old,bridge_unusable,invalid_config,apply_failed,foreign_config"`
-		DHCPDetail        string `json:"dhcp_detail,omitempty" maxLength:"500" doc:"What went wrong, for an operator."`
+		AppliedDHCPDigest        string `json:"applied_dhcp_digest,omitempty" maxLength:"71" doc:"Digest of the DHCP state this host's Kea is serving. Omit if none."`
+		DHCPStatus               string `json:"dhcp_status,omitempty" enum:"ok,standby_unsupported,install_failed,kea_too_old,bridge_unusable,invalid_config,apply_failed,foreign_config,waiting_for_peer,partner_unreachable,ha_address_unusable"`
+		DHCPDetail               string `json:"dhcp_detail,omitempty" maxLength:"500" doc:"What went wrong, for an operator."`
+		DHCPHAState              string `json:"dhcp_ha_state,omitempty" maxLength:"32" doc:"Kea's HA state on this host. Omit when Kea is not running in a pair. An unknown state is recorded as none."`
+		DHCPHAPartnerUnreachable bool   `json:"dhcp_ha_partner_unreachable,omitempty" doc:"This host's Kea cannot reach its partner's HA listener."`
 	}
 }
 
@@ -347,8 +349,10 @@ func mapErr(ctx context.Context, err error) error {
 		return huma.Error404NotFound("no such task for this bee")
 	case errors.Is(err, repo.ErrBeeBusy):
 		return huma.Error409Conflict(err.Error())
-	case errors.Is(err, repo.ErrNotDHCPPrimary):
+	case errors.Is(err, repo.ErrNotDHCPServer):
 		return huma.Error409Conflict(err.Error())
+	case errors.Is(err, tenant.ErrBadHACert):
+		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, repo.ErrTooManyLeases):
 		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, service.ErrLogBatchTooLarge):
@@ -491,6 +495,7 @@ func RegisterBeeProtected(hapi huma.API, deps *app.Deps) error {
 		if err := svc.RecordDHCPReport(ctx, sess, repo.DHCPReport{
 			AppliedDigest: in.Body.AppliedDHCPDigest,
 			Status:        in.Body.DHCPStatus, Detail: in.Body.DHCPDetail,
+			HAState: in.Body.DHCPHAState, HAPartnerUnreachable: in.Body.DHCPHAPartnerUnreachable,
 		}); err != nil {
 			slog.WarnContext(ctx, "could not record a bee's DHCP status",
 				"bee_id", sess.Bee.ID, "error", err)

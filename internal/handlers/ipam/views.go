@@ -141,7 +141,7 @@ func (s DHCPSettings) model() tenant.DHCPService {
 type DHCPServerBody struct {
 	HypervisorID     string `json:"hypervisor_id" format:"uuid"`
 	Role             string `json:"role" enum:"primary,standby"`
-	HAAddress        string `json:"ha_address,omitempty" maxLength:"15" doc:"Where the peer reaches this server for lease sync. Required for a pair."`
+	HAAddress        string `json:"ha_address,omitempty" maxLength:"15" doc:"Where the partner reaches this server's HA listener, on TCP 8001. Must be an address on this host. Required for a pair."`
 	Bridge           string `json:"bridge,omitempty" maxLength:"15" doc:"Overrides the network's."`
 	ServerIdentifier string `json:"server_identifier,omitempty" maxLength:"15" doc:"Overrides the network's."`
 	NextServer       string `json:"next_server,omitempty" maxLength:"15" doc:"Overrides the network's."`
@@ -155,7 +155,11 @@ type DHCPServerView struct {
 	Status       string     `json:"status,omitempty" doc:"Empty until the agent reports."`
 	StatusDetail string     `json:"status_detail,omitempty"`
 	StatusAt     *time.Time `json:"status_at,omitempty" doc:"When the status last changed."`
-	InSync       bool       `json:"in_sync" doc:"The agent serves exactly what is desired now. Always false for a standby until HA exists."`
+	InSync       bool       `json:"in_sync" doc:"The agent serves exactly what is desired now. False for a standby until its pair is ready."`
+
+	HAState              string `json:"ha_state,omitempty" doc:"Kea's HA state on this server, e.g. hot-standby or partner-down. Absent when not running in a pair."`
+	HAPartnerUnreachable bool   `json:"ha_partner_unreachable" doc:"This server's Kea cannot reach its partner's HA listener."`
+	HACertReported       bool   `json:"ha_cert_reported" doc:"This server's agent has reported its HA certificate. A pair runs once both have."`
 }
 
 type IPAMNetworkView struct {
@@ -200,9 +204,14 @@ func toView(n tenant.IPNetwork, counts map[uuid.UUID]int) IPAMNetworkView {
 			Bridge: s.Bridge, ServerIdentifier: s.ServerIdentifier, NextServer: s.NextServer,
 		},
 			Status: s.Status, StatusDetail: s.StatusDetail, StatusAt: s.StatusAt,
+			HAState: s.HAState, HAPartnerUnreachable: s.HAPartnerUnreachable,
+			HACertReported: s.HACert != "",
 		}
-		if s.Role == tenant.DHCPRolePrimary && s.AppliedDigest != "" {
-			if d, err := tenant.BuildDHCPDesired(&n, &s); err == nil {
+		if s.AppliedDigest != "" {
+			// A standby has desired state only once its pair is ready, the same
+			// rule the agent is given it by.
+			d, err := tenant.BuildDHCPDesired(&n, &s)
+			if err == nil && (s.Role == tenant.DHCPRolePrimary || d.HA != nil) {
 				sv.InSync = s.AppliedDigest == d.Digest()
 			}
 		}

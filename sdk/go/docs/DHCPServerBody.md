@@ -5,7 +5,7 @@
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **Bridge** | Pointer to **string** | Overrides the network&#39;s. | [optional] 
-**HaAddress** | Pointer to **string** | Where the peer reaches this server for lease sync. Required for a pair. | [optional] 
+**HaAddress** | Pointer to **string** | Where the partner reaches this server&#39;s HA listener, on TCP 8001. Must be an address on this host. Required for a pair. | [optional] 
 **HypervisorId** | **string** |  | 
 **NextServer** | Pointer to **string** | Overrides the network&#39;s. | [optional] 
 **Role** | **string** |  | 

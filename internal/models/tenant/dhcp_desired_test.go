@@ -171,7 +171,7 @@ func TestBlockUsageCountsPoolLeases(t *testing.T) {
 		{IP: "198.51.100.100", State: DHCPLeaseAssigned},
 		{IP: "198.51.100.101", State: DHCPLeaseAssigned},
 		{IP: "198.51.100.102", State: DHCPLeaseDeclined},
-		{IP: "198.51.100.10", State: DHCPLeaseAssigned}, // the reservation
+		{IP: "198.51.100.10", State: DHCPLeaseAssigned},  // the reservation
 		{IP: "198.51.100.250", State: DHCPLeaseAssigned}, // outside every pool
 	}
 	u := BlockUsage(b)

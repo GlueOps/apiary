@@ -11,6 +11,7 @@ Method | HTTP request | Description
 [**FleetBeeAgentDist**](FleetAPI.md#FleetBeeAgentDist) | **Get** /api/v1/agent/dist | What agent binaries this control plane can serve
 [**FleetBeeAppendLogs**](FleetAPI.md#FleetBeeAppendLogs) | **Post** /api/v1/agent/tasks/{id}/logs | Stream task output back to the control plane
 [**FleetBeeDhcp**](FleetAPI.md#FleetBeeDhcp) | **Get** /api/v1/agent/dhcp | Fetch what this host should serve with DHCP
+[**FleetBeeDhcpHaCert**](FleetAPI.md#FleetBeeDhcpHaCert) | **Put** /api/v1/agent/dhcp/ha-cert | Report this host&#39;s Kea HA certificate
 [**FleetBeeDhcpLeases**](FleetAPI.md#FleetBeeDhcpLeases) | **Post** /api/v1/agent/dhcp/leases | Report the leases this host&#39;s Kea holds
 [**FleetBeeEnrol**](FleetAPI.md#FleetBeeEnrol) | **Post** /api/v1/agent/enrol | Enrol a fleet agent into an organization
 [**FleetBeeFirewall**](FleetAPI.md#FleetBeeFirewall) | **Get** /api/v1/agent/firewall | Fetch the ruleset this host should enforce
@@ -529,6 +530,72 @@ Other parameters are passed through a pointer to a apiFleetBeeDhcpRequest struct
 ### HTTP request headers
 
 - **Content-Type**: Not defined
+- **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
+## FleetBeeDhcpHaCert
+
+> AgentDHCPHACertResponseBody FleetBeeDhcpHaCert(ctx).AgentDHCPHACertRequestBody(agentDHCPHACertRequestBody).Execute()
+
+Report this host's Kea HA certificate
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	openapiclient "github.com/glueops/apiary/sdk/go/apiary"
+)
+
+func main() {
+	agentDHCPHACertRequestBody := *openapiclient.NewAgentDHCPHACertRequestBody("Cert_example") // AgentDHCPHACertRequestBody | 
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.FleetAPI.FleetBeeDhcpHaCert(context.Background()).AgentDHCPHACertRequestBody(agentDHCPHACertRequestBody).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `FleetAPI.FleetBeeDhcpHaCert``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `FleetBeeDhcpHaCert`: AgentDHCPHACertResponseBody
+	fmt.Fprintf(os.Stdout, "Response from `FleetAPI.FleetBeeDhcpHaCert`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiFleetBeeDhcpHaCertRequest struct via the builder pattern
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **agentDHCPHACertRequestBody** | [**AgentDHCPHACertRequestBody**](AgentDHCPHACertRequestBody.md) |  | 
+
+### Return type
+
+[**AgentDHCPHACertResponseBody**](AgentDHCPHACertResponseBody.md)
+
+### Authorization
+
+[AgentKeySecret](../README.md#AgentKeySecret), [AgentKeyAuth](../README.md#AgentKeyAuth)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
 - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)

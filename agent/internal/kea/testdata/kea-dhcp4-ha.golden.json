@@ -1,0 +1,144 @@
+{
+  "Dhcp4": {
+    "user-context": {
+      "apiary": {
+        "network_id": "11111111-1111-1111-1111-111111111111",
+        "digest": "sha256:abc"
+      }
+    },
+    "interfaces-config": {
+      "interfaces": [
+        "vmbr_public"
+      ],
+      "dhcp-socket-type": "raw",
+      "service-sockets-require-all": false
+    },
+    "control-socket": {
+      "socket-type": "unix",
+      "socket-name": "kea4-ctrl-socket"
+    },
+    "lease-database": {
+      "type": "memfile",
+      "lfc-interval": 3600
+    },
+    "multi-threading": {
+      "enable-multi-threading": true
+    },
+    "hooks-libraries": [
+      {
+        "library": "libdhcp_lease_cmds.so"
+      },
+      {
+        "library": "libdhcp_ha.so",
+        "parameters": {
+          "high-availability": [
+            {
+              "this-server-name": "aaaaaaaa-0000-0000-0000-000000000001",
+              "mode": "hot-standby",
+              "heartbeat-delay": 10000,
+              "max-response-delay": 30000,
+              "max-ack-delay": 10000,
+              "max-unacked-clients": 0,
+              "multi-threading": {
+                "enable-multi-threading": true,
+                "http-dedicated-listener": true,
+                "http-listener-threads": 2,
+                "http-client-threads": 2
+              },
+              "trust-anchor": "/etc/kea/apiary-ha/peer-0123456789abcdef.crt",
+              "cert-file": "/etc/kea/apiary-ha/self.crt",
+              "key-file": "/etc/kea/apiary-ha/self.key",
+              "require-client-certs": true,
+              "restrict-commands": true,
+              "peers": [
+                {
+                  "name": "aaaaaaaa-0000-0000-0000-000000000001",
+                  "url": "https://10.0.0.2:8001/",
+                  "role": "primary",
+                  "auto-failover": true
+                },
+                {
+                  "name": "aaaaaaaa-0000-0000-0000-000000000002",
+                  "url": "https://10.0.0.3:8001/",
+                  "role": "standby",
+                  "auto-failover": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "next-server": "192.0.2.5",
+    "client-classes": [
+      {
+        "name": "apiary-guests",
+        "test": "substring(pkt4.mac,0,3) == 0xbc2411"
+      },
+      {
+        "name": "apiary-uefi-boot",
+        "test": "member('apiary-guests') and (option[93].hex == 0x0007 or option[93].hex == 0x0009)",
+        "next-server": "192.0.2.5",
+        "boot-file-name": "debian-installer/amd64/bootnetx64.efi"
+      }
+    ],
+    "option-data": [
+      {
+        "name": "dhcp-server-identifier",
+        "data": "192.0.2.9"
+      }
+    ],
+    "shared-networks": [
+      {
+        "name": "apiary",
+        "interface": "vmbr_public",
+        "subnet4": [
+          {
+            "id": 1,
+            "subnet": "192.0.2.0/27",
+            "valid-lifetime": 600,
+            "renew-timer": 150,
+            "rebind-timer": 300,
+            "option-data": [
+              {
+                "name": "routers",
+                "data": "192.0.2.1"
+              }
+            ],
+            "pools": [],
+            "reservations": []
+          },
+          {
+            "id": 2,
+            "subnet": "198.51.100.0/24",
+            "valid-lifetime": 3600,
+            "renew-timer": 900,
+            "rebind-timer": 1800,
+            "option-data": [
+              {
+                "name": "routers",
+                "data": "198.51.100.1"
+              },
+              {
+                "name": "domain-name-servers",
+                "data": "9.9.9.9, 1.1.1.1"
+              }
+            ],
+            "pools": [
+              {
+                "pool": "198.51.100.100 - 198.51.100.120",
+                "client-class": "apiary-guests"
+              }
+            ],
+            "reservations": [
+              {
+                "hw-address": "bc:24:11:00:00:01",
+                "ip-address": "198.51.100.10"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

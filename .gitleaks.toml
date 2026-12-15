@@ -93,3 +93,13 @@ regexes = [
   '''884d1b22546d0ebbdba748c0de1f31010a515e178cfe4727b02fcbba82ea3912''',
   '''9aee04c51e3dc16e0e0a41711d5bdb5cbf98009e6cbbec21e10ee96890eb2d12''',
 ]
+
+[[allowlists]]
+description = """
+A made-up certificate FILE NAME in TestRenderHARefusesWhatItCannotPlaceSafely.
+The agent names a partner's public certificate `peer-<16 hex digits>.crt`; the
+test uses counting digits for them, and the rule fires because `self.key` sits
+beside it on the line. Listed as a literal so a real key in that file still
+trips the scan.
+"""
+regexes = ['''peer-0123456789abcdef\.crt''']

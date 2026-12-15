@@ -55,9 +55,10 @@ export function IpNetworks() {
         </CardHeader>
         <CardContent className="space-y-2">
           <Hint>
-            A network&apos;s primary DHCP server applies changes within a minute and reports its
-            leases back. A standby is recorded but does not run Kea yet: that needs failover, which
-            is coming.
+            A network&apos;s DHCP servers apply changes within a minute, and whichever one is
+            serving reports its leases back. With a standby, the two run as a pair: the standby
+            takes over about 30 seconds after the primary stops answering. They reach each other on
+            TCP 8001 at their HA addresses, so allow that between them.
           </Hint>
           {isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
           {error ? (
@@ -383,6 +384,8 @@ function ServerStatuses({ servers }: { servers: DhcpServerView[] }) {
             <Badge variant={TONE[st.tone]}>{st.label}</Badge>
             {st.tone === 'problem' && s.status_detail ? (
               <span className="text-muted-foreground">{s.status_detail}</span>
+            ) : st.note ? (
+              <span className="text-muted-foreground">{st.note}</span>
             ) : null}
           </li>
         );

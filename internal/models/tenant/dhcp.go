@@ -61,9 +61,23 @@ type DHCPServer struct {
 	Status        string     `gorm:"type:varchar(32);not null;default:''"`
 	StatusDetail  string     `gorm:"type:varchar(500);not null;default:''"`
 	StatusAt      *time.Time `gorm:"type:timestamptz"`
+
+	// HACert is the certificate this server's agent made for Kea's HA
+	// listener, PEM. Public: the key stays on the host. The partner pins it.
+	HACert string `gorm:"column:ha_cert;type:varchar(4096);not null;default:''"`
+	// HAState is Kea's own HA state on this server, as its agent last read
+	// it; empty when Kea is not running in a pair.
+	HAState string `gorm:"column:ha_state;type:varchar(32);not null;default:''"`
+	// HAPartnerUnreachable is whether this server's Kea cannot reach its
+	// partner's HA listener.
+	HAPartnerUnreachable bool `gorm:"column:ha_partner_unreachable;not null;default:false"`
 }
 
 func (DHCPServer) TableName() string { return "dhcp_servers" }
+
+// DHCPHAPort is where every HA listener listens. Fixed, so it is one rule an
+// operator writes and not a setting that drifts between the two servers.
+const DHCPHAPort = 8001
 
 // A DHCPSubnet is a block DHCP serves: Kea's subnet.
 type DHCPSubnet struct {
@@ -92,10 +106,19 @@ func (DHCPPool) TableName() string { return "dhcp_pools" }
 // What an agent says about the Kea it runs. Empty means it has said nothing.
 const (
 	DHCPStatusOK = "ok"
-	// Assigned as standby, which needs HA. Kea is not started.
+	// Reported by agents older than HA support for a standby. Kea is not
+	// started.
 	DHCPStatusStandbyUnsupported = "standby_unsupported"
-	DHCPStatusInstallFailed      = "install_failed"
-	DHCPStatusKeaTooOld          = "kea_too_old"
+	// A standby whose pair is not ready: one of the two agents has not
+	// reported its HA certificate. Kea is not started.
+	DHCPStatusWaitingForPeer = "waiting_for_peer"
+	// A standby that cannot reach a primary that is running Kea. Kea is
+	// stopped so the two do not both serve.
+	DHCPStatusPartnerUnreachable = "partner_unreachable"
+	// The HA address is not assigned on this host.
+	DHCPStatusHAAddress     = "ha_address_unusable"
+	DHCPStatusInstallFailed = "install_failed"
+	DHCPStatusKeaTooOld     = "kea_too_old"
 	// The bridge is missing, or has no IPv4 address for Kea to bind.
 	DHCPStatusBridge = "bridge_unusable"
 	// kea-dhcp4 -t refused what was rendered.
@@ -109,6 +132,14 @@ const (
 var DHCPStatuses = []string{
 	DHCPStatusOK, DHCPStatusStandbyUnsupported, DHCPStatusInstallFailed, DHCPStatusKeaTooOld,
 	DHCPStatusBridge, DHCPStatusInvalidConfig, DHCPStatusApplyFailed, DHCPStatusForeignConfig,
+	DHCPStatusWaitingForPeer, DHCPStatusPartnerUnreachable, DHCPStatusHAAddress,
+}
+
+// DHCPHAStates is every HA state Kea 2.6 reports.
+var DHCPHAStates = []string{
+	"backup", "communication-recovery", "hot-standby", "load-balancing", "in-maintenance",
+	"partner-down", "partner-in-maintenance", "passive-backup", "ready", "syncing",
+	"terminated", "waiting", "unavailable",
 }
 
 const (
@@ -118,7 +149,8 @@ const (
 
 // A DHCPLease is what a DHCP server reports it has handed out. An observation,
 // kept apart from IPAddress, which records what an operator decided. The whole
-// set for a network is replaced by each report from its primary.
+// set for a network is replaced by each report from whichever of its servers
+// is serving.
 type DHCPLease struct {
 	IP        string    `gorm:"column:ip;type:varchar(15);primaryKey"`
 	NetworkID uuid.UUID `gorm:"type:uuid;not null;index"`

@@ -48,6 +48,7 @@ type fakeKea struct {
 	serving    []byte
 	failReload bool
 	leases     string
+	status     string // status-get's arguments, raw JSON
 }
 
 func (k *fakeKea) command(_ context.Context, _ string, cmd string, _ any) (*response, error) {
@@ -56,6 +57,9 @@ func (k *fakeKea) command(_ context.Context, _ string, cmd string, _ any) (*resp
 	}
 	switch cmd {
 	case "status-get":
+		if k.status != "" {
+			return &response{Result: 0, Arguments: json.RawMessage(k.status)}, nil
+		}
 		return &response{Result: 0}, nil
 	case "config-reload":
 		if k.failReload {
@@ -94,7 +98,10 @@ func newTestHost(t *testing.T) (*Host, *fakeRunner, *fakeKea) {
 		chown:    func(string) error { return nil },
 		command:  k.command,
 		now:      func() time.Time { return time.Unix(1797117100, 0) },
+		hasAddr:  func(string) (bool, error) { return true, nil },
 	}
+	h.ids = &Identities{Dir: filepath.Join(dir, "apiary-ha"), chown: h.chown, now: h.now}
+	h.probe = func(context.Context, HA) error { return nil }
 	// systemctl restart starts Kea on whatever is on disk.
 	r.answers["systemctl restart"] = func() (string, error) {
 		k.running = true

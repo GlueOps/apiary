@@ -18,7 +18,11 @@ import (
 // heartbeat.
 type DHCPDesiredView struct {
 	Role   string `json:"role" enum:"none,primary,standby" doc:"none is an instruction: this host serves no network, and a Kea that apiary configured here should stop. It is only ever sent after a lookup that succeeded."`
-	Digest string `json:"digest,omitempty" doc:"Of the desired DHCP state. Set only for a primary."`
+	Digest string `json:"digest,omitempty" doc:"Of the desired DHCP state. Set for a primary, and for a standby once its pair is ready; a standby without one keeps Kea stopped."`
+
+	HACertSHA256 string `json:"ha_cert_sha256,omitempty" doc:"Fingerprint of the HA certificate the control plane holds for this server. When it is not the agent's own, the agent uploads its certificate."`
+	// Pointer: absent and false mean different things to a standby.
+	PartnerRunning *bool `json:"partner_running,omitempty" doc:"For a standby in a ready pair: whether its primary is running Kea, as the control plane last heard. A standby that cannot reach a running primary stops Kea."`
 }
 
 type AgentDHCPRequest struct{}
@@ -27,7 +31,7 @@ type AgentDHCPResponse struct {
 	Body struct {
 		Role    string              `json:"role" enum:"none,primary,standby"`
 		Digest  string              `json:"digest,omitempty"`
-		Desired *tenant.DHCPDesired `json:"desired,omitempty" doc:"What to serve. Present only for a primary."`
+		Desired *tenant.DHCPDesired `json:"desired,omitempty" doc:"What to serve. Present for a primary, and for a standby once its pair is ready."`
 	}
 }
 
@@ -64,7 +68,21 @@ func dhcpHeartbeatView(ctx context.Context, svc *service.FleetService, sess *ser
 			"bee_id", sess.Bee.ID, "error", err)
 		return nil
 	}
-	return &DHCPDesiredView{Role: a.Role, Digest: a.Digest}
+	return &DHCPDesiredView{
+		Role: a.Role, Digest: a.Digest, HACertSHA256: a.HACertSHA256, PartnerRunning: a.PartnerRunning,
+	}
+}
+
+type AgentDHCPHACertRequest struct {
+	Body struct {
+		Cert string `json:"cert" required:"true" maxLength:"4096" doc:"This host's HA certificate, PEM. The certificate alone: a request carrying anything else, a key above all, is refused."`
+	}
+}
+
+type AgentDHCPHACertResponse struct {
+	Body struct {
+		SHA256 string `json:"sha256" doc:"Fingerprint of the certificate as stored."`
+	}
 }
 
 func registerAgentDHCP(hapi huma.API, svc *service.FleetService) {
@@ -96,8 +114,8 @@ func registerAgentDHCP(hapi huma.API, svc *service.FleetService) {
 		Method:      http.MethodPost,
 		Path:        "/agent/dhcp/leases",
 		Summary:     "Report the leases this host's Kea holds",
-		Description: "Accepted only from the network's primary DHCP server, and only for addresses inside the blocks it serves. " +
-			"The report replaces the network's leases.",
+		Description: "Accepted only from one of the network's DHCP servers, and only for addresses inside the blocks it serves. " +
+			"The agent reports only while its own Kea is serving. The report replaces the network's leases.",
 		Tags:         []string{"Fleet"},
 		Security:     apimiddleware.SecurityAgent,
 		MaxBodyBytes: 8 << 20,
@@ -119,6 +137,30 @@ func registerAgentDHCP(hapi huma.API, svc *service.FleetService) {
 		}
 		out := &AgentDHCPLeasesResponse{}
 		out.Body.Kept, out.Body.Dropped = kept, dropped
+		return out, nil
+	})
+
+	huma.Register(hapi, huma.Operation{
+		OperationID: "fleet-bee-dhcp-ha-cert",
+		Method:      http.MethodPut,
+		Path:        "/agent/dhcp/ha-cert",
+		Summary:     "Report this host's Kea HA certificate",
+		Description: "Stored on this host's own DHCP server row and handed to its partner to pin. " +
+			"A self-signed ECDSA P-256 certificate, valid now, alone in its PEM. The key never leaves the host.",
+		Tags:         []string{"Fleet"},
+		Security:     apimiddleware.SecurityAgent,
+		MaxBodyBytes: 16 << 10,
+	}, func(ctx context.Context, in *AgentDHCPHACertRequest) (*AgentDHCPHACertResponse, error) {
+		sess, ok := apimiddleware.BeeFromContext(ctx)
+		if !ok {
+			return nil, huma.Error401Unauthorized("not an authenticated bee")
+		}
+		sha, err := svc.SetDHCPHACert(ctx, sess, in.Body.Cert)
+		if err != nil {
+			return nil, mapErr(ctx, err)
+		}
+		out := &AgentDHCPHACertResponse{}
+		out.Body.SHA256 = sha
 		return out, nil
 	})
 }

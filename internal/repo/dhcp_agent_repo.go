@@ -24,18 +24,31 @@ const DHCPRoleNone = "none"
 // DHCPAssignment is what one host is to DHCP.
 type DHCPAssignment struct {
 	Role string
-	// Set only for a primary.
+	// Set for a primary, and for a standby once its pair is ready. A standby
+	// without it keeps Kea stopped.
 	Desired *tenant.DHCPDesired
 	Digest  string
+	// HACertSHA256 is the fingerprint of the HA certificate stored for this
+	// server, "" when none: the agent uploads its own when they differ.
+	HACertSHA256 string
+	// PartnerRunning is set for a standby with a ready pair: whether its
+	// primary's agent checked in recently and reported Kea running in HA. A
+	// standby that cannot reach a running primary stops, so that two servers
+	// never serve one segment.
+	PartnerRunning *bool
 }
 
-// ErrNotDHCPPrimary refuses leases from a host that is not its network's
-// primary DHCP server.
-var ErrNotDHCPPrimary = errors.New("dhcp: this host is not a primary DHCP server")
+// ErrNotDHCPServer refuses leases or a certificate from a host that is not a
+// DHCP server.
+var ErrNotDHCPServer = errors.New("dhcp: this host is not a DHCP server")
 
 // ErrTooManyLeases refuses a lease report larger than the address space the
 // network serves, which no honest server can hold.
 var ErrTooManyLeases = errors.New("dhcp: more leases than the served blocks have addresses")
+
+// dhcpPartnerFresh is how recently a primary's agent must have checked in to
+// count as running. Three or so of its heartbeat cycles.
+const dhcpPartnerFresh = 90 * time.Second
 
 // dhcpServerForBee finds the DHCP server row of the host running beeID, or
 // nil when that host serves no network.
@@ -59,7 +72,7 @@ func dhcpServerForBee(tx *gorm.DB, beeID uuid.UUID) (*tenant.DHCPServer, error) 
 // no parameter a bee could use to ask about another network. Role "none"
 // is returned only when the lookup succeeded and found no server row; any
 // failure is an error, and the caller holds.
-func DHCPAssignmentForBee(ctx context.Context, db *gorm.DB, beeID uuid.UUID) (*DHCPAssignment, error) {
+func DHCPAssignmentForBee(ctx context.Context, db *gorm.DB, beeID uuid.UUID, now time.Time) (*DHCPAssignment, error) {
 	tx := db.WithContext(ctx)
 	s, err := dhcpServerForBee(tx, beeID)
 	if err != nil {
@@ -67,9 +80,6 @@ func DHCPAssignmentForBee(ctx context.Context, db *gorm.DB, beeID uuid.UUID) (*D
 	}
 	if s == nil {
 		return &DHCPAssignment{Role: DHCPRoleNone}, nil
-	}
-	if s.Role != tenant.DHCPRolePrimary {
-		return &DHCPAssignment{Role: s.Role}, nil
 	}
 	n, err := ipGet(tx, s.NetworkID)
 	if err != nil {
@@ -79,7 +89,48 @@ func DHCPAssignmentForBee(ctx context.Context, db *gorm.DB, beeID uuid.UUID) (*D
 	if err != nil {
 		return nil, err
 	}
-	return &DHCPAssignment{Role: s.Role, Desired: d, Digest: d.Digest()}, nil
+	a := &DHCPAssignment{Role: s.Role, HACertSHA256: tenant.DHCPHACertSHA256(s.HACert)}
+	if s.Role == tenant.DHCPRoleStandby && d.HA == nil {
+		// Not half a pair: without HA the standby would be a second,
+		// unsynchronised server on the segment.
+		return a, nil
+	}
+	a.Desired, a.Digest = d, d.Digest()
+	if s.Role == tenant.DHCPRoleStandby {
+		running, err := dhcpPrimaryRunning(tx, n, now)
+		if err != nil {
+			return nil, err
+		}
+		a.PartnerRunning = &running
+	}
+	return a, nil
+}
+
+// dhcpPrimaryRunning is whether n's primary is running Kea in HA, as far as
+// the control plane can tell: its agent checked in recently and its last
+// report had an HA state.
+func dhcpPrimaryRunning(tx *gorm.DB, n *tenant.IPNetwork, now time.Time) (bool, error) {
+	for i := range n.DHCPServers {
+		p := &n.DHCPServers[i]
+		if p.Role != tenant.DHCPRolePrimary {
+			continue
+		}
+		if p.HAState == "" {
+			return false, nil
+		}
+		var seen struct{ LastSeenAt *time.Time }
+		err := tx.Table("bees").Select("bees.last_seen_at").
+			Joins("JOIN hypervisors h ON h.bee_id = bees.id").
+			Where("h.id = ?", p.HypervisorID).Take(&seen).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return false, nil
+		}
+		if err != nil {
+			return false, fmt.Errorf("dhcp: when the primary last checked in: %w", err)
+		}
+		return seen.LastSeenAt != nil && now.Sub(*seen.LastSeenAt) < dhcpPartnerFresh, nil
+	}
+	return false, nil
 }
 
 // DHCPReport is what an agent says about its Kea on a heartbeat.
@@ -87,6 +138,9 @@ type DHCPReport struct {
 	AppliedDigest string
 	Status        string
 	Detail        string
+	// HAState is Kea's HA state, "" when Kea is not running in a pair.
+	HAState              string
+	HAPartnerUnreachable bool
 }
 
 // RecordDHCPReport stores what the host running beeID says about its Kea.
@@ -99,14 +153,43 @@ func RecordDHCPReport(ctx context.Context, db *gorm.DB, beeID uuid.UUID, r DHCPR
 	if err != nil || s == nil {
 		return err
 	}
-	if s.AppliedDigest == r.AppliedDigest && s.Status == r.Status && s.StatusDetail == r.Detail {
+	if s.AppliedDigest == r.AppliedDigest && s.Status == r.Status && s.StatusDetail == r.Detail &&
+		s.HAState == r.HAState && s.HAPartnerUnreachable == r.HAPartnerUnreachable {
 		return nil
 	}
 	return tx.Model(&tenant.DHCPServer{}).Where("hypervisor_id = ?", s.HypervisorID).
 		Updates(map[string]any{
 			"applied_digest": r.AppliedDigest, "status": r.Status,
 			"status_detail": r.Detail, "status_at": now,
+			"ha_state": r.HAState, "ha_partner_unreachable": r.HAPartnerUnreachable,
 		}).Error
+}
+
+// SetDHCPHACert stores the HA certificate the host running beeID made, and
+// returns its fingerprint. Only on the caller's own server row: there is no
+// way to name another. The certificate is checked here, at the boundary, and
+// stored re-encoded, because the partner will pin whatever is stored.
+func SetDHCPHACert(ctx context.Context, db *gorm.DB, beeID uuid.UUID, certPEM string, now time.Time) (string, error) {
+	clean, sha, err := tenant.ParseDHCPHACert(certPEM, now)
+	if err != nil {
+		return "", err
+	}
+	tx := db.WithContext(ctx)
+	s, err := dhcpServerForBee(tx, beeID)
+	if err != nil {
+		return "", err
+	}
+	if s == nil {
+		return "", ErrNotDHCPServer
+	}
+	if s.HACert == clean {
+		return sha, nil
+	}
+	if err := tx.Model(&tenant.DHCPServer{}).Where("hypervisor_id = ?", s.HypervisorID).
+		Update("ha_cert", clean).Error; err != nil {
+		return "", err
+	}
+	return sha, nil
 }
 
 // DHCPLeaseReport is one lease as an agent reports it.
@@ -120,9 +203,11 @@ type DHCPLeaseReport struct {
 }
 
 // ReplaceDHCPLeases replaces the leases of the network the host running beeID
-// is primary for, and returns how many were kept and how many dropped.
+// serves, and returns how many were kept and how many dropped.
 //
-// Only the primary is believed. Each lease must be IPv4 inside a block the
+// Either server of the network is believed, and no other host: the agent
+// sends a report only while its own Kea is serving, which in a pair is one
+// of the two at a time, and both hold the same leases. Each lease must be IPv4 inside a block the
 // network serves; anything else is dropped rather than failing the report, so
 // one odd lease does not hide the rest. A report larger than the served
 // address space is refused whole: no honest server holds that many.
@@ -134,8 +219,8 @@ func ReplaceDHCPLeases(ctx context.Context, db *gorm.DB, beeID uuid.UUID,
 		if err != nil {
 			return err
 		}
-		if s == nil || s.Role != tenant.DHCPRolePrimary {
-			return ErrNotDHCPPrimary
+		if s == nil {
+			return ErrNotDHCPServer
 		}
 		var blocks []tenant.IPBlock
 		if err := tx.Joins("DHCP").Where("ip_blocks.network_id = ?", s.NetworkID).

@@ -21,8 +21,12 @@ var _ MappedNullable = &DHCPDesiredView{}
 
 // DHCPDesiredView struct for DHCPDesiredView
 type DHCPDesiredView struct {
-	// Of the desired DHCP state. Set only for a primary.
+	// Of the desired DHCP state. Set for a primary, and for a standby once its pair is ready; a standby without one keeps Kea stopped.
 	Digest *string `json:"digest,omitempty"`
+	// Fingerprint of the HA certificate the control plane holds for this server. When it is not the agent's own, the agent uploads its certificate.
+	HaCertSha256 *string `json:"ha_cert_sha256,omitempty"`
+	// For a standby in a ready pair: whether its primary is running Kea, as the control plane last heard. A standby that cannot reach a running primary stops Kea.
+	PartnerRunning *bool `json:"partner_running,omitempty"`
 	// none is an instruction: this host serves no network, and a Kea that apiary configured here should stop. It is only ever sent after a lookup that succeeded.
 	Role string `json:"role"`
 }
@@ -79,6 +83,70 @@ func (o *DHCPDesiredView) SetDigest(v string) {
 	o.Digest = &v
 }
 
+// GetHaCertSha256 returns the HaCertSha256 field value if set, zero value otherwise.
+func (o *DHCPDesiredView) GetHaCertSha256() string {
+	if o == nil || IsNil(o.HaCertSha256) {
+		var ret string
+		return ret
+	}
+	return *o.HaCertSha256
+}
+
+// GetHaCertSha256Ok returns a tuple with the HaCertSha256 field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *DHCPDesiredView) GetHaCertSha256Ok() (*string, bool) {
+	if o == nil || IsNil(o.HaCertSha256) {
+		return nil, false
+	}
+	return o.HaCertSha256, true
+}
+
+// HasHaCertSha256 returns a boolean if a field has been set.
+func (o *DHCPDesiredView) HasHaCertSha256() bool {
+	if o != nil && !IsNil(o.HaCertSha256) {
+		return true
+	}
+
+	return false
+}
+
+// SetHaCertSha256 gets a reference to the given string and assigns it to the HaCertSha256 field.
+func (o *DHCPDesiredView) SetHaCertSha256(v string) {
+	o.HaCertSha256 = &v
+}
+
+// GetPartnerRunning returns the PartnerRunning field value if set, zero value otherwise.
+func (o *DHCPDesiredView) GetPartnerRunning() bool {
+	if o == nil || IsNil(o.PartnerRunning) {
+		var ret bool
+		return ret
+	}
+	return *o.PartnerRunning
+}
+
+// GetPartnerRunningOk returns a tuple with the PartnerRunning field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *DHCPDesiredView) GetPartnerRunningOk() (*bool, bool) {
+	if o == nil || IsNil(o.PartnerRunning) {
+		return nil, false
+	}
+	return o.PartnerRunning, true
+}
+
+// HasPartnerRunning returns a boolean if a field has been set.
+func (o *DHCPDesiredView) HasPartnerRunning() bool {
+	if o != nil && !IsNil(o.PartnerRunning) {
+		return true
+	}
+
+	return false
+}
+
+// SetPartnerRunning gets a reference to the given bool and assigns it to the PartnerRunning field.
+func (o *DHCPDesiredView) SetPartnerRunning(v bool) {
+	o.PartnerRunning = &v
+}
+
 // GetRole returns the Role field value
 func (o *DHCPDesiredView) GetRole() string {
 	if o == nil {
@@ -115,6 +183,12 @@ func (o DHCPDesiredView) ToMap() (map[string]interface{}, error) {
 	toSerialize := map[string]interface{}{}
 	if !IsNil(o.Digest) {
 		toSerialize["digest"] = o.Digest
+	}
+	if !IsNil(o.HaCertSha256) {
+		toSerialize["ha_cert_sha256"] = o.HaCertSha256
+	}
+	if !IsNil(o.PartnerRunning) {
+		toSerialize["partner_running"] = o.PartnerRunning
 	}
 	toSerialize["role"] = o.Role
 	return toSerialize, nil

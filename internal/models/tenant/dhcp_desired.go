@@ -26,6 +26,26 @@ type DHCPDesired struct {
 	NextServer       string              `json:"next_server,omitempty"`
 	BootFile         string              `json:"boot_file,omitempty" doc:"Offered to UEFI x86-64 clients; only ever set on a guarded network."`
 	Subnets          []DHCPDesiredSubnet `json:"subnets"`
+	// HA is set only when both servers of a pair have reported a
+	// certificate: only an agent that can run HA reports one, so a pair with
+	// an older agent on either side runs single rather than half a pair.
+	HA *DHCPDesiredHA `json:"ha,omitempty" doc:"Present when this server is one of a ready hot-standby pair."`
+}
+
+// DHCPDesiredHA is one server's half of a hot-standby pair.
+type DHCPDesiredHA struct {
+	ThisName    string `json:"this_name" doc:"This server's name in the pair."`
+	ThisRole    string `json:"this_role" enum:"primary,standby"`
+	ThisAddress string `json:"this_address" doc:"Where this server's HA listener listens. Must be on this host."`
+	PeerName    string `json:"peer_name"`
+	PeerRole    string `json:"peer_role" enum:"primary,standby"`
+	PeerAddress string `json:"peer_address"`
+	PeerCert    string `json:"peer_cert" doc:"The partner's certificate, PEM: the only one this server's HA listener accepts."`
+	// ThisCertSHA256 is here so that this server's digest changes when its
+	// own certificate does: the partner starts pinning the new one at once,
+	// and this server must reload to present it.
+	ThisCertSHA256 string `json:"this_cert_sha256" doc:"Fingerprint of this server's own certificate as the partner pins it. Reload when it changes."`
+	Port           int    `json:"port"`
 }
 
 type DHCPDesiredSubnet struct {
@@ -104,8 +124,30 @@ func BuildDHCPDesired(n *IPNetwork, s *DHCPServer) (*DHCPDesired, error) {
 		}
 		out.Subnets = append(out.Subnets, sub)
 	}
+	out.HA = buildDHCPHA(n, s)
 	out.sort()
 	return out, nil
+}
+
+// buildDHCPHA is s's half of its network's pair, or nil when s serves alone
+// or the pair is not ready.
+func buildDHCPHA(n *IPNetwork, s *DHCPServer) *DHCPDesiredHA {
+	var peer *DHCPServer
+	for i := range n.DHCPServers {
+		if p := &n.DHCPServers[i]; p.HypervisorID != s.HypervisorID {
+			peer = p
+		}
+	}
+	if peer == nil || s.HACert == "" || peer.HACert == "" ||
+		s.HAAddress == "" || peer.HAAddress == "" || s.Role == peer.Role {
+		return nil
+	}
+	return &DHCPDesiredHA{
+		// The hypervisor ids: stable across a rename, and distinct.
+		ThisName: s.HypervisorID.String(), ThisRole: s.Role, ThisAddress: s.HAAddress,
+		PeerName: peer.HypervisorID.String(), PeerRole: peer.Role, PeerAddress: peer.HAAddress,
+		PeerCert: peer.HACert, ThisCertSHA256: DHCPHACertSHA256(s.HACert), Port: DHCPHAPort,
+	}
 }
 
 func pick(override, base string) string {

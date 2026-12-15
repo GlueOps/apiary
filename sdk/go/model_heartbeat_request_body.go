@@ -36,6 +36,10 @@ type HeartbeatRequestBody struct {
 	Back *bool `json:"back,omitempty"`
 	// What went wrong, for an operator.
 	DhcpDetail *string `json:"dhcp_detail,omitempty"`
+	// This host's Kea cannot reach its partner's HA listener.
+	DhcpHaPartnerUnreachable *bool `json:"dhcp_ha_partner_unreachable,omitempty"`
+	// Kea's HA state on this host. Omit when Kea is not running in a pair. An unknown state is recorded as none.
+	DhcpHaState *string `json:"dhcp_ha_state,omitempty"`
 	DhcpStatus *string `json:"dhcp_status,omitempty"`
 	// Global IPv4 and IPv6 addresses on this host's own interfaces (no loopback, link-local, or tunnel/guest interfaces).
 	ObservedAddresses []string `json:"observed_addresses,omitempty"`
@@ -396,6 +400,70 @@ func (o *HeartbeatRequestBody) HasDhcpDetail() bool {
 // SetDhcpDetail gets a reference to the given string and assigns it to the DhcpDetail field.
 func (o *HeartbeatRequestBody) SetDhcpDetail(v string) {
 	o.DhcpDetail = &v
+}
+
+// GetDhcpHaPartnerUnreachable returns the DhcpHaPartnerUnreachable field value if set, zero value otherwise.
+func (o *HeartbeatRequestBody) GetDhcpHaPartnerUnreachable() bool {
+	if o == nil || IsNil(o.DhcpHaPartnerUnreachable) {
+		var ret bool
+		return ret
+	}
+	return *o.DhcpHaPartnerUnreachable
+}
+
+// GetDhcpHaPartnerUnreachableOk returns a tuple with the DhcpHaPartnerUnreachable field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *HeartbeatRequestBody) GetDhcpHaPartnerUnreachableOk() (*bool, bool) {
+	if o == nil || IsNil(o.DhcpHaPartnerUnreachable) {
+		return nil, false
+	}
+	return o.DhcpHaPartnerUnreachable, true
+}
+
+// HasDhcpHaPartnerUnreachable returns a boolean if a field has been set.
+func (o *HeartbeatRequestBody) HasDhcpHaPartnerUnreachable() bool {
+	if o != nil && !IsNil(o.DhcpHaPartnerUnreachable) {
+		return true
+	}
+
+	return false
+}
+
+// SetDhcpHaPartnerUnreachable gets a reference to the given bool and assigns it to the DhcpHaPartnerUnreachable field.
+func (o *HeartbeatRequestBody) SetDhcpHaPartnerUnreachable(v bool) {
+	o.DhcpHaPartnerUnreachable = &v
+}
+
+// GetDhcpHaState returns the DhcpHaState field value if set, zero value otherwise.
+func (o *HeartbeatRequestBody) GetDhcpHaState() string {
+	if o == nil || IsNil(o.DhcpHaState) {
+		var ret string
+		return ret
+	}
+	return *o.DhcpHaState
+}
+
+// GetDhcpHaStateOk returns a tuple with the DhcpHaState field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *HeartbeatRequestBody) GetDhcpHaStateOk() (*string, bool) {
+	if o == nil || IsNil(o.DhcpHaState) {
+		return nil, false
+	}
+	return o.DhcpHaState, true
+}
+
+// HasDhcpHaState returns a boolean if a field has been set.
+func (o *HeartbeatRequestBody) HasDhcpHaState() bool {
+	if o != nil && !IsNil(o.DhcpHaState) {
+		return true
+	}
+
+	return false
+}
+
+// SetDhcpHaState gets a reference to the given string and assigns it to the DhcpHaState field.
+func (o *HeartbeatRequestBody) SetDhcpHaState(v string) {
+	o.DhcpHaState = &v
 }
 
 // GetDhcpStatus returns the DhcpStatus field value if set, zero value otherwise.
@@ -920,6 +988,12 @@ func (o HeartbeatRequestBody) ToMap() (map[string]interface{}, error) {
 	}
 	if !IsNil(o.DhcpDetail) {
 		toSerialize["dhcp_detail"] = o.DhcpDetail
+	}
+	if !IsNil(o.DhcpHaPartnerUnreachable) {
+		toSerialize["dhcp_ha_partner_unreachable"] = o.DhcpHaPartnerUnreachable
+	}
+	if !IsNil(o.DhcpHaState) {
+		toSerialize["dhcp_ha_state"] = o.DhcpHaState
 	}
 	if !IsNil(o.DhcpStatus) {
 		toSerialize["dhcp_status"] = o.DhcpStatus

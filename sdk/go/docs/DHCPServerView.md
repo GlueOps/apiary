@@ -5,10 +5,13 @@
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **Bridge** | Pointer to **string** | Overrides the network&#39;s. | [optional] 
-**HaAddress** | Pointer to **string** | Where the peer reaches this server for lease sync. Required for a pair. | [optional] 
+**HaAddress** | Pointer to **string** | Where the partner reaches this server&#39;s HA listener, on TCP 8001. Must be an address on this host. Required for a pair. | [optional] 
+**HaCertReported** | **bool** | This server&#39;s agent has reported its HA certificate. A pair runs once both have. | 
+**HaPartnerUnreachable** | **bool** | This server&#39;s Kea cannot reach its partner&#39;s HA listener. | 
+**HaState** | Pointer to **string** | Kea&#39;s HA state on this server, e.g. hot-standby or partner-down. Absent when not running in a pair. | [optional] 
 **HypervisorId** | **string** |  | 
 **HypervisorName** | **string** |  | 
-**InSync** | **bool** | The agent serves exactly what is desired now. Always false for a standby until HA exists. | 
+**InSync** | **bool** | The agent serves exactly what is desired now. False for a standby until its pair is ready. | 
 **NextServer** | Pointer to **string** | Overrides the network&#39;s. | [optional] 
 **Role** | **string** |  | 
 **ServerIdentifier** | Pointer to **string** | Overrides the network&#39;s. | [optional] 
@@ -20,7 +23,7 @@ Name | Type | Description | Notes
 
 ### NewDHCPServerView
 
-`func NewDHCPServerView(hypervisorId string, hypervisorName string, inSync bool, role string, ) *DHCPServerView`
+`func NewDHCPServerView(haCertReported bool, haPartnerUnreachable bool, hypervisorId string, hypervisorName string, inSync bool, role string, ) *DHCPServerView`
 
 NewDHCPServerView instantiates a new DHCPServerView object
 This constructor will assign default values to properties that have it defined,
@@ -84,6 +87,71 @@ SetHaAddress sets HaAddress field to given value.
 `func (o *DHCPServerView) HasHaAddress() bool`
 
 HasHaAddress returns a boolean if a field has been set.
+
+### GetHaCertReported
+
+`func (o *DHCPServerView) GetHaCertReported() bool`
+
+GetHaCertReported returns the HaCertReported field if non-nil, zero value otherwise.
+
+### GetHaCertReportedOk
+
+`func (o *DHCPServerView) GetHaCertReportedOk() (*bool, bool)`
+
+GetHaCertReportedOk returns a tuple with the HaCertReported field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetHaCertReported
+
+`func (o *DHCPServerView) SetHaCertReported(v bool)`
+
+SetHaCertReported sets HaCertReported field to given value.
+
+
+### GetHaPartnerUnreachable
+
+`func (o *DHCPServerView) GetHaPartnerUnreachable() bool`
+
+GetHaPartnerUnreachable returns the HaPartnerUnreachable field if non-nil, zero value otherwise.
+
+### GetHaPartnerUnreachableOk
+
+`func (o *DHCPServerView) GetHaPartnerUnreachableOk() (*bool, bool)`
+
+GetHaPartnerUnreachableOk returns a tuple with the HaPartnerUnreachable field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetHaPartnerUnreachable
+
+`func (o *DHCPServerView) SetHaPartnerUnreachable(v bool)`
+
+SetHaPartnerUnreachable sets HaPartnerUnreachable field to given value.
+
+
+### GetHaState
+
+`func (o *DHCPServerView) GetHaState() string`
+
+GetHaState returns the HaState field if non-nil, zero value otherwise.
+
+### GetHaStateOk
+
+`func (o *DHCPServerView) GetHaStateOk() (*string, bool)`
+
+GetHaStateOk returns a tuple with the HaState field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetHaState
+
+`func (o *DHCPServerView) SetHaState(v string)`
+
+SetHaState sets HaState field to given value.
+
+### HasHaState
+
+`func (o *DHCPServerView) HasHaState() bool`
+
+HasHaState returns a boolean if a field has been set.
 
 ### GetHypervisorId
 

@@ -23,7 +23,7 @@ var _ MappedNullable = &AgentDHCPResponseBody{}
 type AgentDHCPResponseBody struct {
 	// A URL to the JSON Schema for this object.
 	Schema *string `json:"$schema,omitempty"`
-	// What to serve. Present only for a primary.
+	// What to serve. Present for a primary, and for a standby once its pair is ready.
 	Desired *DHCPDesired `json:"desired,omitempty"`
 	Digest *string `json:"digest,omitempty"`
 	Role string `json:"role"`

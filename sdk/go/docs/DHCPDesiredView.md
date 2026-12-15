@@ -4,7 +4,9 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**Digest** | Pointer to **string** | Of the desired DHCP state. Set only for a primary. | [optional] 
+**Digest** | Pointer to **string** | Of the desired DHCP state. Set for a primary, and for a standby once its pair is ready; a standby without one keeps Kea stopped. | [optional] 
+**HaCertSha256** | Pointer to **string** | Fingerprint of the HA certificate the control plane holds for this server. When it is not the agent&#39;s own, the agent uploads its certificate. | [optional] 
+**PartnerRunning** | Pointer to **bool** | For a standby in a ready pair: whether its primary is running Kea, as the control plane last heard. A standby that cannot reach a running primary stops Kea. | [optional] 
 **Role** | **string** | none is an instruction: this host serves no network, and a Kea that apiary configured here should stop. It is only ever sent after a lookup that succeeded. | 
 
 ## Methods
@@ -50,6 +52,56 @@ SetDigest sets Digest field to given value.
 `func (o *DHCPDesiredView) HasDigest() bool`
 
 HasDigest returns a boolean if a field has been set.
+
+### GetHaCertSha256
+
+`func (o *DHCPDesiredView) GetHaCertSha256() string`
+
+GetHaCertSha256 returns the HaCertSha256 field if non-nil, zero value otherwise.
+
+### GetHaCertSha256Ok
+
+`func (o *DHCPDesiredView) GetHaCertSha256Ok() (*string, bool)`
+
+GetHaCertSha256Ok returns a tuple with the HaCertSha256 field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetHaCertSha256
+
+`func (o *DHCPDesiredView) SetHaCertSha256(v string)`
+
+SetHaCertSha256 sets HaCertSha256 field to given value.
+
+### HasHaCertSha256
+
+`func (o *DHCPDesiredView) HasHaCertSha256() bool`
+
+HasHaCertSha256 returns a boolean if a field has been set.
+
+### GetPartnerRunning
+
+`func (o *DHCPDesiredView) GetPartnerRunning() bool`
+
+GetPartnerRunning returns the PartnerRunning field if non-nil, zero value otherwise.
+
+### GetPartnerRunningOk
+
+`func (o *DHCPDesiredView) GetPartnerRunningOk() (*bool, bool)`
+
+GetPartnerRunningOk returns a tuple with the PartnerRunning field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetPartnerRunning
+
+`func (o *DHCPDesiredView) SetPartnerRunning(v bool)`
+
+SetPartnerRunning sets PartnerRunning field to given value.
+
+### HasPartnerRunning
+
+`func (o *DHCPDesiredView) HasPartnerRunning() bool`
+
+HasPartnerRunning returns a boolean if a field has been set.
 
 ### GetRole
 

@@ -1,11 +1,12 @@
 // Package kea runs ISC Kea's DHCPv4 server for the one network this host is
-// the primary DHCP server of: it renders kea-dhcp4.conf from the control
-// plane's structured desired state, applies it without ever replacing a
-// working config with a broken one, and reads back the leases.
+// a DHCP server of: it renders kea-dhcp4.conf from the control plane's
+// structured desired state, applies it without ever replacing a working
+// config with a broken one, and reads back the leases.
 //
-// Single server only. A hot-standby pair needs Kea's HA hook, which comes
-// later and will use the hook's own listener, not kea-ctrl-agent (deprecated
-// in Kea 3.0, removed in 3.2).
+// A network has one server, or a hot-standby pair. A pair uses Kea's HA hook
+// with the hook's own HTTP listener, not kea-ctrl-agent (deprecated in Kea
+// 3.0, removed in 3.2), and the two peers authenticate each other by pinned
+// certificates (see identity.go).
 package kea
 
 import (
@@ -13,6 +14,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/netip"
+	"path/filepath"
 	"regexp"
 	"strings"
 )
@@ -26,6 +28,22 @@ type Desired struct {
 	NextServer       string
 	BootFile         string
 	Subnets          []Subnet
+	// HA is set when this server is one of a ready pair.
+	HA *HA
+}
+
+// HA is this server's half of a hot-standby pair.
+type HA struct {
+	ThisName, ThisRole, ThisAddress string
+	PeerName, PeerRole, PeerAddress string
+	// PeerCert is the partner's certificate, PEM, as the control plane sent
+	// it. Render does not use it: the host writes it to a file first.
+	PeerCert string
+	Port     int
+
+	// The TLS files, set by the host and never by the control plane, and
+	// refused by Render unless they are this host's HA files.
+	CertFile, KeyFile, TrustAnchor string
 }
 
 type Subnet struct {
@@ -58,11 +76,34 @@ const (
 	// socketName is Kea's default, under /run/kea, which is the only place
 	// Kea 2.6.3 and later accept one.
 	socketName = "kea4-ctrl-socket"
+	haHook     = "libdhcp_ha.so"
+	// HAPort is the one port every HA listener uses, so it is one firewall
+	// rule an operator writes.
+	HAPort = 8001
+)
+
+// HA timing, in milliseconds.
+//
+// max-unacked-clients is 0, so a standby takes over once its partner has not
+// answered for max-response-delay, without first waiting to see clients go
+// unanswered: Kea counts only clients past max-ack-delay, and a quiet network
+// may have none for hours, which with the default (10) means a dead primary
+// is never replaced. What the unacked count protects against — a blocked HA
+// port making both serve — the agent handles instead, and handles from the
+// start, which Kea's count does not: a server that STARTS unable to reach its
+// partner goes to partner-down whatever the count is (proven against 2.6.3).
+const (
+	haHeartbeatDelay   = 10000
+	haMaxResponseDelay = 30000
+	haMaxAckDelay      = 10000
+	haMaxUnackedClient = 0
 )
 
 var (
 	bridgeRe    = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.-]{0,14}$`)
 	macPrefixRe = regexp.MustCompile(`^[0-9a-f]{2}(:[0-9a-f]{2}){2}$`)
+	haNameRe    = regexp.MustCompile(`^[a-z0-9-]{1,64}$`)
+	peerFileRe  = regexp.MustCompile(`^peer-[0-9a-f]{16}\.crt$`)
 	bootFileRe  = regexp.MustCompile(`^[A-Za-z0-9._/-]{1,128}$`)
 )
 
@@ -83,6 +124,7 @@ type (
 		InterfacesConfig ifaces            `json:"interfaces-config"`
 		ControlSocket    ctrlSocket        `json:"control-socket"`
 		LeaseDatabase    leaseDB           `json:"lease-database"`
+		MultiThreading   *multiThreading   `json:"multi-threading,omitempty"`
 		HooksLibraries   []hook            `json:"hooks-libraries"`
 		NextServer       string            `json:"next-server,omitempty"`
 		ClientClasses    []class           `json:"client-classes,omitempty"`
@@ -103,7 +145,41 @@ type (
 		LFCInterval int    `json:"lfc-interval"`
 	}
 	hook struct {
-		Library string `json:"library"`
+		Library    string `json:"library"`
+		Parameters any    `json:"parameters,omitempty"`
+	}
+	multiThreading struct {
+		Enable bool `json:"enable-multi-threading"`
+	}
+	haParams struct {
+		HighAvailability []haRelationship `json:"high-availability"`
+	}
+	haRelationship struct {
+		ThisServerName    string    `json:"this-server-name"`
+		Mode              string    `json:"mode"`
+		HeartbeatDelay    int       `json:"heartbeat-delay"`
+		MaxResponseDelay  int       `json:"max-response-delay"`
+		MaxAckDelay       int       `json:"max-ack-delay"`
+		MaxUnackedClients int       `json:"max-unacked-clients"`
+		MultiThreading    haThreads `json:"multi-threading"`
+		TrustAnchor       string    `json:"trust-anchor"`
+		CertFile          string    `json:"cert-file"`
+		KeyFile           string    `json:"key-file"`
+		RequireClientCert bool      `json:"require-client-certs"`
+		RestrictCommands  bool      `json:"restrict-commands"`
+		Peers             []haPeer  `json:"peers"`
+	}
+	haThreads struct {
+		Enable            bool `json:"enable-multi-threading"`
+		DedicatedListener bool `json:"http-dedicated-listener"`
+		ListenerThreads   int  `json:"http-listener-threads"`
+		ClientThreads     int  `json:"http-client-threads"`
+	}
+	haPeer struct {
+		Name         string `json:"name"`
+		URL          string `json:"url"`
+		Role         string `json:"role"`
+		AutoFailover bool   `json:"auto-failover"`
 	}
 	class struct {
 		Name         string `json:"name"`
@@ -204,6 +280,19 @@ func Render(d Desired, digest string) ([]byte, error) {
 		})
 	}
 
+	if d.HA != nil {
+		ha, err := renderHA(*d.HA)
+		if err != nil {
+			return nil, fmt.Errorf("HA: %w", err)
+		}
+		// The HA listener needs multi-threading on in the server as well as
+		// in the hook.
+		c.Dhcp4.MultiThreading = &multiThreading{Enable: true}
+		c.Dhcp4.HooksLibraries = append(c.Dhcp4.HooksLibraries, hook{
+			Library: haHook, Parameters: haParams{HighAvailability: []haRelationship{ha}},
+		})
+	}
+
 	for _, s := range d.Subnets {
 		sub, err := renderSubnet(s, filtered)
 		if err != nil {
@@ -212,6 +301,68 @@ func Render(d Desired, digest string) ([]byte, error) {
 		c.Dhcp4.SharedNetworks[0].Subnet4 = append(c.Dhcp4.SharedNetworks[0].Subnet4, sub)
 	}
 	return json.MarshalIndent(c, "", "  ")
+}
+
+// renderHA is the HA hook's parameters. The listener accepts only a client
+// presenting the partner's certificate (require-client-certs, with that
+// certificate as the only trust anchor), and only HA's own commands from it
+// (restrict-commands): Kea 2.6 has it off by default, and with it off the
+// partner's key is enough to shut this server down or read its config.
+func renderHA(h HA) (haRelationship, error) {
+	if !haNameRe.MatchString(h.ThisName) || !haNameRe.MatchString(h.PeerName) || h.ThisName == h.PeerName {
+		return haRelationship{}, fmt.Errorf("server names %q and %q are not two distinct names", h.ThisName, h.PeerName)
+	}
+	roles := map[string]bool{"primary": true, "standby": true}
+	if !roles[h.ThisRole] || !roles[h.PeerRole] || h.ThisRole == h.PeerRole {
+		return haRelationship{}, fmt.Errorf("roles %q and %q are not one primary and one standby", h.ThisRole, h.PeerRole)
+	}
+	if h.Port != HAPort {
+		return haRelationship{}, fmt.Errorf("port %d is not %d", h.Port, HAPort)
+	}
+	this, err := ipv4(h.ThisAddress)
+	if err != nil {
+		return haRelationship{}, fmt.Errorf("this server's address: %w", err)
+	}
+	peer, err := ipv4(h.PeerAddress)
+	if err != nil {
+		return haRelationship{}, fmt.Errorf("the partner's address: %w", err)
+	}
+	if this == peer {
+		return haRelationship{}, fmt.Errorf("both servers have the address %s", this)
+	}
+	if err := haFiles(h.CertFile, h.KeyFile, h.TrustAnchor); err != nil {
+		return haRelationship{}, err
+	}
+	url := func(ip string) string { return fmt.Sprintf("https://%s:%d/", ip, h.Port) }
+	return haRelationship{
+		ThisServerName: h.ThisName, Mode: "hot-standby",
+		HeartbeatDelay: haHeartbeatDelay, MaxResponseDelay: haMaxResponseDelay,
+		MaxAckDelay: haMaxAckDelay, MaxUnackedClients: haMaxUnackedClient,
+		MultiThreading: haThreads{Enable: true, DedicatedListener: true, ListenerThreads: 2, ClientThreads: 2},
+		TrustAnchor:    h.TrustAnchor, CertFile: h.CertFile, KeyFile: h.KeyFile,
+		RequireClientCert: true, RestrictCommands: true,
+		Peers: []haPeer{
+			{Name: h.ThisName, URL: url(this), Role: h.ThisRole, AutoFailover: true},
+			{Name: h.PeerName, URL: url(peer), Role: h.PeerRole, AutoFailover: true},
+		},
+	}, nil
+}
+
+// haFiles refuses TLS paths that are not the host's own HA files: one clean
+// absolute directory holding self.crt, self.key and a peer-<fingerprint>.crt.
+// The control plane never supplies these; this is the second lock on that.
+func haFiles(cert, key, anchor string) error {
+	dir := filepath.Dir(cert)
+	for _, p := range []string{cert, key, anchor} {
+		if !filepath.IsAbs(p) || filepath.Clean(p) != p || filepath.Dir(p) != dir {
+			return fmt.Errorf("%q is not one of this host's HA files", p)
+		}
+	}
+	if filepath.Base(cert) != "self.crt" || filepath.Base(key) != "self.key" ||
+		!peerFileRe.MatchString(filepath.Base(anchor)) {
+		return fmt.Errorf("%q, %q and %q are not this host's HA files", cert, key, anchor)
+	}
+	return nil
 }
 
 func renderSubnet(s Subnet, filtered bool) (subnet4, error) {

@@ -14,6 +14,8 @@ Name | Type | Description | Notes
 **AppliedMembershipRevision** | Pointer to **int64** | The cluster composition this host has converged on. Omit or zero if it has converged on none. | [optional] 
 **Back** | Pointer to **bool** | Withdraws a standing declaration: the host has returned. | [optional] 
 **DhcpDetail** | Pointer to **string** | What went wrong, for an operator. | [optional] 
+**DhcpHaPartnerUnreachable** | Pointer to **bool** | This host&#39;s Kea cannot reach its partner&#39;s HA listener. | [optional] 
+**DhcpHaState** | Pointer to **string** | Kea&#39;s HA state on this host. Omit when Kea is not running in a pair. An unknown state is recorded as none. | [optional] 
 **DhcpStatus** | Pointer to **string** |  | [optional] 
 **ObservedAddresses** | Pointer to **[]string** | Global IPv4 and IPv6 addresses on this host&#39;s own interfaces (no loopback, link-local, or tunnel/guest interfaces). | [optional] 
 **ObservedCluster** | Pointer to **string** | The corosync cluster this host is in. EMPTY STRING means standalone, which is an observation; omitting the field means this agent did not look. | [optional] 
@@ -298,6 +300,56 @@ SetDhcpDetail sets DhcpDetail field to given value.
 `func (o *HeartbeatRequestBody) HasDhcpDetail() bool`
 
 HasDhcpDetail returns a boolean if a field has been set.
+
+### GetDhcpHaPartnerUnreachable
+
+`func (o *HeartbeatRequestBody) GetDhcpHaPartnerUnreachable() bool`
+
+GetDhcpHaPartnerUnreachable returns the DhcpHaPartnerUnreachable field if non-nil, zero value otherwise.
+
+### GetDhcpHaPartnerUnreachableOk
+
+`func (o *HeartbeatRequestBody) GetDhcpHaPartnerUnreachableOk() (*bool, bool)`
+
+GetDhcpHaPartnerUnreachableOk returns a tuple with the DhcpHaPartnerUnreachable field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetDhcpHaPartnerUnreachable
+
+`func (o *HeartbeatRequestBody) SetDhcpHaPartnerUnreachable(v bool)`
+
+SetDhcpHaPartnerUnreachable sets DhcpHaPartnerUnreachable field to given value.
+
+### HasDhcpHaPartnerUnreachable
+
+`func (o *HeartbeatRequestBody) HasDhcpHaPartnerUnreachable() bool`
+
+HasDhcpHaPartnerUnreachable returns a boolean if a field has been set.
+
+### GetDhcpHaState
+
+`func (o *HeartbeatRequestBody) GetDhcpHaState() string`
+
+GetDhcpHaState returns the DhcpHaState field if non-nil, zero value otherwise.
+
+### GetDhcpHaStateOk
+
+`func (o *HeartbeatRequestBody) GetDhcpHaStateOk() (*string, bool)`
+
+GetDhcpHaStateOk returns a tuple with the DhcpHaState field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetDhcpHaState
+
+`func (o *HeartbeatRequestBody) SetDhcpHaState(v string)`
+
+SetDhcpHaState sets DhcpHaState field to given value.
+
+### HasDhcpHaState
+
+`func (o *HeartbeatRequestBody) HasDhcpHaState() bool`
+
+HasDhcpHaState returns a boolean if a field has been set.
 
 ### GetDhcpStatus
 

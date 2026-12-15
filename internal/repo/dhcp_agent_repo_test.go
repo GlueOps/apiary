@@ -2,7 +2,13 @@ package repo
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"encoding/pem"
 	"errors"
+	"math/big"
 	"strings"
 	"testing"
 	"time"
@@ -72,7 +78,7 @@ func TestDHCPAssignmentComesFromTheBeesOwnHost(t *testing.T) {
 	x := seedDHCPNet(t, db, "x", "198.51.100.0/24", "198.51.100.1", tenant.DHCPRolePrimary)
 	y := seedDHCPNet(t, db, "y", "203.0.113.0/24", "203.0.113.1", tenant.DHCPRolePrimary)
 
-	a, err := DHCPAssignmentForBee(ctx, db, x.bee.ID)
+	a, err := DHCPAssignmentForBee(ctx, db, x.bee.ID, time.Now())
 	must(t, err)
 	if a.Role != tenant.DHCPRolePrimary || a.Desired == nil || a.Desired.NetworkID != x.net.ID.String() {
 		t.Fatalf("x's bee got %+v", a)
@@ -87,27 +93,28 @@ func TestDHCPAssignmentComesFromTheBeesOwnHost(t *testing.T) {
 	stranger := tenant.Bee{APIKeyID: uuid.New()}
 	must(t, db.Create(&stranger).Error)
 	must(t, db.Create(&tenant.Hypervisor{BeeID: &stranger.ID, Address: "10.0.0.9"}).Error)
-	a, err = DHCPAssignmentForBee(ctx, db, stranger.ID)
+	a, err = DHCPAssignmentForBee(ctx, db, stranger.ID, time.Now())
 	must(t, err)
 	if a.Role != DHCPRoleNone || a.Desired != nil {
 		t.Fatalf("a host serving nothing got %+v", a)
 	}
 }
 
-// A9: a standby is told it is one, and handed nothing to serve.
-func TestDHCPStandbyGetsNoConfig(t *testing.T) {
+// R7: a standby whose pair is not ready is told it is one, and handed
+// nothing to serve — not half a pair.
+func TestDHCPStandbyWithoutAReadyPairGetsNoConfig(t *testing.T) {
 	db := dhcpAgentDB(t)
 	s := seedDHCPNet(t, db, "s", "198.51.100.0/24", "198.51.100.1", tenant.DHCPRoleStandby)
-	a, err := DHCPAssignmentForBee(context.Background(), db, s.bee.ID)
+	a, err := DHCPAssignmentForBee(context.Background(), db, s.bee.ID, time.Now())
 	must(t, err)
-	if a.Role != tenant.DHCPRoleStandby || a.Desired != nil || a.Digest != "" {
+	if a.Role != tenant.DHCPRoleStandby || a.Desired != nil || a.Digest != "" || a.PartnerRunning != nil {
 		t.Fatalf("standby got %+v", a)
 	}
 }
 
-// A2: only the primary is believed, only inside the served blocks, and one
-// network's report never touches another's leases.
-func TestLeasesAreBelievedOnlyFromThePrimaryAndOnlyInsideServedBlocks(t *testing.T) {
+// A2, R11: only a server of the network is believed, only inside the served
+// blocks, and one network's report never touches another's leases.
+func TestLeasesAreBelievedOnlyFromAServerAndOnlyInsideServedBlocks(t *testing.T) {
 	db := dhcpAgentDB(t)
 	ctx := context.Background()
 	now := time.Now()
@@ -139,15 +146,16 @@ func TestLeasesAreBelievedOnlyFromThePrimaryAndOnlyInsideServedBlocks(t *testing
 		t.Fatalf("leases = %+v", got)
 	}
 
-	_, _, err = ReplaceDHCPLeases(ctx, db, sb.bee.ID, []DHCPLeaseReport{lease("192.0.2.9", "bc:24:11:00:00:09")}, now)
-	if !errors.Is(err, ErrNotDHCPPrimary) {
-		t.Fatalf("standby's report: err = %v, want ErrNotDHCPPrimary", err)
+	// A standby reports while it serves, after a failover.
+	kept, _, err = ReplaceDHCPLeases(ctx, db, sb.bee.ID, []DHCPLeaseReport{lease("192.0.2.9", "bc:24:11:00:00:09")}, now)
+	if err != nil || kept != 1 {
+		t.Fatalf("standby's report: kept %d err %v", kept, err)
 	}
 	stranger := tenant.Bee{APIKeyID: uuid.New()}
 	must(t, db.Create(&stranger).Error)
 	_, _, err = ReplaceDHCPLeases(ctx, db, stranger.ID, nil, now)
-	if !errors.Is(err, ErrNotDHCPPrimary) {
-		t.Fatalf("non-server's report: err = %v, want ErrNotDHCPPrimary", err)
+	if !errors.Is(err, ErrNotDHCPServer) {
+		t.Fatalf("non-server's report: err = %v, want ErrNotDHCPServer", err)
 	}
 
 	var n tenant.IPNetwork
@@ -228,4 +236,144 @@ func TestDHCPReportIsStoredOnlyWhenItChanges(t *testing.T) {
 	stranger := tenant.Bee{APIKeyID: uuid.New()}
 	must(t, db.Create(&stranger).Error)
 	must(t, RecordDHCPReport(ctx, db, stranger.ID, r, time.Now()))
+}
+
+func haCert(t *testing.T) string {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	must(t, err)
+	tmpl := &x509.Certificate{SerialNumber: big.NewInt(1), NotBefore: time.Now().Add(-time.Hour),
+		NotAfter: time.Now().Add(24 * time.Hour)}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	must(t, err)
+	return string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}))
+}
+
+// addStandby gives x's network a standby on another host, and HA addresses
+// to both.
+func addStandby(t *testing.T, db *gorm.DB, x dhcpNet) tenant.Bee {
+	t.Helper()
+	bee := tenant.Bee{APIKeyID: uuid.New()}
+	must(t, db.Create(&bee).Error)
+	hv := tenant.Hypervisor{BeeID: &bee.ID, Address: "10.0.0.2"}
+	must(t, db.Create(&hv).Error)
+	must(t, db.Model(&tenant.DHCPServer{}).Where("network_id = ?", x.net.ID).Update("ha_address", "10.1.0.1").Error)
+	must(t, db.Create(&tenant.DHCPServer{HypervisorID: hv.ID, NetworkID: x.net.ID, Role: tenant.DHCPRoleStandby,
+		HAAddress: "10.1.0.2"}).Error)
+	return bee
+}
+
+// R7, R6: HA only once both agents have reported a certificate; then each
+// side is handed the other, and the standby is told whether its primary is
+// running.
+func TestDHCPPairIsHandedOutOnlyWhenBothCertificatesAreIn(t *testing.T) {
+	db := dhcpAgentDB(t)
+	ctx := context.Background()
+	now := time.Now()
+	x := seedDHCPNet(t, db, "x", "198.51.100.0/24", "198.51.100.1", tenant.DHCPRolePrimary)
+	sb := addStandby(t, db, x)
+
+	primaryCert := haCert(t)
+	if _, err := SetDHCPHACert(ctx, db, x.bee.ID, primaryCert, now); err != nil {
+		t.Fatal(err)
+	}
+	p, err := DHCPAssignmentForBee(ctx, db, x.bee.ID, now)
+	must(t, err)
+	if p.Desired == nil || p.Desired.HA != nil || p.HACertSHA256 != tenant.DHCPHACertSHA256(primaryCert) {
+		t.Fatalf("primary with one certificate in: %+v", p)
+	}
+	s, err := DHCPAssignmentForBee(ctx, db, sb.ID, now)
+	must(t, err)
+	if s.Desired != nil || s.HACertSHA256 != "" {
+		t.Fatalf("standby before its certificate: %+v", s)
+	}
+
+	standbyCert := haCert(t)
+	if _, err := SetDHCPHACert(ctx, db, sb.ID, standbyCert, now); err != nil {
+		t.Fatal(err)
+	}
+	p, err = DHCPAssignmentForBee(ctx, db, x.bee.ID, now)
+	must(t, err)
+	s, err = DHCPAssignmentForBee(ctx, db, sb.ID, now)
+	must(t, err)
+	if p.Desired.HA == nil || s.Desired == nil || s.Desired.HA == nil {
+		t.Fatalf("pair not handed out: primary %+v standby %+v", p.Desired.HA, s.Desired)
+	}
+	if p.Desired.HA.PeerCert != standbyCert || s.Desired.HA.PeerCert != primaryCert ||
+		p.Desired.HA.PeerAddress != "10.1.0.2" || s.Desired.HA.PeerAddress != "10.1.0.1" ||
+		s.Desired.HA.ThisRole != tenant.DHCPRoleStandby || p.PartnerRunning != nil {
+		t.Fatalf("the halves do not mirror: primary %+v standby %+v", p.Desired.HA, s.Desired.HA)
+	}
+
+	// The primary's agent has not reported an HA state: not running.
+	if s.PartnerRunning == nil || *s.PartnerRunning {
+		t.Fatalf("partner running = %v before the primary reported", s.PartnerRunning)
+	}
+	must(t, RecordDHCPReport(ctx, db, x.bee.ID, DHCPReport{Status: tenant.DHCPStatusOK, HAState: "hot-standby"}, now))
+	must(t, db.Model(&tenant.Bee{}).Where("id = ?", x.bee.ID).Update("last_seen_at", now.Add(-10*time.Second)).Error)
+	s, err = DHCPAssignmentForBee(ctx, db, sb.ID, now)
+	must(t, err)
+	if s.PartnerRunning == nil || !*s.PartnerRunning {
+		t.Fatal("a primary that checked in 10s ago with an HA state is not running")
+	}
+	// Its agent went quiet: not running, so the standby may take over.
+	s, err = DHCPAssignmentForBee(ctx, db, sb.ID, now.Add(2*time.Minute))
+	must(t, err)
+	if *s.PartnerRunning {
+		t.Fatal("a primary silent for two minutes is still running")
+	}
+
+	// A new certificate on one side changes both digests: the partner pins
+	// it, and this side must reload to present it.
+	before := p.Digest
+	if _, err := SetDHCPHACert(ctx, db, x.bee.ID, haCert(t), now); err != nil {
+		t.Fatal(err)
+	}
+	p, err = DHCPAssignmentForBee(ctx, db, x.bee.ID, now)
+	must(t, err)
+	if p.Digest == before {
+		t.Fatal("the primary's digest did not change with its own certificate")
+	}
+}
+
+// R4, R5: a certificate is stored on the caller's own row only, from a DHCP
+// server only, and only if it is one the partner can pin.
+func TestDHCPHACertGoesOnlyOnTheCallersOwnRow(t *testing.T) {
+	db := dhcpAgentDB(t)
+	ctx := context.Background()
+	now := time.Now()
+	x := seedDHCPNet(t, db, "x", "198.51.100.0/24", "198.51.100.1", tenant.DHCPRolePrimary)
+	sb := addStandby(t, db, x)
+
+	cert := haCert(t)
+	if _, err := SetDHCPHACert(ctx, db, sb.ID, cert, now); err != nil {
+		t.Fatal(err)
+	}
+	var rows []tenant.DHCPServer
+	must(t, db.Order("role").Find(&rows).Error)
+	if rows[0].Role != tenant.DHCPRolePrimary || rows[0].HACert != "" || rows[1].HACert != cert {
+		t.Fatalf("rows = %+v", rows)
+	}
+
+	stranger := tenant.Bee{APIKeyID: uuid.New()}
+	must(t, db.Create(&stranger).Error)
+	if _, err := SetDHCPHACert(ctx, db, stranger.ID, haCert(t), now); !errors.Is(err, ErrNotDHCPServer) {
+		t.Fatalf("a host serving nothing: err = %v", err)
+	}
+	if _, err := SetDHCPHACert(ctx, db, x.bee.ID, cert+cert, now); !errors.Is(err, tenant.ErrBadHACert) {
+		t.Fatalf("two certificates: err = %v", err)
+	}
+}
+
+func TestDHCPReportStoresTheHAState(t *testing.T) {
+	db := dhcpAgentDB(t)
+	ctx := context.Background()
+	x := seedDHCPNet(t, db, "x", "198.51.100.0/24", "198.51.100.1", tenant.DHCPRolePrimary)
+	must(t, RecordDHCPReport(ctx, db, x.bee.ID, DHCPReport{Status: tenant.DHCPStatusOK,
+		HAState: "partner-down", HAPartnerUnreachable: true}, time.Now()))
+	var s tenant.DHCPServer
+	must(t, db.First(&s, "network_id = ?", x.net.ID).Error)
+	if s.HAState != "partner-down" || !s.HAPartnerUnreachable {
+		t.Fatalf("row = %+v", s)
+	}
 }
