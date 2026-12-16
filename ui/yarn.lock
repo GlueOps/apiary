@@ -1177,20 +1177,20 @@ __metadata:
   linkType: hard
 
 "@tabler/icons-react@npm:^3.46.0":
-  version: 3.55.0
-  resolution: "@tabler/icons-react@npm:3.55.0"
+  version: 3.59.0
+  resolution: "@tabler/icons-react@npm:3.59.0"
   dependencies:
-    "@tabler/icons": "npm:3.55.0"
+    "@tabler/icons": "npm:3.59.0"
   peerDependencies:
     react: ">= 16"
-  checksum: 10/4e4ab0d145e8c5a8c06d45938351768c0be07c7f0912fb4f74b2c2b3818075fea886692d98c5f764cb2842406ae5aaa2a7f81d63cd7b5ec8211bcabcb13e9c3f
+  checksum: 10/d4af8616c4012144aeece599073744d638026b398c2de97c1a5b4364318116a872a1b95b81560c4c25b59750785213f687fd2691d08f845b8c67ff400ce67cac
   languageName: node
   linkType: hard
 
-"@tabler/icons@npm:3.55.0":
-  version: 3.55.0
-  resolution: "@tabler/icons@npm:3.55.0"
-  checksum: 10/951a766a90355b0005f67a6cf196d547f83fc992bfd37bbdb82899f891b736b12e8990a81b663ab11ab8831346c6afb5e8fbc559779228ba6af844b8ce388541
+"@tabler/icons@npm:3.59.0":
+  version: 3.59.0
+  resolution: "@tabler/icons@npm:3.59.0"
+  checksum: 10/b04a3af971d73500e1e2d99567af9e55efb30ff86464481514e542ea8c411e924ddff20346e4fa9d0f3c8e8b9fb6a11757f5ea96dd7d9f7ddbb432c6e733102d
   languageName: node
   linkType: hard
 
