@@ -27,7 +27,7 @@ jobs:
       postgres:
         # Matches the version developers run locally. gen_random_uuid() is in
         # core from PG13 on, which the schemas rely on.
-        image: postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
+        image: postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
         env:
           POSTGRES_USER: test
           POSTGRES_PASSWORD: test
