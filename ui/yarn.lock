@@ -3113,15 +3113,15 @@ __metadata:
   linkType: hard
 
 "lucide-react@npm:^1.33.0":
-  version: 1.88.0
-  resolution: "lucide-react@npm:1.88.0"
+  version: 1.96.0
+  resolution: "lucide-react@npm:1.96.0"
   peerDependencies:
     "@types/react": "*"
     react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10/1581e8296e5123f18990584145040d141ff5cdfe29a139e5129882cfd015021e32f778758d7bf234f011f021808492217cf9ada9d641c3453f4625020bb6a35e
+  checksum: 10/ea1830753e2ac35c06497be480e37f28d5317760f606303dfa9a4a0e3d87c4e600fb7229536b0fc048fc5675034864a95db5952281769f85403ced838b3d143f
   languageName: node
   linkType: hard
 
