@@ -123,6 +123,12 @@ type Hypervisor struct {
 	// exists from the moment somebody racks it.
 	Address string `gorm:"type:varchar(253);not null;default:''" json:"address"`
 
+	// ManagementAddress is where the control plane should SSH this machine,
+	// set by an operator when neither the recorded address nor anything the
+	// agent reports is reachable from the control plane — NAT, a management
+	// network, a jump-free path. Tried FIRST when set; empty means unset.
+	ManagementAddress string `gorm:"type:varchar(253);not null;default:''" json:"management_address,omitempty"`
+
 	// SSHHostKeys are this machine's own SSH host public keys, captured during
 	// onboarding over the control plane's authenticated session to it.
 	//
@@ -355,6 +361,25 @@ type Hypervisor struct {
 	// repo.MaintenanceStrikes). It is not an uncordon: a failed node stays
 	// cordoned until a window succeeds on it or somebody uncordons it.
 	MaintenanceAcknowledgedAt *time.Time `gorm:"type:timestamptz" json:"maintenance_acknowledged_at,omitempty"`
+
+	// MAINTENANCE HOLD: an operator taking this machine out of AUTOMATED
+	// maintenance — a host dedicated to firewalls or other infrastructure guests
+	// that must not be patched and rebooted on a schedule. While it is set:
+	//
+	//   - every run skips it, with the reason, at its turn (so a hold placed
+	//     mid-run takes effect for a node not yet started, and a held node is in
+	//     every run's record rather than silently absent);
+	//   - it is never a drain target, so no other node's guests are live-migrated
+	//     onto it — dedicated means dedicated.
+	//
+	// It does NOT block a manual upgrade: that is a person acting on this one
+	// machine, which is exactly what the hold leaves room for.
+	//
+	// The timestamp IS the flag — nil is no hold — so there is no boolean for
+	// GORM's default-tag handling to swallow. Reason is required when set.
+	MaintenanceHoldAt     *time.Time `gorm:"type:timestamptz" json:"maintenance_hold_at,omitempty"`
+	MaintenanceHoldReason string     `gorm:"type:text;not null;default:''" json:"maintenance_hold_reason,omitempty"`
+	MaintenanceHoldByID   *uuid.UUID `gorm:"type:uuid" json:"maintenance_hold_by_id,omitempty"`
 
 	// --- ONBOARDING: the one status that is a workflow. ------------------------
 	//

@@ -259,9 +259,23 @@ type Bee struct {
 	// "this agent has never said" — without it, an agent that has reported
 	// nothing is indistinguishable from one reporting a standalone host, and the
 	// two lead to opposite decisions.
-	ObservedCluster string                       `gorm:"type:varchar(100);not null;default:''" json:"observed_cluster,omitempty"`
-	ObservedMembers datatypes.JSONType[[]string] `gorm:"type:jsonb" json:"observed_members,omitzero"`
-	ObservedQuorate bool                         `gorm:"not null;default:false" json:"observed_quorate"`
+	ObservedCluster string `gorm:"type:varchar(100);not null;default:''" json:"observed_cluster,omitempty"`
+
+	// ObservedNode is the Proxmox node name this host reports for itself, sent
+	// only while it is in a cluster. Kept on the AGENT, not only on the machine:
+	// the machine row is named only once it is in a hive, and a host enrolled by
+	// hand is in no hive until the capacity sync recognises it — which it can
+	// only do by this name (with ObservedCluster) when its addresses disagree.
+	ObservedNode string `gorm:"type:varchar(255);not null;default:''" json:"observed_node,omitempty"`
+
+	// ObservedAddresses are the global addresses on this host's own interfaces,
+	// IPv4 and IPv6, as it reports them. A dual-stack host is one machine with
+	// several addresses: the one its agent dialled out from, the one the
+	// cluster lists it under, the one SSH can reach. Matching and dialling use
+	// all of them instead of guessing which one is "the" address.
+	ObservedAddresses datatypes.JSONSlice[string]  `gorm:"type:jsonb;not null;default:'[]'" json:"observed_addresses,omitempty"`
+	ObservedMembers   datatypes.JSONType[[]string] `gorm:"type:jsonb" json:"observed_members,omitzero"`
+	ObservedQuorate   bool                         `gorm:"not null;default:false" json:"observed_quorate"`
 
 	// ObservedFingerprint is this host's own API certificate fingerprint, as the
 	// host reads it.

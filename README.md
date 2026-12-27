@@ -109,6 +109,25 @@ If not using Docker:
    just migrate up
    ```
 
+### Production database roles
+
+Outside development, the api refuses a `DATABASE_URL` role holding SUPERUSER,
+CREATEDB or CREATEROLE, and the worker needs a separate
+`PROVISIONER_DATABASE_URL` role with exactly CREATEDB + CREATEROLE. On a fresh
+Postgres, create both in one step, as the superuser, against the database
+APIary will use:
+
+```bash
+apiary bootstrap-db --admin-url 'postgres://postgres:<pw>@<host>:5432/apiary?sslmode=require'
+```
+
+It creates `apiary_app` and `apiary_provisioner`, hands the database, its
+`public` schema and anything already in it to `apiary_app` (so the app can run
+its own migrations), and prints both DSNs. It is idempotent: re-running
+re-applies attributes and ownership and keeps existing passwords unless
+`--rotate` is given. Tenant databases are never touched. Then set
+`MIGRATE_ON_START=true` on the api and worker.
+
 ## Development Workflow
 
 ### Common Commands
@@ -155,6 +174,14 @@ just generate my_migration_name
 
 This creates migrations for both control and tenant databases. Migrations use Atlas for automatic schema diffing from GORM models.
 
+Apply them with `apiary migrate`, which exits non-zero if any tenant database
+did not migrate. Or set `MIGRATE_ON_START=true` on the api and worker: each
+migrates control, River and every tenant before starting, serialised by an
+advisory lock so they migrate once between them. A control failure stops
+startup; a tenant failure is logged at ERROR and startup continues, so one
+broken tenant cannot take the platform down. With it off, the worker logs every
+tenant that is behind at startup.
+
 ### Frontend Development
 
 ```bash
@@ -195,6 +222,8 @@ ENCRYPTION_MASTER_KEY=<base64-32-bytes>
 # <prefix>_role_<org uuid>. Default "tenant". Lowercase letters, digits and _,
 # at most 25 characters. Existing tenants keep their names.
 DATABASE_PREFIX=tenant
+# Run migrations before serving / working (see Database Migrations).
+MIGRATE_ON_START=false
 
 # JWT
 JWT_SECRET=<random-secret>

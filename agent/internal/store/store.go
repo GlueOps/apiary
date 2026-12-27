@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -76,6 +77,16 @@ CREATE TABLE IF NOT EXISTS log_outbox (
 CREATE INDEX IF NOT EXISTS idx_log_outbox_unshipped ON log_outbox (shipped, seq);
 `
 
+// additions are columns added after a table first shipped. CREATE TABLE IF NOT
+// EXISTS never adds a column to a table that already exists, so an agent that
+// has been in the field since before a column existed would never get it from
+// schema. Each runs on every open; "duplicate column" is the expected answer on
+// a database that already has it.
+var additions = []string{
+	// A task's structured outcome (JSON), sent with its terminal report.
+	`ALTER TABLE task ADD COLUMN result TEXT NOT NULL DEFAULT ''`,
+}
+
 type Store struct{ db *sql.DB }
 
 // Open prepares the local database.
@@ -118,6 +129,12 @@ func Open(ctx context.Context, path string) (*Store, error) {
 		// reports itself: sql.Open only records the DSN, so the bare driver error
 		// is "unable to open database file (14)" with nothing to act on.
 		return nil, fmt.Errorf("store: apply schema to %s: %w", path, err)
+	}
+	for _, stmt := range additions {
+		if _, err := db.ExecContext(ctx, stmt); err != nil && !strings.Contains(err.Error(), "duplicate column") {
+			_ = db.Close()
+			return nil, fmt.Errorf("store: extend the schema of %s: %w", path, err)
+		}
 	}
 	return &Store{db: db}, nil
 }
@@ -188,6 +205,8 @@ type Task struct {
 	StartedAt  *time.Time
 	FinishedAt *time.Time
 	Reported   bool
+	// Result is the task's structured outcome as JSON, or empty for none.
+	Result string
 }
 
 // AcceptTask records a task handed over by the control plane.
@@ -210,10 +229,10 @@ func (s *Store) AcceptTask(ctx context.Context, t Task) error {
 func (s *Store) CurrentTask(ctx context.Context) (*Task, error) {
 	var t Task
 	err := s.db.QueryRowContext(ctx, `
-		SELECT id, kind, spec, status, phase, error, attempt, received_at, started_at, finished_at, reported
+		SELECT id, kind, spec, status, phase, error, attempt, received_at, started_at, finished_at, reported, result
 		FROM task ORDER BY received_at DESC LIMIT 1`).
 		Scan(&t.ID, &t.Kind, &t.Spec, &t.Status, &t.Phase, &t.Error, &t.Attempt,
-			&t.ReceivedAt, &t.StartedAt, &t.FinishedAt, &t.Reported)
+			&t.ReceivedAt, &t.StartedAt, &t.FinishedAt, &t.Reported, &t.Result)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -240,6 +259,13 @@ func (s *Store) MarkRunning(ctx context.Context, id, phase string) error {
 		    phase = CASE WHEN phase IS NULL OR phase = '' THEN ? ELSE phase END,
 		    started_at = COALESCE(started_at, ?)
 		WHERE id = ?`, TaskRunning, phase, now, id)
+	return err
+}
+
+// SetResult records a task's structured outcome as JSON. Written as the executor
+// produces it, so a result survives the agent dying before its report lands.
+func (s *Store) SetResult(ctx context.Context, id, resultJSON string) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE task SET result = ? WHERE id = ?`, resultJSON, id)
 	return err
 }
 

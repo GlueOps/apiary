@@ -1,0 +1,101 @@
+{
+  "Dhcp4": {
+    "user-context": {
+      "apiary": {
+        "network_id": "11111111-1111-1111-1111-111111111111",
+        "digest": "sha256:abc"
+      }
+    },
+    "interfaces-config": {
+      "interfaces": [
+        "vmbr_public"
+      ],
+      "dhcp-socket-type": "raw",
+      "service-sockets-require-all": false
+    },
+    "control-socket": {
+      "socket-type": "unix",
+      "socket-name": "kea4-ctrl-socket"
+    },
+    "lease-database": {
+      "type": "memfile",
+      "lfc-interval": 3600
+    },
+    "hooks-libraries": [
+      {
+        "library": "libdhcp_lease_cmds.so"
+      }
+    ],
+    "next-server": "192.0.2.5",
+    "client-classes": [
+      {
+        "name": "apiary-guests",
+        "test": "substring(pkt4.mac,0,3) == 0xbc2411"
+      },
+      {
+        "name": "apiary-uefi-boot",
+        "test": "member('apiary-guests') and (option[93].hex == 0x0007 or option[93].hex == 0x0009)",
+        "next-server": "192.0.2.5",
+        "boot-file-name": "debian-installer/amd64/bootnetx64.efi"
+      }
+    ],
+    "option-data": [
+      {
+        "name": "dhcp-server-identifier",
+        "data": "192.0.2.9"
+      }
+    ],
+    "shared-networks": [
+      {
+        "name": "apiary",
+        "interface": "vmbr_public",
+        "subnet4": [
+          {
+            "id": 1,
+            "subnet": "192.0.2.0/27",
+            "valid-lifetime": 600,
+            "renew-timer": 150,
+            "rebind-timer": 300,
+            "option-data": [
+              {
+                "name": "routers",
+                "data": "192.0.2.1"
+              }
+            ],
+            "pools": [],
+            "reservations": []
+          },
+          {
+            "id": 2,
+            "subnet": "198.51.100.0/24",
+            "valid-lifetime": 3600,
+            "renew-timer": 900,
+            "rebind-timer": 1800,
+            "option-data": [
+              {
+                "name": "routers",
+                "data": "198.51.100.1"
+              },
+              {
+                "name": "domain-name-servers",
+                "data": "9.9.9.9, 1.1.1.1"
+              }
+            ],
+            "pools": [
+              {
+                "pool": "198.51.100.100 - 198.51.100.120",
+                "client-class": "apiary-guests"
+              }
+            ],
+            "reservations": [
+              {
+                "hw-address": "bc:24:11:00:00:01",
+                "ip-address": "198.51.100.10"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sort"
 	"strings"
 	"time"
 
@@ -30,6 +31,15 @@ type MaintenanceConfig struct {
 	// NodeDeadline is how long one node's turn may take, from queueing its
 	// upgrade to being back, before the run stops on it.
 	NodeDeadline time.Duration
+	// RunRetention is how long a finished run is kept; zero keeps them all.
+	// See PruneMaintenanceRuns for what is kept regardless.
+	RunRetention time.Duration
+	// AgentVersion and AgentDigests are the agent build this control plane
+	// ships. A node whose agent runs anything else has it upgraded as the first
+	// step of its turn. Empty AgentDigests (a build with no embedded agents)
+	// skips that step.
+	AgentVersion string
+	AgentDigests map[string]bool
 }
 
 // DefaultMaintenanceConfig fills what a caller left zero.
@@ -196,7 +206,17 @@ func StartMaintenanceRun(
 			ScheduleID: &cur.ID, HiveID: cur.HiveID, Standalone: cur.Standalone,
 			Status: tenant.MaintenanceRunRunning, Reboot: cur.Reboot,
 			MaintenanceBudget: cur.MaintenanceBudget,
+			MaintenanceDrain:  cur.MaintenanceDrain,
 			WindowStart:       open, WindowEnd: open.Add(cur.Duration()), StartedAt: now,
+		}
+		if cur.DrainMode == tenant.DrainOneWay {
+			// EMPTIEST FIRST. One-way moves guests only onto nodes this run has
+			// already upgraded, so it has to start where there is least to move —
+			// ideally nothing — and every node it finishes widens the room for the
+			// next. Stable, so least-recently-maintained still breaks ties.
+			sort.SliceStable(hvs, func(i, j int) bool {
+				return hvs[i].ObservedGuests < hvs[j].ObservedGuests
+			})
 		}
 		if err := tx.Create(run).Error; err != nil {
 			return err
@@ -361,7 +381,8 @@ type runDriver struct {
 
 func (d *runDriver) saveNode(n *tenant.MaintenanceRunNode) error {
 	return d.tx.Model(&tenant.MaintenanceRunNode{}).Where("id = ?", n.ID).Updates(map[string]any{
-		"status": n.Status, "reason": n.Reason, "task_id": n.TaskID,
+		"status": n.Status, "reason": n.Reason, "task_id": n.TaskID, "step": n.Step,
+		"migrations":  n.Migrations,
 		"cordoned_at": n.CordonedAt, "restored": n.Restored,
 		"started_at": n.StartedAt, "deadline": n.Deadline, "finished_at": n.FinishedAt,
 	}).Error
@@ -384,7 +405,8 @@ func (d *runDriver) finish(nodes []tenant.MaintenanceRunNode, status, why, pendi
 	// A run that did not do what it was for is not an OK on the trail, and is
 	// said in the log too: nobody is watching the page at 03:00.
 	outcome := tenant.AuditOutcomeOK
-	if status == tenant.MaintenanceRunFailed || status == tenant.MaintenanceRunExpired {
+	if status == tenant.MaintenanceRunFailed || status == tenant.MaintenanceRunExpired ||
+		status == tenant.MaintenanceRunIncomplete {
 		outcome = tenant.AuditOutcomeFailed
 	}
 	d.audits = append(d.audits, func(ctx context.Context) {
@@ -438,13 +460,69 @@ func budgetError(b tenant.MaintenanceBudget, failed, planned int, last tenant.Ma
 // budget decides whether the run carries on, not whether a failed node counts.
 // A run that rebooted a node which did not come back must not read as a success
 // on the page or the trail.
+//
+// A run that upgraded NOTHING is not a success either, and not a failure: it
+// ends incomplete. Every node skipped —
+// agents restarting after an agent upgrade, all offline, all flagged — used to
+// finish "succeeded" with "0 of 5 upgraded", which reads as a maintained cluster
+// when not one host was touched.
 func (d *runDriver) finishWorked(nodes []tenant.MaintenanceRunNode, failed, planned int,
 	last tenant.MaintenanceRunNode, pendingReason string) error {
+	// EVERY NODE ON HOLD IS NOTHING TO DO, not an incomplete run. Incomplete
+	// warns that something stopped maintenance reaching hosts it should have
+	// reached; here an operator decided, per host, that it must not. Warning
+	// about that every window would teach people to ignore the warning.
+	if allHeld(nodes) {
+		return d.finish(nodes, tenant.MaintenanceRunSucceeded, fmt.Sprintf(
+			"nothing to do: all %d hypervisor(s) in scope are on maintenance hold", len(nodes)),
+			pendingReason)
+	}
+	if worked, _, _ := tally(nodes); worked == 0 && len(nodes) > 0 {
+		return d.finish(nodes, tenant.MaintenanceRunIncomplete, nothingUpgraded(nodes), pendingReason)
+	}
 	if failed == 0 {
 		return d.finish(nodes, tenant.MaintenanceRunSucceeded, "", pendingReason)
 	}
 	return d.finish(nodes, tenant.MaintenanceRunFailed,
 		budgetError(d.run.MaintenanceBudget, failed, planned, last, true), pendingReason)
+}
+
+// holdPrefix starts the skip reason of a node on maintenance hold. allHeld
+// reads it back, so the two must not drift: both use this constant.
+const holdPrefix = "on maintenance hold"
+
+// holdReason is why a held machine is skipped, or "" when it is not held.
+func holdReason(hv tenant.Hypervisor) string {
+	if hv.MaintenanceHoldAt == nil {
+		return ""
+	}
+	why := holdPrefix + " since " + hv.MaintenanceHoldAt.UTC().Format(time.RFC3339)
+	if hv.MaintenanceHoldReason != "" {
+		why += ": " + hv.MaintenanceHoldReason
+	}
+	return why
+}
+
+// allHeld reports whether a run had nodes and skipped every one for a hold.
+func allHeld(nodes []tenant.MaintenanceRunNode) bool {
+	for _, n := range nodes {
+		if n.Status != tenant.MaintenanceNodeSkipped || !strings.HasPrefix(n.Reason, holdPrefix) {
+			return false
+		}
+	}
+	return len(nodes) > 0
+}
+
+// nothingUpgraded says why a run touched no host, naming the first skip, which
+// is usually the reason for all of them.
+func nothingUpgraded(nodes []tenant.MaintenanceRunNode) string {
+	why := fmt.Sprintf("no hypervisor was upgraded: all %d were skipped", len(nodes))
+	for _, n := range nodes {
+		if n.Status == tenant.MaintenanceNodeSkipped && n.Reason != "" {
+			return why + "; " + n.Name + ": " + n.Reason
+		}
+	}
+	return why
 }
 
 // startNode decides whether a node may have its turn and, if so, cordons it and
@@ -463,6 +541,13 @@ func (d *runDriver) startNode(ctx context.Context, n *tenant.MaintenanceRunNode)
 		}
 		return false, err
 	}
+	// THE HOLD COMES FIRST. It is an operator's standing decision about this
+	// machine, so it is the reason worth reading even when the agent happens to
+	// be offline as well. Checked at the node's turn, not when the run started,
+	// so a hold placed mid-run still keeps a node that has not begun.
+	if reason := holdReason(hv); reason != "" {
+		return skip(reason)
+	}
 	if reason := d.ineligible(ctx, hv); reason != "" {
 		return skip(reason)
 	}
@@ -480,18 +565,13 @@ func (d *runDriver) startNode(ctx context.Context, n *tenant.MaintenanceRunNode)
 			s.Count, s.LatestReason))
 	}
 
-	spec, _ := json.Marshal(map[string]any{
-		// The schedule is the grant. See the package comment in
-		// tenant/maintenance.go: this is the ONE condition of the gate lifted.
-		"allow_guest_downtime":  true,
-		"reboot":                d.run.Reboot,
-		"expected_down_seconds": int(d.cfg.ExpectedDown / time.Second),
-	})
+	spec := d.upgradeSpec()
 
 	// Cordon, gate and queue in one SAVEPOINT, so a refusal or a busy agent
 	// leaves the machine exactly as it was found.
 	var queued *tenant.FleetTask
 	var refusals []tenant.DepartureRefusal
+	var step, drainRefusal string
 	cordonedAt := n.CordonedAt
 	err = d.tx.Transaction(func(tx *gorm.DB) error {
 		if hv.Schedulable {
@@ -519,39 +599,54 @@ func (d *runDriver) startNode(ctx context.Context, n *tenant.MaintenanceRunNode)
 			}
 		}
 
-		var gerr error
-		refusals, gerr = repo.CheckUpgradeForBee(ctx, tx, *hv.BeeID, spec,
-			d.cfg.ObservationMaxAge, d.now)
+		// AGENT FIRST. An outdated agent is brought to this control plane's
+		// build before it is trusted with the OS upgrade, so every turn runs
+		// today's agent — its fixes included — rather than whatever the host
+		// was last given by hand.
+		var bee tenant.Bee
+		if err := tx.First(&bee, "id = ?", *hv.BeeID).Error; err != nil {
+			return err
+		}
+		if d.agentOutdated(bee) {
+			task := agentUpgradeTask(bee.ID, d.cfg.AgentVersion)
+			if err := repo.NewFleetRepoGorm(tx).CreateTask(ctx, &task); err != nil {
+				return err
+			}
+			queued, step = &task, tenant.MaintenanceStepAgent
+			return nil
+		}
+		drain, why, derr := d.queueDrainOut(ctx, tx, hv)
+		if derr != nil {
+			return derr
+		}
+		if why != "" {
+			drainRefusal = why
+			return errRolledBack
+		}
+		if drain != nil {
+			queued, step = drain, tenant.MaintenanceStepDrain
+			return nil
+		}
+		task, r, gerr := d.queueDistUpgrade(ctx, tx, *hv.BeeID, spec)
 		if gerr != nil {
 			return gerr
 		}
-		if len(refusals) > 0 {
+		if len(r) > 0 {
+			refusals = r
 			return errRolledBack
 		}
-		task := tenant.FleetTask{
-			BeeID: *hv.BeeID, Kind: repo.KindDistUpgrade, Spec: datatypes.JSON(spec),
-			Status: tenant.FleetTaskPending,
-		}
-		if err := repo.NewFleetRepoGorm(tx).CreateTask(ctx, &task); err != nil {
-			return err
-		}
-		queued = &task
+		queued, step = task, tenant.MaintenanceStepUpgrade
 		return nil
 	})
 	switch {
 	case errors.Is(err, errRolledBack):
-		parts := make([]string, 0, len(refusals))
-		for _, r := range refusals {
-			// With the detail: "would cost quorum" is not actionable until it
-			// says which members are already down.
-			if r.Detail != "" {
-				parts = append(parts, r.Summary+" ("+r.Detail+")")
-			} else {
-				parts = append(parts, r.Summary)
-			}
-		}
 		n.Status, n.FinishedAt = tenant.MaintenanceNodeFailed, &d.now
-		n.Reason = "the upgrade gate refused: " + strings.Join(parts, "; ")
+		n.Reason = "the upgrade gate refused: " + refusalText(refusals)
+		if drainRefusal != "" {
+			// Not upgraded with its guests on it: the window asked for them to be
+			// moved first, and there is nowhere to move them.
+			n.Reason = "its guests could not be moved off first: " + drainRefusal
+		}
 		return false, d.saveNode(n)
 	case errors.Is(err, repo.ErrBeeBusy):
 		return skip("its agent is busy with another task")
@@ -562,6 +657,7 @@ func (d *runDriver) startNode(ctx context.Context, n *tenant.MaintenanceRunNode)
 	deadline := d.now.Add(d.cfg.NodeDeadline)
 	n.Status, n.Reason = tenant.MaintenanceNodeUpgrading, ""
 	n.TaskID, n.StartedAt, n.Deadline, n.CordonedAt = &queued.ID, &d.now, &deadline, cordonedAt
+	n.Step = step
 	if err := d.saveNode(n); err != nil {
 		return false, err
 	}
@@ -581,6 +677,71 @@ func (d *runDriver) startNode(ctx context.Context, n *tenant.MaintenanceRunNode)
 }
 
 var errRolledBack = errors.New("rolled back")
+
+// upgradeSpec is the dist-upgrade task's spec for this run.
+func (d *runDriver) upgradeSpec() []byte {
+	spec, _ := json.Marshal(map[string]any{
+		// The schedule is the grant. See the package comment in
+		// tenant/maintenance.go: this is the ONE condition of the gate lifted.
+		"allow_guest_downtime":  true,
+		"reboot":                d.run.Reboot,
+		"expected_down_seconds": int(d.cfg.ExpectedDown / time.Second),
+	})
+	return spec
+}
+
+// queueDistUpgrade runs the upgrade gate and, if it passes, queues the
+// dist-upgrade. Refusals come back unqueued; the caller decides what they mean.
+func (d *runDriver) queueDistUpgrade(ctx context.Context, tx *gorm.DB, beeID uuid.UUID,
+	spec []byte) (*tenant.FleetTask, []tenant.DepartureRefusal, error) {
+	refusals, err := repo.CheckUpgradeForBee(ctx, tx, beeID, spec, d.cfg.ObservationMaxAge, d.now)
+	if err != nil || len(refusals) > 0 {
+		return nil, refusals, err
+	}
+	task := tenant.FleetTask{
+		BeeID: beeID, Kind: repo.KindDistUpgrade, Spec: datatypes.JSON(spec),
+		Status: tenant.FleetTaskPending,
+	}
+	if err := repo.NewFleetRepoGorm(tx).CreateTask(ctx, &task); err != nil {
+		return nil, nil, err
+	}
+	return &task, nil, nil
+}
+
+// agentOutdated reports whether a bee runs something other than the build this
+// control plane ships — the same test the agent-upgrade endpoint applies: the
+// digest when the agent reports one, the version when it is too old to.
+func (d *runDriver) agentOutdated(b tenant.Bee) bool {
+	if len(d.cfg.AgentDigests) == 0 {
+		return false
+	}
+	if b.AgentDigest != "" {
+		return !d.cfg.AgentDigests[b.AgentDigest]
+	}
+	return b.AgentVersion != d.cfg.AgentVersion
+}
+
+func agentUpgradeTask(beeID uuid.UUID, version string) tenant.FleetTask {
+	spec, _ := json.Marshal(map[string]string{"version": version})
+	return tenant.FleetTask{
+		BeeID: beeID, Kind: repo.KindAgentUpgrade, Spec: datatypes.JSON(spec),
+		Status: tenant.FleetTaskPending,
+	}
+}
+
+// refusalText renders gate refusals with their detail: "would cost quorum" is
+// not actionable until it says which members are already down.
+func refusalText(refusals []tenant.DepartureRefusal) string {
+	parts := make([]string, 0, len(refusals))
+	for _, r := range refusals {
+		if r.Detail != "" {
+			parts = append(parts, r.Summary+" ("+r.Detail+")")
+		} else {
+			parts = append(parts, r.Summary)
+		}
+	}
+	return strings.Join(parts, "; ")
+}
 
 // ineligible says why a node may not take its turn, or "" when it may.
 //
@@ -631,7 +792,7 @@ func (d *runDriver) ineligible(_ context.Context, hv tenant.Hypervisor) string {
 // heartbeating with no declared absence and — in a cluster — reports the
 // cluster quorate. Only then does the next node go, because the next node's
 // reboot is safe only if this one is counting again.
-func (d *runDriver) checkInFlight(_ context.Context, n *tenant.MaintenanceRunNode) (bool, error) {
+func (d *runDriver) checkInFlight(ctx context.Context, n *tenant.MaintenanceRunNode) (bool, error) {
 	fail := func(reason string) (bool, error) {
 		n.Status, n.Reason, n.FinishedAt = tenant.MaintenanceNodeFailed, reason, &d.now
 		// Left cordoned on purpose: a node that did not come back must not take
@@ -651,11 +812,44 @@ func (d *runDriver) checkInFlight(_ context.Context, n *tenant.MaintenanceRunNod
 		return false, err
 	}
 
+	if n.Step == tenant.MaintenanceStepReturn {
+		var hv tenant.Hypervisor
+		if err := d.tx.First(&hv, "id = ?", n.HypervisorID).Error; err != nil {
+			return false, err
+		}
+		return d.checkReturn(ctx, n, task, late, hv)
+	}
+
 	switch task.Status {
 	case tenant.FleetTaskFailed, tenant.FleetTaskCancelled:
 		why := task.Error
 		if why == "" {
 			why = "the task was " + task.Status
+		}
+		if n.Step == tenant.MaintenanceStepDrain {
+			// Out moves plan before moving, so a refusal moved nothing; a failure
+			// part-way leaves the guests it did move on their targets, recorded
+			// here, and the rest where they were. Either way the node is not
+			// upgraded, and it stays cordoned for a person.
+			moved := migrationsFrom(task.Result, "out")
+			n.Migrations = append(n.Migrations, moved...)
+			if detail := drainRefusalText(moved); detail != "" {
+				why = detail
+			}
+			// A drain that stopped part-way leaves the guests it did move running
+			// on their targets. They are fine where they are, but not home, and
+			// the reason has to say so: nothing brings them back automatically
+			// once the node's turn has failed.
+			if away := movedAway(moved); away != "" {
+				why += "; already moved and still running elsewhere: " + away
+			}
+			return fail("its guests could not be moved off first: " + why)
+		}
+		if n.Step == tenant.MaintenanceStepAgent {
+			// Nothing was upgraded and nothing rebooted; the host is as it was,
+			// cordoned by this run. Failing here keeps an OS upgrade off a host
+			// whose agent could not even replace itself.
+			return fail("its agent could not be upgraded first: " + why)
 		}
 		return fail("the upgrade failed: " + why)
 	case tenant.FleetTaskSucceeded:
@@ -690,6 +884,13 @@ func (d *runDriver) checkInFlight(_ context.Context, n *tenant.MaintenanceRunNod
 	if hv.BeeID == nil || d.tx.First(&bee, "id = ?", *hv.BeeID).Error != nil {
 		return fail("its agent was detached during its upgrade")
 	}
+	if n.Step == tenant.MaintenanceStepAgent {
+		return d.afterAgentUpgrade(ctx, n, hv, bee, late, fail)
+	}
+	if n.Step == tenant.MaintenanceStepDrain {
+		n.Migrations = append(n.Migrations, migrationsFrom(task.Result, "out")...)
+		return d.advanceToUpgrade(ctx, n, bee, late, fail)
+	}
 	// The quorum report must be from AFTER the upgrade finished. The flag a node
 	// sent before it went down for its reboot is still on the row, still true,
 	// and says nothing about whether it is voting now. The task finishing is the
@@ -717,11 +918,113 @@ func (d *runDriver) checkInFlight(_ context.Context, n *tenant.MaintenanceRunNod
 			d.cfg.NodeDeadline, notBack))
 	}
 
+	// RETURN HOME before calling it done: the guests moved out for this turn go
+	// back to the node now that it is upgraded and verified.
+	if d.run.DrainMode == tenant.DrainReturnHome && len(pendingReturns(n)) > 0 {
+		return d.startOrContinueReturn(ctx, n, hv)
+	}
 	n.Status, n.FinishedAt = tenant.MaintenanceNodeSucceeded, &d.now
 	if err := d.restoreCordon(n, hv); err != nil {
 		return false, err
 	}
 	return true, d.saveNode(n)
+}
+
+// afterAgentUpgrade moves a node from its agent step to the OS upgrade.
+//
+// The agent task succeeding means the new binary is installed; it restarts
+// afterwards, declaring itself unavailable while it does. So the upgrade waits
+// until the agent is online again AND reports the build it was given — an
+// agent that came back on its old binary (a rolled-back self-upgrade) must not
+// be handed the OS upgrade as if it were current.
+func (d *runDriver) afterAgentUpgrade(ctx context.Context, n *tenant.MaintenanceRunNode,
+	hv tenant.Hypervisor, bee tenant.Bee, late bool, fail func(string) (bool, error)) (bool, error) {
+	if bee.LivenessAt(d.now, d.cfg.OnlineGrace) != tenant.BeeStatusOnline || d.agentOutdated(bee) {
+		if !late {
+			return false, nil
+		}
+		why := "it is not back online"
+		if d.agentOutdated(bee) {
+			why = "it still reports " + agentLabel(bee) + ", not " + d.cfg.AgentVersion
+		}
+		return fail(fmt.Sprintf("its agent was upgraded but did not come back on the new build "+
+			"within %s: %s", d.cfg.NodeDeadline, why))
+	}
+	// The agent is current: drain next if the window drains, otherwise straight
+	// on to the upgrade.
+	var drain *tenant.FleetTask
+	var drainWhy string
+	if err := d.tx.Transaction(func(tx *gorm.DB) error {
+		var err error
+		drain, drainWhy, err = d.queueDrainOut(ctx, tx, hv)
+		return err
+	}); err != nil {
+		if errors.Is(err, repo.ErrBeeBusy) && !late {
+			return false, nil
+		}
+		return false, err
+	}
+	if drainWhy != "" {
+		return fail("its guests could not be moved off first: " + drainWhy)
+	}
+	if drain != nil {
+		deadline := d.now.Add(d.cfg.NodeDeadline)
+		n.Step, n.TaskID, n.Deadline = tenant.MaintenanceStepDrain, &drain.ID, &deadline
+		return false, d.saveNode(n)
+	}
+	return d.advanceToUpgrade(ctx, n, bee, late, fail)
+}
+
+// advanceToUpgrade runs the upgrade gate again and queues the dist-upgrade:
+// after the agent step, or after the drain.
+func (d *runDriver) advanceToUpgrade(ctx context.Context, n *tenant.MaintenanceRunNode,
+	bee tenant.Bee, late bool, fail func(string) (bool, error)) (bool, error) {
+	var queued *tenant.FleetTask
+	var refusals []tenant.DepartureRefusal
+	err := d.tx.Transaction(func(tx *gorm.DB) error {
+		task, r, err := d.queueDistUpgrade(ctx, tx, bee.ID, d.upgradeSpec())
+		if err != nil {
+			return err
+		}
+		if len(r) > 0 {
+			refusals = r
+			return errRolledBack
+		}
+		queued = task
+		return nil
+	})
+	switch {
+	case errors.Is(err, errRolledBack):
+		// The gate is asked again, not carried over from the start of the turn:
+		// the agent step took time, and the cluster may have changed under it.
+		return fail("the upgrade gate refused: " + refusalText(refusals))
+	case errors.Is(err, repo.ErrBeeBusy):
+		// The agent task is finished but not yet cleared; try again next tick.
+		if !late {
+			return false, nil
+		}
+		return fail("its agent stayed busy after its agent upgrade")
+	case err != nil:
+		return false, err
+	}
+	// A fresh deadline for the OS upgrade: the agent step's time is not taken
+	// out of what an upgrade and a reboot are allowed.
+	deadline := d.now.Add(d.cfg.NodeDeadline)
+	n.Step, n.TaskID, n.Deadline = tenant.MaintenanceStepUpgrade, &queued.ID, &deadline
+	runID, hvID, hiveID := d.run.ID, n.HypervisorID, d.run.HiveID
+	d.audits = append(d.audits, func(ctx context.Context) {
+		recordSystemAudit(ctx, d.db, runID, tenant.AuditMaintenanceNode, hiveID,
+			map[string]any{"run_id": runID.String(), "hypervisor_id": hvID.String(),
+				"task_id": queued.ID.String(), "step": tenant.MaintenanceStepUpgrade})
+	})
+	return false, d.saveNode(n)
+}
+
+func agentLabel(b tenant.Bee) string {
+	if b.AgentVersion != "" {
+		return b.AgentVersion
+	}
+	return "an unknown build"
 }
 
 // restoreCordon hands the cordon back, when it was this run's to hand back.

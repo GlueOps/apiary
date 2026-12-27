@@ -30,6 +30,7 @@ import (
 
 	"github.com/glueops/apiary-agent/internal/firewall"
 	"github.com/glueops/apiary-agent/internal/fleetops"
+	"github.com/glueops/apiary-agent/internal/kea"
 	"github.com/glueops/apiary-agent/internal/selfupgrade"
 	"github.com/glueops/apiary-agent/internal/store"
 	apiary "github.com/glueops/apiary/sdk/go"
@@ -53,6 +54,11 @@ type Env struct {
 	// proceed believing the declaration landed, because the entire point is that
 	// the control plane knows before the silence starts.
 	Declare func(ctx context.Context, d time.Duration, reason string) error
+	// SetResult records the task's structured outcome — a JSON object — which is
+	// sent with its terminal report. Stored locally as it is set, so a result
+	// survives the agent dying before the report lands. Call it again to replace
+	// it; the last value wins. A value that does not marshal is logged and dropped.
+	SetResult func(v any)
 }
 
 type Options struct {
@@ -77,12 +83,24 @@ type Options struct {
 	// that would not start without a hypervisor could not be deployed ahead of
 	// one.
 	Fleet fleetops.Deps
+
+	// DHCP is Kea on this host. Nil means the real one, driven through
+	// FirewallRunner.
+	DHCP DHCPHost
 }
 
 type Bee struct {
 	opts      Options
 	executors map[string]Executor
 	notify    *notifier
+
+	// backPending is set until the control plane has ACCEPTED a "back" report.
+	// Back is sent at start-up, which is exactly when the network is least
+	// likely to answer: network-online.target on a Proxmox host means ifupdown
+	// finished, not that DNS resolves, and a bridge still in its forwarding
+	// delay drops the first lookups. Carried on every heartbeat until one lands,
+	// so a failed first attempt is a retry rather than a lost report.
+	backPending atomic.Bool
 
 	// corosyncReload repairs a running corosync left behind its own
 	// configuration file; see fleetops.CorosyncReload.
@@ -111,6 +129,11 @@ type Bee struct {
 	// hold.
 	desiredFirewall atomic.Value
 
+	// dhcp is what this process has established about Kea here, and
+	// desiredDHCP what the last heartbeat said. Nil means hold.
+	dhcp        dhcpState
+	desiredDHCP atomic.Value
+
 	// sendDigest is cleared the first time a control plane rejects the agent
 	// digest as an unknown field, which is how an older server answers a newer
 	// agent. Starts true.
@@ -127,6 +150,9 @@ func New(opts Options, executors map[string]Executor) *Bee {
 	}
 	if opts.FirewallRunner == nil {
 		opts.FirewallRunner = firewall.OSRunner{}
+	}
+	if opts.DHCP == nil {
+		opts.DHCP = kea.NewHost(opts.FirewallRunner)
 	}
 	if opts.IdleBackoff <= 0 {
 		opts.IdleBackoff = 2 * time.Second
@@ -209,6 +235,15 @@ func (b *Bee) reportLoop(ctx context.Context) {
 			release()
 		}
 
+		// DHCP after membership: a host joining a cluster should do that first,
+		// and Kea on it is independent of both. Held alive for the length of an
+		// apt install on a slow mirror.
+		if d, _ := b.desiredDHCP.Load().(*desiredDHCP); d != nil {
+			release := b.notify.holdReportAlive(ctx, dhcpHoldMax)
+			b.convergeDHCP(ctx, d, time.Now())
+			release()
+		}
+
 		// EVERY cycle, not only while a composition is being converged. The drift
 		// it repairs is on a member that is already converged by every measure
 		// convergence has — its files and pmxcfs agree with the composition; only
@@ -287,6 +322,22 @@ func (b *Bee) heartbeatLocked(ctx context.Context, o heartbeatOpts) (bool, error
 	if rev, digest := b.firewall.get(); rev > 0 && digest != "" {
 		body.SetAppliedFirewallRevision(int64(rev))
 		body.SetAppliedFirewallDigest(digest)
+	}
+	// What Kea here is doing, once this process has established anything.
+	if digest, status, detail, ha := b.dhcp.report(); status != "" {
+		body.SetDhcpStatus(status)
+		if digest != "" {
+			body.SetAppliedDhcpDigest(digest)
+		}
+		if detail != "" {
+			body.SetDhcpDetail(detail)
+		}
+		if ha.State != "" {
+			body.SetDhcpHaState(ha.State)
+		}
+		if ha.PartnerUnreachable {
+			body.SetDhcpHaPartnerUnreachable(true)
+		}
 	}
 	// What this host is actually running, counted from /etc/pve.
 	//
@@ -368,12 +419,21 @@ func (b *Bee) heartbeatLocked(ctx context.Context, o heartbeatOpts) (bool, error
 	// converted, and the control plane could not tell those apart from a count
 	// alone.
 	body.SetObservedClusterConfig(fleetops.CarriesClusterConfig())
+	// Every address this host has, so the control plane can recognise it by any
+	// of them (a dual-stack host dials out on one family and is listed by its
+	// cluster under the other) and reach it on one that answers.
+	if addrs := hostAddresses(); len(addrs) > 0 {
+		body.SetObservedAddresses(addrs)
+	}
 	if rev, digest := b.membership.get(); rev > 0 && digest != "" {
 		body.SetAppliedMembershipRevision(int64(rev))
 		body.SetAppliedMembershipDigest(digest)
 	}
 
-	if o.back {
+	// A fresh declaration wins over a pending "back": a host that has just
+	// announced another reboot is not back, whatever the last boot left owed.
+	back := o.back || (o.unavailableFor == 0 && b.backPending.Load())
+	if back {
 		body.SetBack(true)
 	} else if o.unavailableFor > 0 {
 		body.SetUnavailableForSeconds(int64(o.unavailableFor.Seconds()))
@@ -403,6 +463,12 @@ func (b *Bee) heartbeatLocked(ctx context.Context, o heartbeatOpts) (bool, error
 			return b.heartbeatLocked(ctx, o)
 		}
 		return false, err
+	}
+	if back {
+		b.backPending.Store(false)
+	} else if o.unavailableFor > 0 {
+		// Declared unavailable again; any "back" still owed is superseded.
+		b.backPending.Store(false)
 	}
 	// Recorded, not acted on here. Converging takes seconds and can roll back with
 	// its own heartbeat, and doing that while holding declareMu would deadlock
@@ -434,6 +500,17 @@ func (b *Bee) heartbeatLocked(ctx context.Context, o heartbeatOpts) (bool, error
 		// Clearing is what HOLD actually means here: do nothing, rather than keep
 		// acting on an instruction that has been withdrawn.
 		b.desiredMembership.Store((*desiredMembership)(nil))
+	}
+
+	// Absent means HOLD, the same as above. Only role "none" stops a Kea, and
+	// the control plane sends it only after a lookup that succeeded.
+	if d, ok := res.GetDhcpOk(); ok && d != nil {
+		b.desiredDHCP.Store(&desiredDHCP{
+			role: d.GetRole(), digest: d.GetDigest(), haCertSHA256: d.GetHaCertSha256(),
+			partnerRunning: d.PartnerRunning,
+		})
+	} else {
+		b.desiredDHCP.Store((*desiredDHCP)(nil))
 	}
 
 	task, ok := res.GetTaskOk()
@@ -519,6 +596,9 @@ func (b *Bee) reportTerminal(ctx context.Context) error {
 	if t.Error != "" {
 		body.SetError(t.Error)
 	}
+	if r := resultForReport(t.Result); r != nil {
+		body.SetResult(r)
+	}
 
 	if _, _, err := b.opts.Client.FleetAPI.FleetBeeReportTask(ctx, t.ID).
 		ReportRequestBody(body).Execute(); err != nil {
@@ -563,6 +643,19 @@ func (b *Bee) execute(ctx context.Context, t store.Task) {
 			_, err := b.heartbeat(ctx, heartbeatOpts{unavailableFor: d, unavailableReason: reason})
 			return err
 		},
+		SetResult: func(v any) {
+			raw, err := json.Marshal(v)
+			if err != nil {
+				slog.ErrorContext(ctx, "could not record a task result", "task_id", t.ID, "error", err)
+				return
+			}
+			// WithoutCancel: an executor often records its result in the same
+			// breath as returning because the agent is stopping, and a write that
+			// shared the cancelled context would lose exactly that result.
+			if err := b.opts.Store.SetResult(context.WithoutCancel(ctx), t.ID, string(raw)); err != nil {
+				slog.ErrorContext(ctx, "could not store a task result", "task_id", t.ID, "error", err)
+			}
+		},
 	}
 
 	exec, ok := b.executors[t.Kind]
@@ -602,7 +695,13 @@ func (b *Bee) execute(ctx context.Context, t store.Task) {
 
 // Back withdraws a standing unavailability declaration. Called once at start-up:
 // a bee that has come up after a declared reboot is, by definition, back.
+//
+// If this first attempt fails, the report is NOT lost: it stays pending and
+// rides on every later heartbeat until one is accepted. It used to be a single
+// attempt, so a host whose DNS was not answering yet stayed "expectedly absent"
+// until its declaration ran out, with alerting suppressed the whole time.
 func (b *Bee) Back(ctx context.Context) error {
+	b.backPending.Store(true)
 	_, err := b.heartbeat(ctx, heartbeatOpts{back: true})
 	return err
 }

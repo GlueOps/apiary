@@ -40,7 +40,7 @@ const defaultStateDir = "/var/lib/apiary-agent"
 // end to end against a temp directory. A test that had to be root, or that wrote
 // to the real state directory, would be a test nobody runs — and this is the one
 // package where an untested path can leave a machine unreachable.
-type paths struct{ pending, rollback, pid string }
+type paths struct{ pending, rollback, pid, boot string }
 
 func pathsIn(dir string) paths {
 	if dir == "" {
@@ -50,6 +50,7 @@ func pathsIn(dir string) paths {
 		pending:  filepath.Join(dir, "firewall.pending.nft"),
 		rollback: filepath.Join(dir, "firewall.rollback.nft"),
 		pid:      filepath.Join(dir, "firewall.rollback.pid"),
+		boot:     filepath.Join(dir, "firewall.boot.nft"),
 	}
 }
 
@@ -89,6 +90,10 @@ type Plan struct {
 	// Dir is where the staged ruleset, the rollback and its pid are written.
 	// Empty means the agent's own state directory.
 	Dir string
+
+	// SystemdDir is where the boot unit is written. Empty means
+	// /etc/systemd/system; a test points it at a temp directory.
+	SystemdDir string
 }
 
 // Result says what happened, in the terms the control plane is told.
@@ -98,6 +103,11 @@ type Result struct {
 	// Reason is empty on success and otherwise says what stopped it, in words
 	// intended for an operator reading a fleet listing rather than a log.
 	Reason string
+	// Warning is set when the ruleset was applied and confirmed but something
+	// after that did not complete — today, saving it for the next boot. The
+	// policy IS enforced, so this is not a failure; it is a host that will boot
+	// without its firewall until this is fixed.
+	Warning string
 }
 
 // Apply loads a ruleset, and undoes it if the host stops being able to talk.
@@ -195,7 +205,118 @@ func Apply(ctx context.Context, r Runner, c Confirm, p Plan) (Result, error) {
 	}
 
 	disarm(ctx, r, at, pid)
-	return Result{Applied: true}, nil
+
+	// SAVED FOR BOOT, and only now. Nothing else restores this ruleset when the
+	// host restarts: the agent re-applies it once it is running and has heard from
+	// the control plane, and until then the host boots with NO firewall — ports
+	// the policy closes are open to the internet for that whole window. Observed
+	// on a hypervisor migrated off iptables, whose iptables rules had been put
+	// back early in boot by netfilter-persistent and whose replacement was not.
+	//
+	// After the confirm, never before: what boot restores must be a ruleset
+	// proven not to cut this host off, so a revision that was rolled back never
+	// becomes the one a reboot brings back.
+	res := Result{Applied: true}
+	if err := persistForBoot(ctx, r, at, p.SystemdDir, p.Content); err != nil {
+		// Not a failure of the apply. The policy is enforced right now, and
+		// reporting it as not applied would have the control plane chase a host
+		// that is in fact converged.
+		res.Warning = "applied, but not saved for boot, so this host restarts without " +
+			"its firewall until the agent re-applies it: " + err.Error()
+	}
+	return res, nil
+}
+
+// BootUnitName is the systemd unit that restores the last confirmed ruleset.
+const BootUnitName = "apiary-firewall.service"
+
+const defaultSystemdDir = "/etc/systemd/system"
+
+// bootUnit loads the saved ruleset in early boot.
+//
+// Ordered exactly as Debian's own nftables.service is — no default
+// dependencies, before network-pre.target — so the ruleset is in place before
+// any interface comes up. After nftables.service as well, so that if a host
+// also has a hand-written /etc/nftables.conf (the interim workaround for this
+// very gap), the ruleset the control plane confirmed is the one left standing.
+//
+// ConditionPathExists, because a host that has never confirmed a ruleset has
+// nothing to restore, and failing a boot unit over that would be noise.
+func bootUnit(bootFile string) string {
+	return "[Unit]\n" +
+		"Description=APIary: restore the last confirmed firewall before the network starts\n" +
+		"DefaultDependencies=no\n" +
+		"Wants=network-pre.target\n" +
+		"Before=network-pre.target shutdown.target\n" +
+		"After=local-fs.target nftables.service\n" +
+		"Conflicts=shutdown.target\n" +
+		"ConditionPathExists=" + bootFile + "\n" +
+		"\n" +
+		"[Service]\n" +
+		"Type=oneshot\n" +
+		"RemainAfterExit=yes\n" +
+		"ExecStart=/usr/sbin/nft -f " + bootFile + "\n" +
+		"\n" +
+		"[Install]\n" +
+		"WantedBy=sysinit.target\n"
+}
+
+// persistForBoot saves a confirmed ruleset and makes sure boot will load it.
+//
+// Installed by the firewall itself rather than by hostinstall, because a host
+// reaches this agent by three routes — manual install, automated onboarding,
+// and a fleet upgrade that refreshes the service file — and a second unit
+// delivered through all three is a second thing to keep in step. Done here, any
+// host enforcing a firewall restores it at boot, however it was set up.
+//
+// Enabled, not started: the ruleset is already loaded, so running the unit now
+// would only load it again.
+func persistForBoot(ctx context.Context, r Runner, at paths, systemdDir, content string) error {
+	if err := writeAtomic(at.boot, []byte(content), 0o600); err != nil {
+		return fmt.Errorf("save the ruleset: %w", err)
+	}
+	if systemdDir == "" {
+		systemdDir = defaultSystemdDir
+	}
+	unitPath := filepath.Join(systemdDir, BootUnitName)
+	unit := bootUnit(at.boot)
+	if current, err := os.ReadFile(unitPath); err != nil || string(current) != unit {
+		if err := writeAtomic(unitPath, []byte(unit), 0o644); err != nil {
+			return fmt.Errorf("write %s: %w", BootUnitName, err)
+		}
+		if out, err := r.Run(ctx, "systemctl", "daemon-reload"); err != nil {
+			return fmt.Errorf("systemctl daemon-reload: %w (%s)", err, strings.TrimSpace(out))
+		}
+	}
+	// Checked every time rather than only when the unit file changed: a unit an
+	// operator disabled by hand would otherwise stay disabled for good, and the
+	// gap this closes would reopen silently.
+	if out, err := r.Run(ctx, "systemctl", "is-enabled", BootUnitName); err != nil ||
+		strings.TrimSpace(out) != "enabled" {
+		if out, err := r.Run(ctx, "systemctl", "enable", BootUnitName); err != nil {
+			return fmt.Errorf("systemctl enable %s: %w (%s)", BootUnitName, err, strings.TrimSpace(out))
+		}
+	}
+	return nil
+}
+
+// writeAtomic writes beside the target and renames it into place, so a crash
+// part-way through leaves the previous file rather than a truncated one. A
+// truncated ruleset can parse with its final drop missing, and a truncated
+// unit is one systemd refuses to load.
+func writeAtomic(path string, content []byte, mode os.FileMode) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, content, mode); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
+	return nil
 }
 
 // disarm cancels the pending undo.

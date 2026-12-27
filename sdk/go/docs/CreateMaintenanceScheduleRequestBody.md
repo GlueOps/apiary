@@ -5,12 +5,16 @@
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **Schema** | Pointer to **string** | A URL to the JSON Schema for this object. | [optional] [readonly] 
+**DrainBwlimitMib** | Pointer to **int64** | Per-migration bandwidth limit in MiB/s; 0 is no limit. | [optional] 
+**DrainMode** | Pointer to **string** | Move each node&#39;s guests off before upgrading it. off (the default): guests go down with the reboot. return-home: guests are live-migrated to other nodes and moved back once the node is upgraded. one-way: nodes are taken emptiest first and guests move only onto nodes this run has already upgraded, where they stay. A node with a guest that cannot be moved or placed fails before anything moves. Clusters only. | [optional] 
+**DrainTargets** | Pointer to **[]string** | Hypervisor ids in this window&#39;s cluster that guests may move to. Empty means any other node in the cluster. | [optional] 
 **DurationMinutes** | **int64** | How long the window stays open. A node already rebooting when it closes is allowed to finish; no new node starts. | 
 **Enabled** | **bool** |  | 
 **HiveId** | Pointer to **string** | The cluster this window maintains. | [optional] 
 **Kind** | **string** |  | 
 **MaintenancePct** | Pointer to **int64** | Failure budget, as a percentage of the run&#39;s size: the run carries on past failed nodes, one at a time, until failures exceed it. 0 (the default) stops at the first failure. In a cluster, a run carries on past a failure only while the cluster keeps a vote to spare. | [optional] 
 **MaxNodesPerRun** | Pointer to **int64** | The most nodes one run works; 0 (the default) is all of them. The rest are left for the next window, which starts with the least recently maintained. | [optional] 
+**MigrationNetwork** | Pointer to **string** | CIDR for migration traffic, e.g. the cluster&#39;s private network; empty uses the cluster default. | [optional] 
 **Name** | **string** |  | 
 **OnceAt** | Pointer to **time.Time** | When a one-off window opens. A time in the past still opens the window now, provided the window has not already closed. | [optional] 
 **Reboot** | **string** | Reboot policy each node&#39;s dist-upgrade runs with. | 
@@ -63,6 +67,91 @@ SetSchema sets Schema field to given value.
 
 HasSchema returns a boolean if a field has been set.
 
+### GetDrainBwlimitMib
+
+`func (o *CreateMaintenanceScheduleRequestBody) GetDrainBwlimitMib() int64`
+
+GetDrainBwlimitMib returns the DrainBwlimitMib field if non-nil, zero value otherwise.
+
+### GetDrainBwlimitMibOk
+
+`func (o *CreateMaintenanceScheduleRequestBody) GetDrainBwlimitMibOk() (*int64, bool)`
+
+GetDrainBwlimitMibOk returns a tuple with the DrainBwlimitMib field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetDrainBwlimitMib
+
+`func (o *CreateMaintenanceScheduleRequestBody) SetDrainBwlimitMib(v int64)`
+
+SetDrainBwlimitMib sets DrainBwlimitMib field to given value.
+
+### HasDrainBwlimitMib
+
+`func (o *CreateMaintenanceScheduleRequestBody) HasDrainBwlimitMib() bool`
+
+HasDrainBwlimitMib returns a boolean if a field has been set.
+
+### GetDrainMode
+
+`func (o *CreateMaintenanceScheduleRequestBody) GetDrainMode() string`
+
+GetDrainMode returns the DrainMode field if non-nil, zero value otherwise.
+
+### GetDrainModeOk
+
+`func (o *CreateMaintenanceScheduleRequestBody) GetDrainModeOk() (*string, bool)`
+
+GetDrainModeOk returns a tuple with the DrainMode field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetDrainMode
+
+`func (o *CreateMaintenanceScheduleRequestBody) SetDrainMode(v string)`
+
+SetDrainMode sets DrainMode field to given value.
+
+### HasDrainMode
+
+`func (o *CreateMaintenanceScheduleRequestBody) HasDrainMode() bool`
+
+HasDrainMode returns a boolean if a field has been set.
+
+### GetDrainTargets
+
+`func (o *CreateMaintenanceScheduleRequestBody) GetDrainTargets() []string`
+
+GetDrainTargets returns the DrainTargets field if non-nil, zero value otherwise.
+
+### GetDrainTargetsOk
+
+`func (o *CreateMaintenanceScheduleRequestBody) GetDrainTargetsOk() (*[]string, bool)`
+
+GetDrainTargetsOk returns a tuple with the DrainTargets field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetDrainTargets
+
+`func (o *CreateMaintenanceScheduleRequestBody) SetDrainTargets(v []string)`
+
+SetDrainTargets sets DrainTargets field to given value.
+
+### HasDrainTargets
+
+`func (o *CreateMaintenanceScheduleRequestBody) HasDrainTargets() bool`
+
+HasDrainTargets returns a boolean if a field has been set.
+
+### SetDrainTargetsNil
+
+`func (o *CreateMaintenanceScheduleRequestBody) SetDrainTargetsNil(b bool)`
+
+ SetDrainTargetsNil sets the value for DrainTargets to be an explicit nil
+
+### UnsetDrainTargets
+`func (o *CreateMaintenanceScheduleRequestBody) UnsetDrainTargets()`
+
+UnsetDrainTargets ensures that no value is present for DrainTargets, not even an explicit nil
 ### GetDurationMinutes
 
 `func (o *CreateMaintenanceScheduleRequestBody) GetDurationMinutes() int64`
@@ -197,6 +286,31 @@ SetMaxNodesPerRun sets MaxNodesPerRun field to given value.
 `func (o *CreateMaintenanceScheduleRequestBody) HasMaxNodesPerRun() bool`
 
 HasMaxNodesPerRun returns a boolean if a field has been set.
+
+### GetMigrationNetwork
+
+`func (o *CreateMaintenanceScheduleRequestBody) GetMigrationNetwork() string`
+
+GetMigrationNetwork returns the MigrationNetwork field if non-nil, zero value otherwise.
+
+### GetMigrationNetworkOk
+
+`func (o *CreateMaintenanceScheduleRequestBody) GetMigrationNetworkOk() (*string, bool)`
+
+GetMigrationNetworkOk returns a tuple with the MigrationNetwork field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetMigrationNetwork
+
+`func (o *CreateMaintenanceScheduleRequestBody) SetMigrationNetwork(v string)`
+
+SetMigrationNetwork sets MigrationNetwork field to given value.
+
+### HasMigrationNetwork
+
+`func (o *CreateMaintenanceScheduleRequestBody) HasMigrationNetwork() bool`
+
+HasMigrationNetwork returns a boolean if a field has been set.
 
 ### GetName
 

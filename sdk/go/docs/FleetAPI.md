@@ -10,6 +10,9 @@ Method | HTTP request | Description
 [**FleetBeeAgentBinary**](FleetAPI.md#FleetBeeAgentBinary) | **Get** /api/v1/agent/dist/{os}/{arch} | Download the agent binary for one platform
 [**FleetBeeAgentDist**](FleetAPI.md#FleetBeeAgentDist) | **Get** /api/v1/agent/dist | What agent binaries this control plane can serve
 [**FleetBeeAppendLogs**](FleetAPI.md#FleetBeeAppendLogs) | **Post** /api/v1/agent/tasks/{id}/logs | Stream task output back to the control plane
+[**FleetBeeDhcp**](FleetAPI.md#FleetBeeDhcp) | **Get** /api/v1/agent/dhcp | Fetch what this host should serve with DHCP
+[**FleetBeeDhcpHaCert**](FleetAPI.md#FleetBeeDhcpHaCert) | **Put** /api/v1/agent/dhcp/ha-cert | Report this host&#39;s Kea HA certificate
+[**FleetBeeDhcpLeases**](FleetAPI.md#FleetBeeDhcpLeases) | **Post** /api/v1/agent/dhcp/leases | Report the leases this host&#39;s Kea holds
 [**FleetBeeEnrol**](FleetAPI.md#FleetBeeEnrol) | **Post** /api/v1/agent/enrol | Enrol a fleet agent into an organization
 [**FleetBeeFirewall**](FleetAPI.md#FleetBeeFirewall) | **Get** /api/v1/agent/firewall | Fetch the ruleset this host should enforce
 [**FleetBeeHeartbeat**](FleetAPI.md#FleetBeeHeartbeat) | **Post** /api/v1/agent/heartbeat | Report liveness and collect work
@@ -32,8 +35,12 @@ Method | HTTP request | Description
 [**FleetHypervisorsDisarm**](FleetAPI.md#FleetHypervisorsDisarm) | **Post** /api/v1/fleet/hypervisors/{id}/disarm | Destroy the cluster secrets a departed machine still holds
 [**FleetHypervisorsGet**](FleetAPI.md#FleetHypervisorsGet) | **Get** /api/v1/fleet/hypervisors/{id} | Get one hypervisor
 [**FleetHypervisorsList**](FleetAPI.md#FleetHypervisorsList) | **Get** /api/v1/fleet/hypervisors | List machines with their three status axes
+[**FleetHypervisorsManagementAddress**](FleetAPI.md#FleetHypervisorsManagementAddress) | **Put** /api/v1/fleet/hypervisors/{id}/management-address | Set where the control plane SSHes a hypervisor
 [**FleetHypervisorsReprovision**](FleetAPI.md#FleetHypervisorsReprovision) | **Post** /api/v1/fleet/hypervisors/{id}/reprovision | Redrive a machine&#39;s onboarding
 [**FleetMaintenanceAcknowledge**](FleetAPI.md#FleetMaintenanceAcknowledge) | **Post** /api/v1/fleet/hypervisors/{id}/maintenance/acknowledge | Acknowledge a hypervisor&#39;s maintenance failures
+[**FleetMaintenanceHold**](FleetAPI.md#FleetMaintenanceHold) | **Put** /api/v1/fleet/hypervisors/{id}/maintenance/hold | Exclude a hypervisor from automated maintenance
+[**FleetMaintenanceRelease**](FleetAPI.md#FleetMaintenanceRelease) | **Delete** /api/v1/fleet/hypervisors/{id}/maintenance/hold | Return a hypervisor to automated maintenance
+[**FleetMaintenanceRunsGet**](FleetAPI.md#FleetMaintenanceRunsGet) | **Get** /api/v1/fleet/maintenance/runs/{id} | Get one maintenance run
 [**FleetMaintenanceRunsList**](FleetAPI.md#FleetMaintenanceRunsList) | **Get** /api/v1/fleet/maintenance/runs | List recent maintenance runs
 [**FleetMaintenanceRunsStop**](FleetAPI.md#FleetMaintenanceRunsStop) | **Post** /api/v1/fleet/maintenance/runs/{id}/stop | Stop a maintenance run
 [**FleetMaintenanceSchedulesCreate**](FleetAPI.md#FleetMaintenanceSchedulesCreate) | **Post** /api/v1/fleet/maintenance/schedules | Schedule a maintenance window
@@ -454,6 +461,199 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**LogsResponseBody**](LogsResponseBody.md)
+
+### Authorization
+
+[AgentKeySecret](../README.md#AgentKeySecret), [AgentKeyAuth](../README.md#AgentKeyAuth)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
+## FleetBeeDhcp
+
+> AgentDHCPResponseBody FleetBeeDhcp(ctx).Execute()
+
+Fetch what this host should serve with DHCP
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	openapiclient "github.com/glueops/apiary/sdk/go/apiary"
+)
+
+func main() {
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.FleetAPI.FleetBeeDhcp(context.Background()).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `FleetAPI.FleetBeeDhcp``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `FleetBeeDhcp`: AgentDHCPResponseBody
+	fmt.Fprintf(os.Stdout, "Response from `FleetAPI.FleetBeeDhcp`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+This endpoint does not need any parameter.
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiFleetBeeDhcpRequest struct via the builder pattern
+
+
+### Return type
+
+[**AgentDHCPResponseBody**](AgentDHCPResponseBody.md)
+
+### Authorization
+
+[AgentKeySecret](../README.md#AgentKeySecret), [AgentKeyAuth](../README.md#AgentKeyAuth)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
+## FleetBeeDhcpHaCert
+
+> AgentDHCPHACertResponseBody FleetBeeDhcpHaCert(ctx).AgentDHCPHACertRequestBody(agentDHCPHACertRequestBody).Execute()
+
+Report this host's Kea HA certificate
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	openapiclient "github.com/glueops/apiary/sdk/go/apiary"
+)
+
+func main() {
+	agentDHCPHACertRequestBody := *openapiclient.NewAgentDHCPHACertRequestBody("Cert_example") // AgentDHCPHACertRequestBody | 
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.FleetAPI.FleetBeeDhcpHaCert(context.Background()).AgentDHCPHACertRequestBody(agentDHCPHACertRequestBody).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `FleetAPI.FleetBeeDhcpHaCert``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `FleetBeeDhcpHaCert`: AgentDHCPHACertResponseBody
+	fmt.Fprintf(os.Stdout, "Response from `FleetAPI.FleetBeeDhcpHaCert`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiFleetBeeDhcpHaCertRequest struct via the builder pattern
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **agentDHCPHACertRequestBody** | [**AgentDHCPHACertRequestBody**](AgentDHCPHACertRequestBody.md) |  | 
+
+### Return type
+
+[**AgentDHCPHACertResponseBody**](AgentDHCPHACertResponseBody.md)
+
+### Authorization
+
+[AgentKeySecret](../README.md#AgentKeySecret), [AgentKeyAuth](../README.md#AgentKeyAuth)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
+## FleetBeeDhcpLeases
+
+> AgentDHCPLeasesResponseBody FleetBeeDhcpLeases(ctx).AgentDHCPLeasesRequestBody(agentDHCPLeasesRequestBody).Execute()
+
+Report the leases this host's Kea holds
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	openapiclient "github.com/glueops/apiary/sdk/go/apiary"
+)
+
+func main() {
+	agentDHCPLeasesRequestBody := *openapiclient.NewAgentDHCPLeasesRequestBody([]openapiclient.DHCPLeaseLine{*openapiclient.NewDHCPLeaseLine("Ip_example", "Mac_example", "State_example")}) // AgentDHCPLeasesRequestBody | 
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.FleetAPI.FleetBeeDhcpLeases(context.Background()).AgentDHCPLeasesRequestBody(agentDHCPLeasesRequestBody).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `FleetAPI.FleetBeeDhcpLeases``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `FleetBeeDhcpLeases`: AgentDHCPLeasesResponseBody
+	fmt.Fprintf(os.Stdout, "Response from `FleetAPI.FleetBeeDhcpLeases`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiFleetBeeDhcpLeasesRequest struct via the builder pattern
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **agentDHCPLeasesRequestBody** | [**AgentDHCPLeasesRequestBody**](AgentDHCPLeasesRequestBody.md) |  | 
+
+### Return type
+
+[**AgentDHCPLeasesResponseBody**](AgentDHCPLeasesResponseBody.md)
 
 ### Authorization
 
@@ -1951,6 +2151,78 @@ Name | Type | Description  | Notes
 [[Back to README]](../README.md)
 
 
+## FleetHypervisorsManagementAddress
+
+> HypervisorView FleetHypervisorsManagementAddress(ctx, id).ManagementAddressRequestBody(managementAddressRequestBody).Execute()
+
+Set where the control plane SSHes a hypervisor
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	openapiclient "github.com/glueops/apiary/sdk/go/apiary"
+)
+
+func main() {
+	id := "38400000-8cf0-11bd-b23e-10b96e4ef00d" // string | 
+	managementAddressRequestBody := *openapiclient.NewManagementAddressRequestBody("Address_example") // ManagementAddressRequestBody | 
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.FleetAPI.FleetHypervisorsManagementAddress(context.Background(), id).ManagementAddressRequestBody(managementAddressRequestBody).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `FleetAPI.FleetHypervisorsManagementAddress``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `FleetHypervisorsManagementAddress`: HypervisorView
+	fmt.Fprintf(os.Stdout, "Response from `FleetAPI.FleetHypervisorsManagementAddress`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+**ctx** | **context.Context** | context for authentication, logging, cancellation, deadlines, tracing, etc.
+**id** | **string** |  | 
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiFleetHypervisorsManagementAddressRequest struct via the builder pattern
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+
+ **managementAddressRequestBody** | [**ManagementAddressRequestBody**](ManagementAddressRequestBody.md) |  | 
+
+### Return type
+
+[**HypervisorView**](HypervisorView.md)
+
+### Authorization
+
+[OrgKeySecret](../README.md#OrgKeySecret), [OrgKeyAuth](../README.md#OrgKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth), [BearerAuth](../README.md#BearerAuth)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
 ## FleetHypervisorsReprovision
 
 > HypervisorView FleetHypervisorsReprovision(ctx, id).Execute()
@@ -2091,11 +2363,11 @@ Name | Type | Description  | Notes
 [[Back to README]](../README.md)
 
 
-## FleetMaintenanceRunsList
+## FleetMaintenanceHold
 
-> ListMaintenanceRunsResponseBody FleetMaintenanceRunsList(ctx).Limit(limit).Execute()
+> MaintenanceHoldResponseBody FleetMaintenanceHold(ctx, id).MaintenanceHoldRequestBody(maintenanceHoldRequestBody).Execute()
 
-List recent maintenance runs
+Exclude a hypervisor from automated maintenance
 
 
 
@@ -2112,11 +2384,229 @@ import (
 )
 
 func main() {
-	limit := int64(789) // int64 |  (optional) (default to 20)
+	id := "38400000-8cf0-11bd-b23e-10b96e4ef00d" // string | 
+	maintenanceHoldRequestBody := *openapiclient.NewMaintenanceHoldRequestBody("Reason_example") // MaintenanceHoldRequestBody | 
 
 	configuration := openapiclient.NewConfiguration()
 	apiClient := openapiclient.NewAPIClient(configuration)
-	resp, r, err := apiClient.FleetAPI.FleetMaintenanceRunsList(context.Background()).Limit(limit).Execute()
+	resp, r, err := apiClient.FleetAPI.FleetMaintenanceHold(context.Background(), id).MaintenanceHoldRequestBody(maintenanceHoldRequestBody).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `FleetAPI.FleetMaintenanceHold``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `FleetMaintenanceHold`: MaintenanceHoldResponseBody
+	fmt.Fprintf(os.Stdout, "Response from `FleetAPI.FleetMaintenanceHold`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+**ctx** | **context.Context** | context for authentication, logging, cancellation, deadlines, tracing, etc.
+**id** | **string** |  | 
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiFleetMaintenanceHoldRequest struct via the builder pattern
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+
+ **maintenanceHoldRequestBody** | [**MaintenanceHoldRequestBody**](MaintenanceHoldRequestBody.md) |  | 
+
+### Return type
+
+[**MaintenanceHoldResponseBody**](MaintenanceHoldResponseBody.md)
+
+### Authorization
+
+[OrgKeySecret](../README.md#OrgKeySecret), [OrgKeyAuth](../README.md#OrgKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth), [BearerAuth](../README.md#BearerAuth)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
+## FleetMaintenanceRelease
+
+> MaintenanceHoldResponseBody FleetMaintenanceRelease(ctx, id).Execute()
+
+Return a hypervisor to automated maintenance
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	openapiclient "github.com/glueops/apiary/sdk/go/apiary"
+)
+
+func main() {
+	id := "38400000-8cf0-11bd-b23e-10b96e4ef00d" // string | 
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.FleetAPI.FleetMaintenanceRelease(context.Background(), id).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `FleetAPI.FleetMaintenanceRelease``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `FleetMaintenanceRelease`: MaintenanceHoldResponseBody
+	fmt.Fprintf(os.Stdout, "Response from `FleetAPI.FleetMaintenanceRelease`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+**ctx** | **context.Context** | context for authentication, logging, cancellation, deadlines, tracing, etc.
+**id** | **string** |  | 
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiFleetMaintenanceReleaseRequest struct via the builder pattern
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+
+
+### Return type
+
+[**MaintenanceHoldResponseBody**](MaintenanceHoldResponseBody.md)
+
+### Authorization
+
+[OrgKeySecret](../README.md#OrgKeySecret), [OrgKeyAuth](../README.md#OrgKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth), [BearerAuth](../README.md#BearerAuth)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
+## FleetMaintenanceRunsGet
+
+> MaintenanceRunView FleetMaintenanceRunsGet(ctx, id).Execute()
+
+Get one maintenance run
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	openapiclient "github.com/glueops/apiary/sdk/go/apiary"
+)
+
+func main() {
+	id := "38400000-8cf0-11bd-b23e-10b96e4ef00d" // string | 
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.FleetAPI.FleetMaintenanceRunsGet(context.Background(), id).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `FleetAPI.FleetMaintenanceRunsGet``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `FleetMaintenanceRunsGet`: MaintenanceRunView
+	fmt.Fprintf(os.Stdout, "Response from `FleetAPI.FleetMaintenanceRunsGet`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+**ctx** | **context.Context** | context for authentication, logging, cancellation, deadlines, tracing, etc.
+**id** | **string** |  | 
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiFleetMaintenanceRunsGetRequest struct via the builder pattern
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+
+
+### Return type
+
+[**MaintenanceRunView**](MaintenanceRunView.md)
+
+### Authorization
+
+[OrgKeySecret](../README.md#OrgKeySecret), [OrgKeyAuth](../README.md#OrgKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth), [BearerAuth](../README.md#BearerAuth)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
+## FleetMaintenanceRunsList
+
+> ListMaintenanceRunsResponseBody FleetMaintenanceRunsList(ctx).Limit(limit).HiveId(hiveId).Standalone(standalone).Status(status).Before(before).Summary(summary).Execute()
+
+List recent maintenance runs
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+    "time"
+	openapiclient "github.com/glueops/apiary/sdk/go/apiary"
+)
+
+func main() {
+	limit := int64(789) // int64 |  (optional) (default to 20)
+	hiveId := "38400000-8cf0-11bd-b23e-10b96e4ef00d" // string | Only runs in this cluster. (optional)
+	standalone := true // bool | Only runs over hypervisors in no cluster. Ignored with hive_id. (optional)
+	status := "status_example" // string | Only runs that ended this way (or are running). (optional)
+	before := time.Now() // time.Time | Only runs that started before this instant: pass the previous page's next_before to page back. (optional)
+	summary := true // bool | Leave each run's nodes out and keep only their counts, for a list of many runs. (optional)
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.FleetAPI.FleetMaintenanceRunsList(context.Background()).Limit(limit).HiveId(hiveId).Standalone(standalone).Status(status).Before(before).Summary(summary).Execute()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error when calling `FleetAPI.FleetMaintenanceRunsList``: %v\n", err)
 		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
@@ -2138,6 +2628,11 @@ Other parameters are passed through a pointer to a apiFleetMaintenanceRunsListRe
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **limit** | **int64** |  | [default to 20]
+ **hiveId** | **string** | Only runs in this cluster. | 
+ **standalone** | **bool** | Only runs over hypervisors in no cluster. Ignored with hive_id. | 
+ **status** | **string** | Only runs that ended this way (or are running). | 
+ **before** | **time.Time** | Only runs that started before this instant: pass the previous page&#39;s next_before to page back. | 
+ **summary** | **bool** | Leave each run&#39;s nodes out and keep only their counts, for a list of many runs. | 
 
 ### Return type
 

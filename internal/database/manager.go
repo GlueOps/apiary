@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"log/slog"
 	"os"
 	"strings"
 	"sync"
@@ -94,7 +95,8 @@ func AssertNoDatabaseAdminRights(ctx context.Context, db *gorm.DB) error {
 		return fmt.Errorf(
 			"control db role holds %s; DATABASE_URL must be a role with none of "+
 				"SUPERUSER/CREATEDB/CREATEROLE — provisioning uses "+
-				"PROVISIONER_DATABASE_URL in the worker (F6)",
+				"PROVISIONER_DATABASE_URL in the worker (F6). To create both roles from a "+
+				"superuser DSN: apiary bootstrap-db --admin-url <superuser DSN>",
 			strings.Join(held, "+"),
 		)
 	}
@@ -379,4 +381,35 @@ func quietLogger() logger.Interface {
 		IgnoreRecordNotFoundError: true,
 		Colorful:                  true,
 	})
+}
+
+// OpenControlDBWithRetry opens the control database, retrying for up to wait
+// while it refuses connections.
+//
+// Postgres and the api start together on a deploy, and a database restart
+// takes seconds; exiting on the first `connection refused` turned both into a
+// crash-looping container and, on some orchestrators, a failed deploy. Any
+// error is retried — an authentication failure will not fix itself, but it
+// costs only the wait to find out, and the last error is what is returned.
+func OpenControlDBWithRetry(ctx context.Context, dsn string, wait time.Duration) (*gorm.DB, error) {
+	deadline := time.Now().Add(wait)
+	delay := 500 * time.Millisecond
+	for {
+		db, err := OpenControlDB(dsn)
+		if err == nil {
+			return db, nil
+		}
+		if time.Now().Add(delay).After(deadline) {
+			return nil, err
+		}
+		slog.WarnContext(ctx, "control database not reachable yet; retrying", "in", delay, "error", err)
+		select {
+		case <-ctx.Done():
+			return nil, err
+		case <-time.After(delay):
+		}
+		if delay < 5*time.Second {
+			delay *= 2
+		}
+	}
 }

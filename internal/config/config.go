@@ -147,6 +147,12 @@ type Config struct {
 	AuthSocialLinkByEmail     bool
 	AuthSeedPublicDomainRules bool
 
+	// MigrateOnStart runs `apiary migrate` (control, River and every tenant)
+	// before serving or working. Serialised by an advisory lock, so the api and
+	// worker starting together migrate once. Off by default: a deploy that
+	// wants migrations run by hand keeps that.
+	MigrateOnStart bool
+
 	AdmissionUnprovenOrgsPerDomain int
 	AdmissionProvenDistinctDays    int
 	AdmissionProvingIntervalHours  int
@@ -161,6 +167,13 @@ type Config struct {
 	// dismantling the node's cluster membership. Past this age the drain state is
 	// reported as unknown and the departure is refused rather than guessed at.
 	FleetObservationMaxAge time.Duration
+
+	// MaintenanceRunRetentionDays is how long a FINISHED maintenance run is kept
+	// before it is pruned (MAINTENANCE_RUN_RETENTION_DAYS, default 180). Zero
+	// keeps every run forever. A run that still holds an unacknowledged strike,
+	// or a host's latest success, is never pruned whatever its age: either would
+	// silently change which hosts maintenance skips.
+	MaintenanceRunRetentionDays int
 
 	// FleetCapacitySyncInterval is how often every hive's capacity is refreshed.
 	//
@@ -274,6 +287,7 @@ func Load() (*Config, error) {
 		v.SetDefault("orgs.max_new_per_hour", 200)
 		v.SetDefault("auth.social.link_by_email", false)
 		v.SetDefault("auth.seed_public_domain_rules", true)
+		v.SetDefault("migrate.on_start", false)
 
 		v.SetDefault("admission.unproven_orgs_per_domain", 3)
 		v.SetDefault("admission.proven_distinct_days", 2)
@@ -281,6 +295,7 @@ func Load() (*Config, error) {
 		v.SetDefault("admission.cohort_interval_hours", 24)
 		v.SetDefault("admission.cohort_min_sample", 5)
 		v.SetDefault("fleet.observation_max_age", "10m")
+		v.SetDefault("maintenance.run_retention_days", 180)
 		v.SetDefault("fleet.capacity_sync_interval", "3m")
 		v.SetDefault("fleet.onboarding_tick_interval", "30s")
 		v.SetDefault("admission.cohort_proven_ratio", 0.25)
@@ -332,12 +347,14 @@ func Load() (*Config, error) {
 			"orgs.max_new_per_hour",
 			"auth.social.link_by_email",
 			"auth.seed_public_domain_rules",
+			"migrate.on_start",
 			"admission.unproven_orgs_per_domain",
 			"admission.proven_distinct_days",
 			"admission.proving_interval_hours",
 			"admission.cohort_interval_hours",
 			"admission.cohort_min_sample",
 			"fleet.observation_max_age",
+			"maintenance.run_retention_days",
 			"fleet.capacity_sync_interval",
 			"fleet.onboarding_tick_interval",
 			"admission.cohort_proven_ratio",
@@ -395,20 +412,38 @@ func Load() (*Config, error) {
 			AuthSocialLinkByEmail:     v.GetBool("auth.social.link_by_email"),
 			AuthSeedPublicDomainRules: v.GetBool("auth.seed_public_domain_rules"),
 
+			MigrateOnStart: v.GetBool("migrate.on_start"),
+
 			AdmissionUnprovenOrgsPerDomain: v.GetInt("admission.unproven_orgs_per_domain"),
 			AdmissionProvenDistinctDays:    v.GetInt("admission.proven_distinct_days"),
 			AdmissionProvingIntervalHours:  v.GetInt("admission.proving_interval_hours"),
 			AdmissionCohortIntervalHours:   v.GetInt("admission.cohort_interval_hours"),
 			AdmissionCohortMinSample:       v.GetInt("admission.cohort_min_sample"),
 			FleetObservationMaxAge:         v.GetDuration("fleet.observation_max_age"),
+			MaintenanceRunRetentionDays:    v.GetInt("maintenance.run_retention_days"),
 			FleetCapacitySyncInterval:      v.GetDuration("fleet.capacity_sync_interval"),
 			FleetOnboardingTickInterval:    v.GetDuration("fleet.onboarding_tick_interval"),
 			AdmissionCohortProvenRatio:     v.GetFloat64("admission.cohort_proven_ratio"),
 		}
+		cfg.applyDerivedDefaults()
 
 		cached = &cfg
 	})
 	return cached, loadErr
+}
+
+// applyDerivedDefaults fills settings whose sensible default is another
+// setting.
+//
+// OAUTH_REDIRECT_BASE: unset, the redirect_uri sent to a provider was the
+// RELATIVE /api/v1/auth/<provider>/callback, which Google rejects with
+// "Error 400: invalid_request" — and nothing at startup said why. The site's
+// own BASE_URL is the right answer for every deployment that does not split
+// the api from the UI, and one that does still sets it explicitly.
+func (c *Config) applyDerivedDefaults() {
+	if strings.TrimSpace(c.OAuthRedirectBase) == "" {
+		c.OAuthRedirectBase = c.BaseURL
+	}
 }
 
 func validateMasterKey(key string) error {
@@ -594,13 +629,15 @@ func (c *Config) ValidateWorker() error {
 	if provisioner == "" {
 		return fmt.Errorf(
 			"config: PROVISIONER_DATABASE_URL must be set for the worker: a DSN for a role holding " +
-				"exactly CREATEDB + CREATEROLE, used only by tenant provisioning and destruction",
+				"exactly CREATEDB + CREATEROLE, used only by tenant provisioning and destruction. " +
+				"`apiary bootstrap-db --admin-url <superuser DSN>` creates it and prints the DSN",
 		)
 	}
 	if provisioner == strings.TrimSpace(c.DatabaseURL) && !IsDevEnv(c.Env) {
 		return fmt.Errorf(
 			"config: PROVISIONER_DATABASE_URL must not be the same DSN as DATABASE_URL (ENV=%q); "+
-				"the request-path role must not hold CREATEDB or CREATEROLE",
+				"the request-path role must not hold CREATEDB or CREATEROLE. "+
+				"`apiary bootstrap-db --admin-url <superuser DSN>` creates two separate roles",
 			NormalizeEnv(c.Env),
 		)
 	}

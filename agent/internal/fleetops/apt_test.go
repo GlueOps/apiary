@@ -3,6 +3,7 @@ package fleetops
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -304,5 +305,41 @@ func TestDpkgAuditThatCannotRunIsNotReadAsHealthy(t *testing.T) {
 	clean, _, err := dpkgAudit(context.Background(), failing)
 	if err == nil || clean {
 		t.Fatalf("clean=%v err=%v; an audit that could not run must refuse, not pass", clean, err)
+	}
+}
+
+// When systemd stops answering, whether apt is still running is UNKNOWN. The
+// package database must be left completely alone — an audit mid-install reads a
+// half-configured package as broken, and a repair fights the live dpkg for its
+// lock (what happened on hv05) — and the host must not reboot.
+func TestAnUnknownUpgradeStateLeavesDpkgAloneAndDoesNotReboot(t *testing.T) {
+	r := &auditRunner{}
+	det := newFakeDetached()
+	det.fail["task-1-apt-dist-upgrade"] = fmt.Errorf("step x: %w", ErrSystemdUnreachable)
+	// Clean before the upgrade; mid-install from the moment apt starts, which is
+	// what an audit would see. Audits are counted from then on.
+	det.onRun = func(key string) {
+		if strings.HasSuffix(key, "apt-dist-upgrade") {
+			r.dirty, r.audits = true, 0
+		}
+	}
+	rebooted := false
+
+	err := DistUpgrade(context.Background(), aptDeps(r, det, &rebooted), aptEnv(), "",
+		`{"reboot":"always","allow_guest_downtime":true}`)
+	if !errors.Is(err, ErrSystemdUnreachable) {
+		t.Fatalf("err = %v, want it to say the upgrade's state is unknown", err)
+	}
+	if errors.Is(err, ErrDpkgInconsistent) {
+		t.Fatal("reported dpkg as broken on the strength of an audit taken mid-install")
+	}
+	if r.audits > 0 {
+		t.Fatalf("audited dpkg %d time(s) after the upgrade began, while apt may still be running", r.audits)
+	}
+	if det.ranStep("post") {
+		t.Fatal("tried to repair dpkg while apt may still hold its lock")
+	}
+	if rebooted {
+		t.Fatal("rebooted without knowing whether the upgrade finished")
 	}
 }

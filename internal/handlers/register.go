@@ -12,6 +12,7 @@ import (
 	"github.com/glueops/apiary/internal/handlers/firewall"
 	"github.com/glueops/apiary/internal/handlers/fleet"
 	"github.com/glueops/apiary/internal/handlers/invitation"
+	"github.com/glueops/apiary/internal/handlers/ipam"
 	"github.com/glueops/apiary/internal/handlers/me"
 	"github.com/glueops/apiary/internal/handlers/org"
 	"github.com/glueops/apiary/internal/handlers/policy"
@@ -64,6 +65,8 @@ func RegisterUserProtected(api huma.API, deps *app.Deps) error {
 	// Rule authoring. Membership-gated for the same reason the fleet is: whose
 	// hypervisors these rules protect is a different question from job title.
 	firewall.RegisterUserProtected(api, deps)
+	// Which public addresses a customer's guests are given, and by what.
+	ipam.RegisterUserProtected(api, deps)
 	// The credential the control plane reaches hypervisors with. Membership-gated:
 	// whose hosts it opens is a tenant question.
 	sshkey.RegisterUserProtected(api, deps)

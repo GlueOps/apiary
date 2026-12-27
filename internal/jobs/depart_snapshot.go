@@ -111,6 +111,7 @@ func DepartureSnapshotFromDB(ctx context.Context, db *gorm.DB, hypervisorID uuid
 				"recorded for this machine")
 		}
 		snap.DepartingAddress = hyp.Address
+		snap.SSH = map[string]string{hyp.Address: SSHAddresses(tx, hyp)}
 
 		// Prefer a peer whose agent has been seen recently. A peer that is itself
 		// offline may accept the connection and then fail mid-delnode, which is the
@@ -123,6 +124,7 @@ func DepartureSnapshotFromDB(ctx context.Context, db *gorm.DB, hypervisorID uuid
 			if p.Address == "" {
 				continue
 			}
+			snap.SSH[p.Address] = SSHAddresses(tx, p)
 			if snap.RemainingAddress == "" {
 				snap.RemainingAddress = p.Address
 			}

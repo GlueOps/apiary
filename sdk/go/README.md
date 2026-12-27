@@ -97,6 +97,11 @@ Class | Method | HTTP request | Description
 *AuthAPI* | [**AuthTotpSetup**](docs/AuthAPI.md#authtotpsetup) | **Post** /api/v1/auth/totp/setup | Start TOTP setup
 *AuthAPI* | [**AuthVerifyEmail**](docs/AuthAPI.md#authverifyemail) | **Post** /api/v1/auth/verify-email | Confirm an email address
 *AuthAPI* | [**FlagsPublic**](docs/AuthAPI.md#flagspublic) | **Get** /api/v1/flags/public | The flags a sign-in page needs before anyone has signed in
+*DHCPAPI* | [**DhcpDisable**](docs/DHCPAPI.md#dhcpdisable) | **Delete** /api/v1/dhcp/networks/{id} | Turn DHCP off for a network
+*DHCPAPI* | [**DhcpServeBlock**](docs/DHCPAPI.md#dhcpserveblock) | **Put** /api/v1/dhcp/blocks/{id} | Serve a block with DHCP, or change how
+*DHCPAPI* | [**DhcpSet**](docs/DHCPAPI.md#dhcpset) | **Put** /api/v1/dhcp/networks/{id} | Turn DHCP on for a network, or change its settings
+*DHCPAPI* | [**DhcpSetServers**](docs/DHCPAPI.md#dhcpsetservers) | **Put** /api/v1/dhcp/networks/{id}/servers | Set which hypervisors run DHCP
+*DHCPAPI* | [**DhcpStopServingBlock**](docs/DHCPAPI.md#dhcpstopservingblock) | **Delete** /api/v1/dhcp/blocks/{id} | Stop serving a block with DHCP
 *EstatesAPI* | [**EstatesCreate**](docs/EstatesAPI.md#estatescreate) | **Post** /api/v1/estates | Register an estate and its credential
 *EstatesAPI* | [**EstatesDelete**](docs/EstatesAPI.md#estatesdelete) | **Delete** /api/v1/estates/{id} | Delete an estate and its credential
 *EstatesAPI* | [**EstatesGet**](docs/EstatesAPI.md#estatesget) | **Get** /api/v1/estates/{id} | Get an estate
@@ -132,6 +137,9 @@ Class | Method | HTTP request | Description
 *FleetAPI* | [**FleetBeeAgentBinary**](docs/FleetAPI.md#fleetbeeagentbinary) | **Get** /api/v1/agent/dist/{os}/{arch} | Download the agent binary for one platform
 *FleetAPI* | [**FleetBeeAgentDist**](docs/FleetAPI.md#fleetbeeagentdist) | **Get** /api/v1/agent/dist | What agent binaries this control plane can serve
 *FleetAPI* | [**FleetBeeAppendLogs**](docs/FleetAPI.md#fleetbeeappendlogs) | **Post** /api/v1/agent/tasks/{id}/logs | Stream task output back to the control plane
+*FleetAPI* | [**FleetBeeDhcp**](docs/FleetAPI.md#fleetbeedhcp) | **Get** /api/v1/agent/dhcp | Fetch what this host should serve with DHCP
+*FleetAPI* | [**FleetBeeDhcpHaCert**](docs/FleetAPI.md#fleetbeedhcphacert) | **Put** /api/v1/agent/dhcp/ha-cert | Report this host&#39;s Kea HA certificate
+*FleetAPI* | [**FleetBeeDhcpLeases**](docs/FleetAPI.md#fleetbeedhcpleases) | **Post** /api/v1/agent/dhcp/leases | Report the leases this host&#39;s Kea holds
 *FleetAPI* | [**FleetBeeEnrol**](docs/FleetAPI.md#fleetbeeenrol) | **Post** /api/v1/agent/enrol | Enrol a fleet agent into an organization
 *FleetAPI* | [**FleetBeeFirewall**](docs/FleetAPI.md#fleetbeefirewall) | **Get** /api/v1/agent/firewall | Fetch the ruleset this host should enforce
 *FleetAPI* | [**FleetBeeHeartbeat**](docs/FleetAPI.md#fleetbeeheartbeat) | **Post** /api/v1/agent/heartbeat | Report liveness and collect work
@@ -154,8 +162,12 @@ Class | Method | HTTP request | Description
 *FleetAPI* | [**FleetHypervisorsDisarm**](docs/FleetAPI.md#fleethypervisorsdisarm) | **Post** /api/v1/fleet/hypervisors/{id}/disarm | Destroy the cluster secrets a departed machine still holds
 *FleetAPI* | [**FleetHypervisorsGet**](docs/FleetAPI.md#fleethypervisorsget) | **Get** /api/v1/fleet/hypervisors/{id} | Get one hypervisor
 *FleetAPI* | [**FleetHypervisorsList**](docs/FleetAPI.md#fleethypervisorslist) | **Get** /api/v1/fleet/hypervisors | List machines with their three status axes
+*FleetAPI* | [**FleetHypervisorsManagementAddress**](docs/FleetAPI.md#fleethypervisorsmanagementaddress) | **Put** /api/v1/fleet/hypervisors/{id}/management-address | Set where the control plane SSHes a hypervisor
 *FleetAPI* | [**FleetHypervisorsReprovision**](docs/FleetAPI.md#fleethypervisorsreprovision) | **Post** /api/v1/fleet/hypervisors/{id}/reprovision | Redrive a machine&#39;s onboarding
 *FleetAPI* | [**FleetMaintenanceAcknowledge**](docs/FleetAPI.md#fleetmaintenanceacknowledge) | **Post** /api/v1/fleet/hypervisors/{id}/maintenance/acknowledge | Acknowledge a hypervisor&#39;s maintenance failures
+*FleetAPI* | [**FleetMaintenanceHold**](docs/FleetAPI.md#fleetmaintenancehold) | **Put** /api/v1/fleet/hypervisors/{id}/maintenance/hold | Exclude a hypervisor from automated maintenance
+*FleetAPI* | [**FleetMaintenanceRelease**](docs/FleetAPI.md#fleetmaintenancerelease) | **Delete** /api/v1/fleet/hypervisors/{id}/maintenance/hold | Return a hypervisor to automated maintenance
+*FleetAPI* | [**FleetMaintenanceRunsGet**](docs/FleetAPI.md#fleetmaintenancerunsget) | **Get** /api/v1/fleet/maintenance/runs/{id} | Get one maintenance run
 *FleetAPI* | [**FleetMaintenanceRunsList**](docs/FleetAPI.md#fleetmaintenancerunslist) | **Get** /api/v1/fleet/maintenance/runs | List recent maintenance runs
 *FleetAPI* | [**FleetMaintenanceRunsStop**](docs/FleetAPI.md#fleetmaintenancerunsstop) | **Post** /api/v1/fleet/maintenance/runs/{id}/stop | Stop a maintenance run
 *FleetAPI* | [**FleetMaintenanceSchedulesCreate**](docs/FleetAPI.md#fleetmaintenanceschedulescreate) | **Post** /api/v1/fleet/maintenance/schedules | Schedule a maintenance window
@@ -168,6 +180,17 @@ Class | Method | HTTP request | Description
 *FleetAPI* | [**SshKeysList**](docs/FleetAPI.md#sshkeyslist) | **Get** /api/v1/ssh-keys | List fleet SSH keys
 *FleetAPI* | [**SshKeysMint**](docs/FleetAPI.md#sshkeysmint) | **Post** /api/v1/ssh-keys | Mint a fleet SSH key
 *FleetAPI* | [**SshKeysRevoke**](docs/FleetAPI.md#sshkeysrevoke) | **Delete** /api/v1/ssh-keys/{id} | Revoke a fleet SSH key
+*IPAMAPI* | [**IpamAddressesCreate**](docs/IPAMAPI.md#ipamaddressescreate) | **Post** /api/v1/ipam/blocks/{id}/addresses | Record addresses
+*IPAMAPI* | [**IpamAddressesDelete**](docs/IPAMAPI.md#ipamaddressesdelete) | **Delete** /api/v1/ipam/addresses/{id} | Free an address
+*IPAMAPI* | [**IpamAddressesUpdate**](docs/IPAMAPI.md#ipamaddressesupdate) | **Put** /api/v1/ipam/addresses/{id} | Change what an address is used for
+*IPAMAPI* | [**IpamBlocksCreate**](docs/IPAMAPI.md#ipamblockscreate) | **Post** /api/v1/ipam/networks/{id}/blocks | Add a public block to a network
+*IPAMAPI* | [**IpamBlocksDelete**](docs/IPAMAPI.md#ipamblocksdelete) | **Delete** /api/v1/ipam/blocks/{id} | Remove a block from a network
+*IPAMAPI* | [**IpamBlocksUpdate**](docs/IPAMAPI.md#ipamblocksupdate) | **Put** /api/v1/ipam/blocks/{id} | Change a block&#39;s gateway and description
+*IPAMAPI* | [**IpamNetworksCreate**](docs/IPAMAPI.md#ipamnetworkscreate) | **Post** /api/v1/ipam/networks | Create an IP network
+*IPAMAPI* | [**IpamNetworksDelete**](docs/IPAMAPI.md#ipamnetworksdelete) | **Delete** /api/v1/ipam/networks/{id} | Delete an IP network
+*IPAMAPI* | [**IpamNetworksList**](docs/IPAMAPI.md#ipamnetworkslist) | **Get** /api/v1/ipam/networks | List IP networks
+*IPAMAPI* | [**IpamNetworksSetClusters**](docs/IPAMAPI.md#ipamnetworkssetclusters) | **Put** /api/v1/ipam/networks/{id}/clusters | Set which clusters are on a network
+*IPAMAPI* | [**IpamNetworksUpdate**](docs/IPAMAPI.md#ipamnetworksupdate) | **Put** /api/v1/ipam/networks/{id} | Change an IP network&#39;s settings
 *InvitationsAPI* | [**InvitationsAccept**](docs/InvitationsAPI.md#invitationsaccept) | **Post** /api/v1/invitations/accept | Accept an invitation
 *InvitationsAPI* | [**InvitationsPreview**](docs/InvitationsAPI.md#invitationspreview) | **Get** /api/v1/invitations/preview | Describe an invitation
 *InvitationsAPI* | [**OrgInvitationsCreate**](docs/InvitationsAPI.md#orginvitationscreate) | **Post** /api/v1/invitations | Invite someone into this organization
@@ -203,6 +226,7 @@ Class | Method | HTTP request | Description
 *ProfileAPI* | [**MeGet**](docs/ProfileAPI.md#meget) | **Get** /api/v1/me | Get current user profile
 *ProfileAPI* | [**MeOrgsList**](docs/ProfileAPI.md#meorgslist) | **Get** /api/v1/me/orgs | List my organizations
 *ProfileAPI* | [**MeUpdate**](docs/ProfileAPI.md#meupdate) | **Patch** /api/v1/me | Update current user profile
+*ProfileAPI* | [**VersionGet**](docs/ProfileAPI.md#versionget) | **Get** /api/v1/version | Get the server version
 
 
 ## Documentation For Models
@@ -214,6 +238,11 @@ Class | Method | HTTP request | Description
  - [AcknowledgeMaintenanceResponseBody](docs/AcknowledgeMaintenanceResponseBody.md)
  - [AddSetElementRequestBody](docs/AddSetElementRequestBody.md)
  - [AgentBuildView](docs/AgentBuildView.md)
+ - [AgentDHCPHACertRequestBody](docs/AgentDHCPHACertRequestBody.md)
+ - [AgentDHCPHACertResponseBody](docs/AgentDHCPHACertResponseBody.md)
+ - [AgentDHCPLeasesRequestBody](docs/AgentDHCPLeasesRequestBody.md)
+ - [AgentDHCPLeasesResponseBody](docs/AgentDHCPLeasesResponseBody.md)
+ - [AgentDHCPResponseBody](docs/AgentDHCPResponseBody.md)
  - [AgentDistResponseBody](docs/AgentDistResponseBody.md)
  - [AgentFirewallResponseBody](docs/AgentFirewallResponseBody.md)
  - [AgentMembershipResponseBody](docs/AgentMembershipResponseBody.md)
@@ -222,6 +251,7 @@ Class | Method | HTTP request | Description
  - [ArriveRequestBody](docs/ArriveRequestBody.md)
  - [ArriveResponseBody](docs/ArriveResponseBody.md)
  - [AuditEventView](docs/AuditEventView.md)
+ - [AuthenticationExtensions](docs/AuthenticationExtensions.md)
  - [AuthenticatorSelection](docs/AuthenticatorSelection.md)
  - [BeeView](docs/BeeView.md)
  - [BindingScopeBody](docs/BindingScopeBody.md)
@@ -247,6 +277,21 @@ Class | Method | HTTP request | Description
  - [CredentialCreation](docs/CredentialCreation.md)
  - [CredentialDescriptor](docs/CredentialDescriptor.md)
  - [CredentialParameter](docs/CredentialParameter.md)
+ - [DHCPDesired](docs/DHCPDesired.md)
+ - [DHCPDesiredHA](docs/DHCPDesiredHA.md)
+ - [DHCPDesiredPool](docs/DHCPDesiredPool.md)
+ - [DHCPDesiredReservation](docs/DHCPDesiredReservation.md)
+ - [DHCPDesiredSubnet](docs/DHCPDesiredSubnet.md)
+ - [DHCPDesiredView](docs/DHCPDesiredView.md)
+ - [DHCPLeaseLine](docs/DHCPLeaseLine.md)
+ - [DHCPLeaseView](docs/DHCPLeaseView.md)
+ - [DHCPPool](docs/DHCPPool.md)
+ - [DHCPServerBody](docs/DHCPServerBody.md)
+ - [DHCPServerView](docs/DHCPServerView.md)
+ - [DHCPSetServersRequestBody](docs/DHCPSetServersRequestBody.md)
+ - [DHCPSettings](docs/DHCPSettings.md)
+ - [DHCPSubnetSettings](docs/DHCPSubnetSettings.md)
+ - [DHCPSubnetView](docs/DHCPSubnetView.md)
  - [DeclareHostsRequestBody](docs/DeclareHostsRequestBody.md)
  - [DeclareHostsResponseBody](docs/DeclareHostsResponseBody.md)
  - [DeclaredHostView](docs/DeclaredHostView.md)
@@ -280,11 +325,25 @@ Class | Method | HTTP request | Description
  - [ForgotPasswordResponseBody](docs/ForgotPasswordResponseBody.md)
  - [GetMeResponseBody](docs/GetMeResponseBody.md)
  - [GetMyOrganizationsResponseBody](docs/GetMyOrganizationsResponseBody.md)
+ - [GetVersionResponseBody](docs/GetVersionResponseBody.md)
+ - [HMACGetSecretInputs](docs/HMACGetSecretInputs.md)
  - [HeartbeatRequestBody](docs/HeartbeatRequestBody.md)
  - [HeartbeatResponseBody](docs/HeartbeatResponseBody.md)
  - [HiveDetailView](docs/HiveDetailView.md)
  - [HiveView](docs/HiveView.md)
  - [HypervisorView](docs/HypervisorView.md)
+ - [IPAMAddAddressesRequestBody](docs/IPAMAddAddressesRequestBody.md)
+ - [IPAMAddBlockRequestBody](docs/IPAMAddBlockRequestBody.md)
+ - [IPAMAddressView](docs/IPAMAddressView.md)
+ - [IPAMBlockSettings](docs/IPAMBlockSettings.md)
+ - [IPAMBlockView](docs/IPAMBlockView.md)
+ - [IPAMClusterView](docs/IPAMClusterView.md)
+ - [IPAMListResponseBody](docs/IPAMListResponseBody.md)
+ - [IPAMNetworkSettings](docs/IPAMNetworkSettings.md)
+ - [IPAMNetworkView](docs/IPAMNetworkView.md)
+ - [IPAMSetClustersRequestBody](docs/IPAMSetClustersRequestBody.md)
+ - [IPAMUpdateAddressRequestBody](docs/IPAMUpdateAddressRequestBody.md)
+ - [IPAMUsage](docs/IPAMUsage.md)
  - [ImpactResponseBody](docs/ImpactResponseBody.md)
  - [ImpersonateEndRequestBody](docs/ImpersonateEndRequestBody.md)
  - [ImpersonateEndResponseBody](docs/ImpersonateEndResponseBody.md)
@@ -293,6 +352,7 @@ Class | Method | HTTP request | Description
  - [InvitationView](docs/InvitationView.md)
  - [Item](docs/Item.md)
  - [KeyView](docs/KeyView.md)
+ - [LargeBlobInputs](docs/LargeBlobInputs.md)
  - [ListAPIKeysResponseBody](docs/ListAPIKeysResponseBody.md)
  - [ListAuditResponseBody](docs/ListAuditResponseBody.md)
  - [ListBeesResponseBody](docs/ListBeesResponseBody.md)
@@ -322,11 +382,16 @@ Class | Method | HTTP request | Description
  - [MFAStruct](docs/MFAStruct.md)
  - [MFAVerifyRequestBody](docs/MFAVerifyRequestBody.md)
  - [MFAVerifyResponseBody](docs/MFAVerifyResponseBody.md)
+ - [MaintenanceHoldRequestBody](docs/MaintenanceHoldRequestBody.md)
+ - [MaintenanceHoldResponseBody](docs/MaintenanceHoldResponseBody.md)
+ - [MaintenanceMigrationView](docs/MaintenanceMigrationView.md)
+ - [MaintenanceRunCounts](docs/MaintenanceRunCounts.md)
  - [MaintenanceRunNodeView](docs/MaintenanceRunNodeView.md)
  - [MaintenanceRunView](docs/MaintenanceRunView.md)
  - [MaintenanceScheduleInput](docs/MaintenanceScheduleInput.md)
  - [MaintenanceScheduleView](docs/MaintenanceScheduleView.md)
  - [MaintenanceStrikesView](docs/MaintenanceStrikesView.md)
+ - [ManagementAddressRequestBody](docs/ManagementAddressRequestBody.md)
  - [MemberView](docs/MemberView.md)
  - [MembershipDesiredView](docs/MembershipDesiredView.md)
  - [MembershipMemberView](docs/MembershipMemberView.md)
@@ -339,6 +404,8 @@ Class | Method | HTTP request | Description
  - [OrganizationStruct](docs/OrganizationStruct.md)
  - [OrganizationSummaryView](docs/OrganizationSummaryView.md)
  - [OverrideView](docs/OverrideView.md)
+ - [PRFInputs](docs/PRFInputs.md)
+ - [PRFValues](docs/PRFValues.md)
  - [PasskeyBeginLoginResponseBody](docs/PasskeyBeginLoginResponseBody.md)
  - [PasskeyBeginRegisterResponseBody](docs/PasskeyBeginRegisterResponseBody.md)
  - [PasskeyDeleteResponseBody](docs/PasskeyDeleteResponseBody.md)

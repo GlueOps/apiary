@@ -33,8 +33,12 @@ type MaintenanceScheduleInput struct {
 	Reboot          string `json:"reboot" enum:"if-needed,always,never" doc:"Reboot policy each node's dist-upgrade runs with."`
 	Enabled         bool   `json:"enabled"`
 
-	MaxNodesPerRun int `json:"max_nodes_per_run,omitempty" minimum:"0" maximum:"1000" doc:"The most nodes one run works; 0 (the default) is all of them. The rest are left for the next window, which starts with the least recently maintained."`
-	MaintenancePct int `json:"maintenance_pct,omitempty" minimum:"0" maximum:"50" doc:"Failure budget, as a percentage of the run's size: the run carries on past failed nodes, one at a time, until failures exceed it. 0 (the default) stops at the first failure. In a cluster, a run carries on past a failure only while the cluster keeps a vote to spare."`
+	MaxNodesPerRun int      `json:"max_nodes_per_run,omitempty" minimum:"0" maximum:"1000" doc:"The most nodes one run works; 0 (the default) is all of them. The rest are left for the next window, which starts with the least recently maintained."`
+	MaintenancePct int      `json:"maintenance_pct,omitempty" minimum:"0" maximum:"50" doc:"Failure budget, as a percentage of the run's size: the run carries on past failed nodes, one at a time, until failures exceed it. 0 (the default) stops at the first failure. In a cluster, a run carries on past a failure only while the cluster keeps a vote to spare."`
+	DrainMode      string   `json:"drain_mode,omitempty" enum:"off,return-home,one-way" doc:"Move each node's guests off before upgrading it. off (the default): guests go down with the reboot. return-home: guests are live-migrated to other nodes and moved back once the node is upgraded. one-way: nodes are taken emptiest first and guests move only onto nodes this run has already upgraded, where they stay. A node with a guest that cannot be moved or placed fails before anything moves. Clusters only."`
+	DrainTargets   []string `json:"drain_targets,omitempty" doc:"Hypervisor ids in this window's cluster that guests may move to. Empty means any other node in the cluster."`
+	DrainBwlimit   int      `json:"drain_bwlimit_mib,omitempty" minimum:"0" maximum:"100000" doc:"Per-migration bandwidth limit in MiB/s; 0 is no limit."`
+	MigrationNet   string   `json:"migration_network,omitempty" maxLength:"64" doc:"CIDR for migration traffic, e.g. the cluster's private network; empty uses the cluster default."`
 }
 
 // CreateMaintenanceScheduleRequest names the scope as well as the window.
@@ -76,6 +80,10 @@ type MaintenanceScheduleView struct {
 	Enabled         bool     `json:"enabled"`
 	MaxNodesPerRun  int      `json:"max_nodes_per_run" doc:"0 is every node in scope."`
 	MaintenancePct  int      `json:"maintenance_pct"`
+	DrainMode       string   `json:"drain_mode" enum:"off,return-home,one-way"`
+	DrainTargets    []string `json:"drain_targets"`
+	DrainBwlimit    int      `json:"drain_bwlimit_mib"`
+	MigrationNet    string   `json:"migration_network,omitempty"`
 	OpenNow         bool     `json:"open_now" doc:"The window is open at this moment."`
 	NextOpenings    []string `json:"next_openings" doc:"The next three times the window opens, UTC."`
 	LastWindowAt    string   `json:"last_window_at,omitempty" format:"date-time"`
@@ -90,24 +98,28 @@ type ListMaintenanceSchedulesResponse struct {
 }
 
 type MaintenanceRunNodeView struct {
-	HypervisorID string `json:"hypervisor_id" format:"uuid"`
-	Name         string `json:"name"`
-	Status       string `json:"status" enum:"pending,upgrading,succeeded,failed,skipped"`
-	Reason       string `json:"reason,omitempty" doc:"Why it was skipped or failed, or why it was left cordoned."`
-	TaskID       string `json:"task_id,omitempty" format:"uuid"`
-	LeftCordoned bool   `json:"left_cordoned" doc:"The run cordoned this node and has not handed the cordon back: it failed, or somebody cordoned it by hand meanwhile."`
-	StartedAt    string `json:"started_at,omitempty" format:"date-time"`
-	Deadline     string `json:"deadline,omitempty" format:"date-time"`
-	FinishedAt   string `json:"finished_at,omitempty" format:"date-time"`
+	HypervisorID string                     `json:"hypervisor_id" format:"uuid"`
+	Name         string                     `json:"name"`
+	Status       string                     `json:"status" enum:"pending,upgrading,succeeded,failed,skipped"`
+	Reason       string                     `json:"reason,omitempty" doc:"Why it was skipped or failed, or why it was left cordoned."`
+	TaskID       string                     `json:"task_id,omitempty" format:"uuid"`
+	Migrations   []MaintenanceMigrationView `json:"migrations" doc:"Every guest moved for this node's turn: out before the upgrade, back after it."`
+	Step         string                     `json:"step,omitempty" enum:"agent,drain,upgrade,return" doc:"Which part of an upgrading node's turn task_id belongs to: agent (its agent is being brought to the control plane's build first) or upgrade (the dist-upgrade and reboot). Absent on runs from before agents were upgraded first."`
+	LeftCordoned bool                       `json:"left_cordoned" doc:"The run cordoned this node and has not handed the cordon back: it failed, or somebody cordoned it by hand meanwhile."`
+	StartedAt    string                     `json:"started_at,omitempty" format:"date-time"`
+	Deadline     string                     `json:"deadline,omitempty" format:"date-time"`
+	FinishedAt   string                     `json:"finished_at,omitempty" format:"date-time"`
 }
 
 type MaintenanceRunView struct {
 	ID            string                   `json:"id" format:"uuid"`
 	ScheduleID    string                   `json:"schedule_id,omitempty" format:"uuid"`
 	ScheduleName  string                   `json:"schedule_name,omitempty"`
+	Trigger       string                   `json:"trigger,omitempty" enum:"scheduled,one-off" doc:"How the run came about, from its window's kind: scheduled (a recurring window) or one-off (Run now, or a one-off window). Absent when the window has since been deleted."`
 	HiveID        string                   `json:"hive_id,omitempty" format:"uuid"`
+	HiveName      string                   `json:"hive_name,omitempty"`
 	Standalone    bool                     `json:"standalone"`
-	Status        string                   `json:"status" enum:"running,succeeded,failed,stopped,expired"`
+	Status        string                   `json:"status" enum:"running,succeeded,failed,stopped,expired,incomplete"`
 	Error         string                   `json:"error,omitempty"`
 	StopRequested bool                     `json:"stop_requested"`
 	Reboot        string                   `json:"reboot"`
@@ -117,16 +129,37 @@ type MaintenanceRunView struct {
 	WindowEnd     string                   `json:"window_end" format:"date-time"`
 	StartedAt     string                   `json:"started_at" format:"date-time"`
 	FinishedAt    string                   `json:"finished_at,omitempty" format:"date-time"`
-	Nodes         []MaintenanceRunNodeView `json:"nodes"`
+	DrainMode     string                   `json:"drain_mode" enum:"off,return-home,one-way" doc:"The drain mode the run started with."`
+	Counts        MaintenanceRunCounts     `json:"counts"`
+	Nodes         []MaintenanceRunNodeView `json:"nodes" doc:"Every node's turn, in order. Empty when the list is asked for a summary."`
+}
+
+// MaintenanceRunCounts tallies a run's nodes by outcome, so a list of runs can
+// say what each did without carrying every node.
+type MaintenanceRunCounts struct {
+	Total     int `json:"total"`
+	Upgraded  int `json:"upgraded" doc:"Nodes whose turn finished: upgraded, or found nothing to upgrade."`
+	Failed    int `json:"failed"`
+	Skipped   int `json:"skipped"`
+	Upgrading int `json:"upgrading"`
+	Pending   int `json:"pending"`
 }
 
 type ListMaintenanceRunsRequest struct {
-	Limit int `query:"limit" minimum:"1" maximum:"100" default:"20"`
+	Limit      int    `query:"limit" minimum:"1" maximum:"100" default:"20"`
+	HiveID     string `query:"hive_id" format:"uuid" doc:"Only runs in this cluster."`
+	Standalone bool   `query:"standalone" doc:"Only runs over hypervisors in no cluster. Ignored with hive_id."`
+	Status     string `query:"status" enum:"running,succeeded,failed,stopped,expired,incomplete" doc:"Only runs that ended this way (or are running)."`
+	Before     string `query:"before" format:"date-time" doc:"Only runs that started before this instant: pass the previous page's next_before to page back."`
+	Summary    bool   `query:"summary" doc:"Leave each run's nodes out and keep only their counts, for a list of many runs."`
 }
 
 type ListMaintenanceRunsResponse struct {
 	Body struct {
 		Runs []MaintenanceRunView `json:"runs"`
+		// NextBefore is set when there are older runs: the started_at of the
+		// last run here, to pass back as before.
+		NextBefore string `json:"next_before,omitempty" format:"date-time"`
 	}
 }
 
@@ -173,6 +206,8 @@ func registerMaintenance(
 	tenantDB func(ctx context.Context, orgID uuid.UUID) (*gorm.DB, error),
 	member, admin func(ctx context.Context) (*apimiddleware.Principal, error),
 ) {
+	registerMaintenanceHold(hapi, tenantDB, admin)
+
 	// open resolves the caller and their tenant database in one step. Every
 	// query below runs against that database, which IS the organization — a
 	// schedule or run id from another organization is simply not found.
@@ -262,6 +297,9 @@ func registerMaintenance(
 		if err := applyScheduleInput(&s, in.Body.MaintenanceScheduleInput, now); err != nil {
 			return nil, err
 		}
+		if err := checkDrainTargets(ctx, db, s); err != nil {
+			return nil, err
+		}
 		if err := db.Create(&s).Error; err != nil {
 			return nil, mapErr(ctx, err)
 		}
@@ -296,11 +334,15 @@ func registerMaintenance(
 		if err := applyScheduleInput(&s, in.Body, now); err != nil {
 			return nil, err
 		}
+		if err := checkDrainTargets(ctx, db, s); err != nil {
+			return nil, err
+		}
 		// Select every editable column by name: Save would do, but naming them
 		// keeps the scope columns out of any update this handler issues.
 		if err := db.Model(&tenant.MaintenanceSchedule{}).Where("id = ?", s.ID).
 			Select("name", "kind", "weekdays", "start_time", "timezone", "once_at",
-				"duration_minutes", "reboot", "enabled", "max_nodes_per_run", "maintenance_pct").
+				"duration_minutes", "reboot", "enabled", "max_nodes_per_run", "maintenance_pct",
+				"drain_mode", "drain_targets", "drain_bwlimit_mib", "migration_network").
 			Updates(&s).Error; err != nil {
 			return nil, mapErr(ctx, err)
 		}
@@ -356,21 +398,82 @@ func registerMaintenance(
 		if limit <= 0 || limit > 100 {
 			limit = 20
 		}
+		q := db.Preload("Nodes", func(q *gorm.DB) *gorm.DB { return q.Order("position") })
+		switch {
+		case in.HiveID != "":
+			id, perr := uuid.Parse(in.HiveID)
+			if perr != nil {
+				return nil, huma.Error422UnprocessableEntity("hive_id is not a uuid")
+			}
+			q = q.Where("hive_id = ?", id)
+		case in.Standalone:
+			q = q.Where("standalone")
+		}
+		if in.Status != "" {
+			q = q.Where("status = ?", in.Status)
+		}
+		if in.Before != "" {
+			before, perr := time.Parse(time.RFC3339, in.Before)
+			if perr != nil {
+				return nil, huma.Error422UnprocessableEntity("before is not an RFC 3339 time")
+			}
+			q = q.Where("started_at < ?", before)
+		}
+		// One more than asked for, to know whether there is an older page.
 		var runs []tenant.MaintenanceRun
-		if err := db.Preload("Nodes", func(q *gorm.DB) *gorm.DB { return q.Order("position") }).
-			Order("started_at DESC").Limit(limit).Find(&runs).Error; err != nil {
+		if err := q.Order("started_at DESC").Limit(limit + 1).Find(&runs).Error; err != nil {
 			return nil, mapErr(ctx, err)
 		}
-		names, err := scheduleNames(db)
+		meta, err := loadRunMeta(db)
 		if err != nil {
 			return nil, mapErr(ctx, err)
 		}
 		out := &ListMaintenanceRunsResponse{}
+		if len(runs) > limit {
+			runs = runs[:limit]
+			out.Body.NextBefore = runs[len(runs)-1].StartedAt.UTC().Format(time.RFC3339Nano)
+		}
 		out.Body.Runs = make([]MaintenanceRunView, 0, len(runs))
 		for _, r := range runs {
-			out.Body.Runs = append(out.Body.Runs, runView(r, names))
+			v := runView(r, meta)
+			if in.Summary {
+				v.Nodes = []MaintenanceRunNodeView{}
+			}
+			out.Body.Runs = append(out.Body.Runs, v)
 		}
 		return out, nil
+	})
+
+	huma.Register(hapi, huma.Operation{
+		OperationID: "fleet-maintenance-runs-get",
+		Method:      http.MethodGet,
+		Path:        "/fleet/maintenance/runs/{id}",
+		Summary:     "Get one maintenance run",
+		Description: "The run with every node's turn: status, step, reason, task and timings.",
+		Tags:        []string{"Fleet"},
+		Security:    apimiddleware.SecurityUserOrKey,
+	}, func(ctx context.Context, in *MaintenanceRunIDRequest) (*MaintenanceRunResponse, error) {
+		_, db, err := open(ctx, member)
+		if err != nil {
+			return nil, err
+		}
+		id, err := uuid.Parse(in.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity("id is not a uuid")
+		}
+		var run tenant.MaintenanceRun
+		if err := db.Preload("Nodes", func(q *gorm.DB) *gorm.DB { return q.Order("position") }).
+			First(&run, "id = ?", id).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return nil, huma.Error404NotFound("no such maintenance run")
+			}
+			return nil, mapErr(ctx, err)
+		}
+		meta, err := loadRunMeta(db)
+		if err != nil {
+			return nil, mapErr(ctx, err)
+		}
+		return &MaintenanceRunResponse{Body: runView(run, meta)}, nil
 	})
 
 	huma.Register(hapi, huma.Operation{
@@ -412,11 +515,11 @@ func registerMaintenance(
 		auditOK(ctx, db, p, tenant.AuditMaintenanceRunStop, scheduleTargetKind(
 			tenant.MaintenanceSchedule{HiveID: run.HiveID}), run.HiveID,
 			map[string]any{"run_id": run.ID.String()})
-		names, err := scheduleNames(db)
+		meta, err := loadRunMeta(db)
 		if err != nil {
 			return nil, mapErr(ctx, err)
 		}
-		return &MaintenanceRunResponse{Body: runView(run, names)}, nil
+		return &MaintenanceRunResponse{Body: runView(run, meta)}, nil
 	})
 
 	huma.Register(hapi, huma.Operation{
@@ -534,6 +637,143 @@ func registerMaintenance(
 
 var errNothingToAcknowledge = errors.New("nothing to acknowledge")
 
+type MaintenanceHoldRequest struct {
+	ID   string `path:"id" format:"uuid"`
+	Body struct {
+		Reason string `json:"reason" minLength:"1" maxLength:"500" doc:"Why this host is excluded, e.g. 'carries the edge firewalls'. Shown on every run that skips it."`
+	}
+}
+
+type MaintenanceReleaseRequest struct {
+	ID string `path:"id" format:"uuid"`
+}
+
+type MaintenanceHoldResponse struct {
+	Body struct {
+		HypervisorID string `json:"hypervisor_id" format:"uuid"`
+		HeldAt       string `json:"held_at,omitempty" format:"date-time" doc:"Absent once released."`
+		Reason       string `json:"reason,omitempty"`
+	}
+}
+
+// registerMaintenanceHold is taking one host out of automated maintenance and
+// putting it back. Admin-only, like every other maintenance write: a release
+// lets a window reboot the host again.
+func registerMaintenanceHold(
+	hapi huma.API,
+	tenantDB func(ctx context.Context, orgID uuid.UUID) (*gorm.DB, error),
+	admin func(ctx context.Context) (*apimiddleware.Principal, error),
+) {
+	open := func(ctx context.Context, raw string) (*apimiddleware.Principal, *gorm.DB, uuid.UUID, error) {
+		p, err := admin(ctx)
+		if err != nil {
+			return nil, nil, uuid.Nil, err
+		}
+		id, err := uuid.Parse(raw)
+		if err != nil {
+			return nil, nil, uuid.Nil, huma.Error422UnprocessableEntity("invalid hypervisor id")
+		}
+		db, err := tenantDB(ctx, p.OrganizationID)
+		if err != nil {
+			return nil, nil, uuid.Nil, err
+		}
+		return p, db.WithContext(ctx), id, nil
+	}
+
+	huma.Register(hapi, huma.Operation{
+		OperationID: "fleet-maintenance-hold",
+		Method:      http.MethodPut,
+		Path:        "/fleet/hypervisors/{id}/maintenance/hold",
+		Summary:     "Exclude a hypervisor from automated maintenance",
+		Description: "Every maintenance window skips this host, with the reason, until the hold is " +
+			"released, and it is never chosen as a drain target for another node's guests. A node " +
+			"already being upgraded when the hold is placed is allowed to finish. A manual upgrade " +
+			"is not blocked. Holding a held host replaces the reason and keeps the original time.",
+		Tags:     []string{"Fleet"},
+		Security: apimiddleware.SecurityUserOrKey,
+	}, func(ctx context.Context, in *MaintenanceHoldRequest) (*MaintenanceHoldResponse, error) {
+		p, db, id, err := open(ctx, in.ID)
+		if err != nil {
+			return nil, err
+		}
+		reason := strings.TrimSpace(in.Body.Reason)
+		if reason == "" {
+			return nil, huma.Error422UnprocessableEntity("a hold needs a reason: it is shown on " +
+				"every run that skips this host")
+		}
+		// coalesce keeps the original instant when only the reason changes: "held
+		// since" is when the host stopped being maintained, not the last edit.
+		var hv tenant.Hypervisor
+		res := db.Model(&hv).Clauses(clause.Returning{}).Where("id = ?", id).
+			Updates(map[string]any{
+				"maintenance_hold_at":     gorm.Expr("coalesce(maintenance_hold_at, now())"),
+				"maintenance_hold_reason": reason,
+				"maintenance_hold_by_id":  p.UserID,
+			})
+		if res.Error != nil {
+			return nil, mapErr(ctx, res.Error)
+		}
+		if res.RowsAffected == 0 {
+			return nil, huma.Error404NotFound("no such hypervisor")
+		}
+		auditOK(ctx, db, p, tenant.AuditMaintenanceHold, tenant.AuditTargetHypervisor, &id,
+			map[string]any{"hypervisor_id": id.String(), "reason": reason})
+		out := &MaintenanceHoldResponse{}
+		out.Body.HypervisorID, out.Body.Reason = id.String(), reason
+		if hv.MaintenanceHoldAt != nil {
+			out.Body.HeldAt = hv.MaintenanceHoldAt.UTC().Format(time.RFC3339)
+		}
+		return out, nil
+	})
+
+	huma.Register(hapi, huma.Operation{
+		OperationID: "fleet-maintenance-release",
+		Method:      http.MethodDelete,
+		Path:        "/fleet/hypervisors/{id}/maintenance/hold",
+		Summary:     "Return a hypervisor to automated maintenance",
+		Description: "Releases a maintenance hold: the next window that covers this host includes " +
+			"it again. Refused with 409 when the host is not on hold.",
+		Tags:     []string{"Fleet"},
+		Security: apimiddleware.SecurityUserOrKey,
+	}, func(ctx context.Context, in *MaintenanceReleaseRequest) (*MaintenanceHoldResponse, error) {
+		p, db, id, err := open(ctx, in.ID)
+		if err != nil {
+			return nil, err
+		}
+		var released tenant.Hypervisor
+		err = db.Transaction(func(tx *gorm.DB) error {
+			// Locked, so the reason audited is the one actually released.
+			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+				First(&released, "id = ?", id).Error; err != nil {
+				return err
+			}
+			if released.MaintenanceHoldAt == nil {
+				return errNotHeld
+			}
+			return tx.Model(&tenant.Hypervisor{}).Where("id = ?", id).Updates(map[string]any{
+				"maintenance_hold_at": nil, "maintenance_hold_reason": "",
+				"maintenance_hold_by_id": nil,
+			}).Error
+		})
+		switch {
+		case errors.Is(err, gorm.ErrRecordNotFound):
+			return nil, huma.Error404NotFound("no such hypervisor")
+		case errors.Is(err, errNotHeld):
+			return nil, huma.Error409Conflict("this hypervisor is not on maintenance hold")
+		case err != nil:
+			return nil, mapErr(ctx, err)
+		}
+		auditOK(ctx, db, p, tenant.AuditMaintenanceRelease, tenant.AuditTargetHypervisor, &id,
+			map[string]any{"hypervisor_id": id.String(), "reason": released.MaintenanceHoldReason,
+				"held_since": released.MaintenanceHoldAt.UTC().Format(time.RFC3339)})
+		out := &MaintenanceHoldResponse{}
+		out.Body.HypervisorID = id.String()
+		return out, nil
+	})
+}
+
+var errNotHeld = errors.New("not on maintenance hold")
+
 func hypervisorName(hv tenant.Hypervisor) string {
 	if hv.Name != nil && *hv.Name != "" {
 		return *hv.Name
@@ -552,6 +792,19 @@ func applyScheduleInput(s *tenant.MaintenanceSchedule, in MaintenanceScheduleInp
 	}
 	s.Enabled = in.Enabled
 	s.MaxNodesPerRun, s.MaintenancePct = in.MaxNodesPerRun, in.MaintenancePct
+	s.DrainMode = in.DrainMode
+	if s.DrainMode == "off" {
+		s.DrainMode = tenant.DrainOff
+	}
+	s.DrainTargets = nil
+	for _, t := range in.DrainTargets {
+		id, err := uuid.Parse(t)
+		if err != nil {
+			return huma.Error422UnprocessableEntity("drain_targets: " + t + " is not a hypervisor id")
+		}
+		s.DrainTargets = append(s.DrainTargets, id)
+	}
+	s.DrainBwlimitMiB, s.MigrationNetwork = in.DrainBwlimit, strings.TrimSpace(in.MigrationNet)
 	s.Weekdays, s.StartTime, s.Timezone, s.OnceAt = 0, "", "", nil
 	switch in.Kind {
 	case tenant.MaintenanceRecurring:
@@ -604,16 +857,28 @@ func hiveNames(db *gorm.DB) (map[uuid.UUID]string, error) {
 	return out, nil
 }
 
-func scheduleNames(db *gorm.DB) (map[uuid.UUID]string, error) {
+// runMeta is what a run view names but a run row does not carry: its window's
+// name and kind, and its cluster's name.
+type runMeta struct {
+	schedules map[uuid.UUID]tenant.MaintenanceSchedule
+	hives     map[uuid.UUID]string
+}
+
+func loadRunMeta(db *gorm.DB) (runMeta, error) {
 	var rows []tenant.MaintenanceSchedule
-	if err := db.Select("id", "name").Find(&rows).Error; err != nil {
-		return nil, err
+	if err := db.Select("id", "name", "kind").Find(&rows).Error; err != nil {
+		return runMeta{}, err
 	}
-	out := make(map[uuid.UUID]string, len(rows))
+	m := runMeta{schedules: make(map[uuid.UUID]tenant.MaintenanceSchedule, len(rows))}
 	for _, s := range rows {
-		out[s.ID] = s.Name
+		m.schedules[s.ID] = s
 	}
-	return out, nil
+	hives, err := hiveNames(db)
+	if err != nil {
+		return runMeta{}, err
+	}
+	m.hives = hives
+	return m, nil
 }
 
 func scheduleTargetKind(s tenant.MaintenanceSchedule) string {
@@ -656,6 +921,8 @@ func scheduleView(s tenant.MaintenanceSchedule, hives map[uuid.UUID]string, now 
 		Weekdays: weekdayList(s.Weekdays), StartTime: s.StartTime, Timezone: s.Timezone,
 		DurationMinutes: s.DurationMinutes, Reboot: s.Reboot, Enabled: s.Enabled,
 		MaxNodesPerRun: s.MaxNodesPerRun, MaintenancePct: s.MaintenancePct,
+		DrainMode: drainModeView(s.DrainMode), DrainTargets: uuidStrings(s.DrainTargets),
+		DrainBwlimit: s.DrainBwlimitMiB, MigrationNet: s.MigrationNetwork,
 		NextOpenings: []string{},
 	}
 	if s.HiveID != nil {
@@ -676,7 +943,7 @@ func scheduleView(s tenant.MaintenanceSchedule, hives map[uuid.UUID]string, now 
 	return v
 }
 
-func runView(r tenant.MaintenanceRun, schedules map[uuid.UUID]string) MaintenanceRunView {
+func runView(r tenant.MaintenanceRun, meta runMeta) MaintenanceRunView {
 	ts := func(t *time.Time) string {
 		if t == nil {
 			return ""
@@ -686,19 +953,42 @@ func runView(r tenant.MaintenanceRun, schedules map[uuid.UUID]string) Maintenanc
 	v := MaintenanceRunView{
 		ID: r.ID.String(), Standalone: r.Standalone, Status: r.Status, Error: r.Error,
 		StopRequested: r.StopRequested, Reboot: r.Reboot,
-		MaxNodes: r.MaxNodesPerRun, Pct: r.MaintenancePct,
+		MaxNodes: r.MaxNodesPerRun, Pct: r.MaintenancePct, DrainMode: drainModeView(r.DrainMode),
 		WindowStart: ts(&r.WindowStart), WindowEnd: ts(&r.WindowEnd), StartedAt: ts(&r.StartedAt),
 		FinishedAt: ts(r.FinishedAt), Nodes: make([]MaintenanceRunNodeView, 0, len(r.Nodes)),
 	}
 	if r.ScheduleID != nil {
-		v.ScheduleID, v.ScheduleName = r.ScheduleID.String(), schedules[*r.ScheduleID]
+		v.ScheduleID = r.ScheduleID.String()
+		if s, ok := meta.schedules[*r.ScheduleID]; ok {
+			v.ScheduleName = s.Name
+			v.Trigger = "scheduled"
+			if s.Kind == tenant.MaintenanceOnce {
+				v.Trigger = "one-off"
+			}
+		}
 	}
 	if r.HiveID != nil {
-		v.HiveID = r.HiveID.String()
+		v.HiveID, v.HiveName = r.HiveID.String(), meta.hives[*r.HiveID]
+	}
+	v.Counts.Total = len(r.Nodes)
+	for _, n := range r.Nodes {
+		switch n.Status {
+		case tenant.MaintenanceNodeSucceeded:
+			v.Counts.Upgraded++
+		case tenant.MaintenanceNodeFailed:
+			v.Counts.Failed++
+		case tenant.MaintenanceNodeSkipped:
+			v.Counts.Skipped++
+		case tenant.MaintenanceNodeUpgrading:
+			v.Counts.Upgrading++
+		default:
+			v.Counts.Pending++
+		}
 	}
 	for _, n := range r.Nodes {
 		nv := MaintenanceRunNodeView{
 			HypervisorID: n.HypervisorID.String(), Name: n.Name, Status: n.Status, Reason: n.Reason,
+			Step: n.Step, Migrations: migrationViews(n.Migrations),
 			LeftCordoned: n.CordonedAt != nil && !n.Restored && n.Status != tenant.MaintenanceNodeUpgrading,
 			StartedAt:    ts(n.StartedAt), Deadline: ts(n.Deadline), FinishedAt: ts(n.FinishedAt),
 		}
@@ -708,4 +998,62 @@ func runView(r tenant.MaintenanceRun, schedules map[uuid.UUID]string) Maintenanc
 		v.Nodes = append(v.Nodes, nv)
 	}
 	return v
+}
+
+// MaintenanceMigrationView is one guest move made for a node's turn.
+type MaintenanceMigrationView struct {
+	VMID      string `json:"vmid"`
+	Name      string `json:"name,omitempty"`
+	Type      string `json:"type,omitempty" doc:"qemu or lxc."`
+	From      string `json:"from,omitempty"`
+	To        string `json:"to,omitempty"`
+	Direction string `json:"direction" enum:"out,back"`
+	Status    string `json:"status" enum:"moved,failed,refused,absent"`
+	Reason    string `json:"reason,omitempty"`
+}
+
+func migrationViews(ms []tenant.MaintenanceMigration) []MaintenanceMigrationView {
+	out := make([]MaintenanceMigrationView, 0, len(ms))
+	for _, m := range ms {
+		out = append(out, MaintenanceMigrationView(m))
+	}
+	return out
+}
+
+func drainModeView(m string) string {
+	if m == tenant.DrainOff {
+		return "off"
+	}
+	return m
+}
+
+func uuidStrings(ids []uuid.UUID) []string {
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, id.String())
+	}
+	return out
+}
+
+// checkDrainTargets refuses a target that is not a hypervisor in the window's
+// own cluster: guests can only live-migrate within a cluster, and a target
+// elsewhere would make every drain fail at run time instead of now.
+func checkDrainTargets(ctx context.Context, db *gorm.DB, s tenant.MaintenanceSchedule) error {
+	if len(s.DrainTargets) == 0 {
+		return nil
+	}
+	if s.HiveID == nil {
+		return huma.Error422UnprocessableEntity(tenant.ErrMaintenanceDrainStandalone.Error())
+	}
+	var n int64
+	if err := db.WithContext(ctx).Model(&tenant.Hypervisor{}).
+		Where("id IN ? AND hive_id = ?", []uuid.UUID(s.DrainTargets), *s.HiveID).
+		Count(&n).Error; err != nil {
+		return mapErr(ctx, err)
+	}
+	if int(n) != len(s.DrainTargets) {
+		return huma.Error422UnprocessableEntity("drain_targets must all be hypervisors in this " +
+			"window's cluster")
+	}
+	return nil
 }

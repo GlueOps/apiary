@@ -14,6 +14,7 @@ import {
   IconLock,
   IconLockAccess,
   IconLogout,
+  IconNetwork,
   IconRoute,
   IconServer,
   IconServerBolt,
@@ -29,6 +30,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 
 import { PLATFORM_ADMIN_ROLE } from '@/components/platform-route.tsx';
+import { ServerVersion } from '@/components/server-version.tsx';
 import { SiteHeader } from '@/components/site-header.tsx';
 import { Button } from '@/components/ui/button.tsx';
 import {
@@ -132,6 +134,7 @@ const navItems: NavEntry[] = [
       { title: 'Hypervisors', href: '/fleet/hypervisors', icon: IconServerBolt },
       { title: 'Agents', href: '/fleet', icon: IconCpu },
       { title: 'Maintenance', href: '/fleet/maintenance', icon: IconCalendarTime },
+      { title: 'Maintenance logs', href: '/fleet/maintenance-logs', icon: IconList },
     ],
   },
   {
@@ -144,6 +147,7 @@ const navItems: NavEntry[] = [
       { title: 'Publish', href: '/firewall/publish', icon: IconCloudUpload },
     ],
   },
+  { title: 'IP addresses', href: '/ip-addresses', icon: IconNetwork },
 ];
 
 const settingsItems = [
@@ -298,6 +302,7 @@ export const AppShell = () => {
                 <IconLogout />
                 Sign out
               </Button>
+              <ServerVersion />
             </div>
           </SidebarFooter>
         </Sidebar>

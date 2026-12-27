@@ -24,14 +24,19 @@ var _ MappedNullable = &MaintenanceRunView{}
 type MaintenanceRunView struct {
 	// A URL to the JSON Schema for this object.
 	Schema *string `json:"$schema,omitempty"`
+	Counts MaintenanceRunCounts `json:"counts"`
+	// The drain mode the run started with.
+	DrainMode string `json:"drain_mode"`
 	Error *string `json:"error,omitempty"`
 	FinishedAt *time.Time `json:"finished_at,omitempty"`
 	HiveId *string `json:"hive_id,omitempty"`
+	HiveName *string `json:"hive_name,omitempty"`
 	Id string `json:"id"`
 	// The failure budget the run started with.
 	MaintenancePct int64 `json:"maintenance_pct"`
 	// The node limit the run started with; 0 is every node.
 	MaxNodesPerRun int64 `json:"max_nodes_per_run"`
+	// Every node's turn, in order. Empty when the list is asked for a summary.
 	Nodes []MaintenanceRunNodeView `json:"nodes"`
 	Reboot string `json:"reboot"`
 	ScheduleId *string `json:"schedule_id,omitempty"`
@@ -40,6 +45,8 @@ type MaintenanceRunView struct {
 	StartedAt time.Time `json:"started_at"`
 	Status string `json:"status"`
 	StopRequested bool `json:"stop_requested"`
+	// How the run came about, from its window's kind: scheduled (a recurring window) or one-off (Run now, or a one-off window). Absent when the window has since been deleted.
+	Trigger *string `json:"trigger,omitempty"`
 	WindowEnd time.Time `json:"window_end"`
 	WindowStart time.Time `json:"window_start"`
 }
@@ -50,8 +57,10 @@ type _MaintenanceRunView MaintenanceRunView
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewMaintenanceRunView(id string, maintenancePct int64, maxNodesPerRun int64, nodes []MaintenanceRunNodeView, reboot string, standalone bool, startedAt time.Time, status string, stopRequested bool, windowEnd time.Time, windowStart time.Time) *MaintenanceRunView {
+func NewMaintenanceRunView(counts MaintenanceRunCounts, drainMode string, id string, maintenancePct int64, maxNodesPerRun int64, nodes []MaintenanceRunNodeView, reboot string, standalone bool, startedAt time.Time, status string, stopRequested bool, windowEnd time.Time, windowStart time.Time) *MaintenanceRunView {
 	this := MaintenanceRunView{}
+	this.Counts = counts
+	this.DrainMode = drainMode
 	this.Id = id
 	this.MaintenancePct = maintenancePct
 	this.MaxNodesPerRun = maxNodesPerRun
@@ -104,6 +113,54 @@ func (o *MaintenanceRunView) HasSchema() bool {
 // SetSchema gets a reference to the given string and assigns it to the Schema field.
 func (o *MaintenanceRunView) SetSchema(v string) {
 	o.Schema = &v
+}
+
+// GetCounts returns the Counts field value
+func (o *MaintenanceRunView) GetCounts() MaintenanceRunCounts {
+	if o == nil {
+		var ret MaintenanceRunCounts
+		return ret
+	}
+
+	return o.Counts
+}
+
+// GetCountsOk returns a tuple with the Counts field value
+// and a boolean to check if the value has been set.
+func (o *MaintenanceRunView) GetCountsOk() (*MaintenanceRunCounts, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.Counts, true
+}
+
+// SetCounts sets field value
+func (o *MaintenanceRunView) SetCounts(v MaintenanceRunCounts) {
+	o.Counts = v
+}
+
+// GetDrainMode returns the DrainMode field value
+func (o *MaintenanceRunView) GetDrainMode() string {
+	if o == nil {
+		var ret string
+		return ret
+	}
+
+	return o.DrainMode
+}
+
+// GetDrainModeOk returns a tuple with the DrainMode field value
+// and a boolean to check if the value has been set.
+func (o *MaintenanceRunView) GetDrainModeOk() (*string, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.DrainMode, true
+}
+
+// SetDrainMode sets field value
+func (o *MaintenanceRunView) SetDrainMode(v string) {
+	o.DrainMode = v
 }
 
 // GetError returns the Error field value if set, zero value otherwise.
@@ -200,6 +257,38 @@ func (o *MaintenanceRunView) HasHiveId() bool {
 // SetHiveId gets a reference to the given string and assigns it to the HiveId field.
 func (o *MaintenanceRunView) SetHiveId(v string) {
 	o.HiveId = &v
+}
+
+// GetHiveName returns the HiveName field value if set, zero value otherwise.
+func (o *MaintenanceRunView) GetHiveName() string {
+	if o == nil || IsNil(o.HiveName) {
+		var ret string
+		return ret
+	}
+	return *o.HiveName
+}
+
+// GetHiveNameOk returns a tuple with the HiveName field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *MaintenanceRunView) GetHiveNameOk() (*string, bool) {
+	if o == nil || IsNil(o.HiveName) {
+		return nil, false
+	}
+	return o.HiveName, true
+}
+
+// HasHiveName returns a boolean if a field has been set.
+func (o *MaintenanceRunView) HasHiveName() bool {
+	if o != nil && !IsNil(o.HiveName) {
+		return true
+	}
+
+	return false
+}
+
+// SetHiveName gets a reference to the given string and assigns it to the HiveName field.
+func (o *MaintenanceRunView) SetHiveName(v string) {
+	o.HiveName = &v
 }
 
 // GetId returns the Id field value
@@ -484,6 +573,38 @@ func (o *MaintenanceRunView) SetStopRequested(v bool) {
 	o.StopRequested = v
 }
 
+// GetTrigger returns the Trigger field value if set, zero value otherwise.
+func (o *MaintenanceRunView) GetTrigger() string {
+	if o == nil || IsNil(o.Trigger) {
+		var ret string
+		return ret
+	}
+	return *o.Trigger
+}
+
+// GetTriggerOk returns a tuple with the Trigger field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *MaintenanceRunView) GetTriggerOk() (*string, bool) {
+	if o == nil || IsNil(o.Trigger) {
+		return nil, false
+	}
+	return o.Trigger, true
+}
+
+// HasTrigger returns a boolean if a field has been set.
+func (o *MaintenanceRunView) HasTrigger() bool {
+	if o != nil && !IsNil(o.Trigger) {
+		return true
+	}
+
+	return false
+}
+
+// SetTrigger gets a reference to the given string and assigns it to the Trigger field.
+func (o *MaintenanceRunView) SetTrigger(v string) {
+	o.Trigger = &v
+}
+
 // GetWindowEnd returns the WindowEnd field value
 func (o *MaintenanceRunView) GetWindowEnd() time.Time {
 	if o == nil {
@@ -545,6 +666,8 @@ func (o MaintenanceRunView) ToMap() (map[string]interface{}, error) {
 	if !IsNil(o.Schema) {
 		toSerialize["$schema"] = o.Schema
 	}
+	toSerialize["counts"] = o.Counts
+	toSerialize["drain_mode"] = o.DrainMode
 	if !IsNil(o.Error) {
 		toSerialize["error"] = o.Error
 	}
@@ -553,6 +676,9 @@ func (o MaintenanceRunView) ToMap() (map[string]interface{}, error) {
 	}
 	if !IsNil(o.HiveId) {
 		toSerialize["hive_id"] = o.HiveId
+	}
+	if !IsNil(o.HiveName) {
+		toSerialize["hive_name"] = o.HiveName
 	}
 	toSerialize["id"] = o.Id
 	toSerialize["maintenance_pct"] = o.MaintenancePct
@@ -571,6 +697,9 @@ func (o MaintenanceRunView) ToMap() (map[string]interface{}, error) {
 	toSerialize["started_at"] = o.StartedAt
 	toSerialize["status"] = o.Status
 	toSerialize["stop_requested"] = o.StopRequested
+	if !IsNil(o.Trigger) {
+		toSerialize["trigger"] = o.Trigger
+	}
 	toSerialize["window_end"] = o.WindowEnd
 	toSerialize["window_start"] = o.WindowStart
 	return toSerialize, nil
@@ -581,6 +710,8 @@ func (o *MaintenanceRunView) UnmarshalJSON(data []byte) (err error) {
 	// by unmarshalling the object into a generic map with string keys and checking
 	// that every required field exists as a key in the generic map.
 	requiredProperties := []string{
+		"counts",
+		"drain_mode",
 		"id",
 		"maintenance_pct",
 		"max_nodes_per_run",

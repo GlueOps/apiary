@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os/exec"
 	"runtime"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -155,9 +156,13 @@ func upgradeTask(cfg Config) bee.Executor {
 // Detached into its own session, because the thing it restarts is the process
 // that started it: a child in this agent's process group would be killed by the
 // same stop that the restart performs, and the unit would go down and stay down.
+//
+// The delay and the unit reach the shell as positional parameters, never as
+// part of the script text, so neither can be parsed as shell syntax whatever it
+// contains. The unit is a constant today; the script does not rely on that.
 func armRestart(after time.Duration, unit string) error {
-	cmd := exec.Command("sh", "-c",
-		fmt.Sprintf("sleep %d; systemctl restart %s", int(after.Seconds()), unit))
+	cmd := exec.Command("sh", "-c", `sleep "$1"; systemctl restart -- "$2"`,
+		"sh", strconv.Itoa(int(after.Seconds())), unit)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	if err := cmd.Start(); err != nil {
 		return err

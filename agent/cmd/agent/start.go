@@ -18,6 +18,10 @@ var startCmd = &cobra.Command{
 	Use:   "start",
 	Short: "Run the fleet agent",
 	RunE: func(cmd *cobra.Command, _ []string) error {
+		// Past flag parsing, so any error from here is a runtime one: no usage
+		// text, and main reports it once rather than cobra printing it too.
+		cmd.SilenceUsage = true
+		cmd.SilenceErrors = true
 		ctx := cmd.Context()
 
 		cfg, err := loadConfig()
@@ -64,7 +68,8 @@ var startCmd = &cobra.Command{
 		// expectedly-absent — which suppresses exactly the alerting that should
 		// resume now.
 		if err := b.Back(ctx); err != nil {
-			slog.WarnContext(ctx, "could not report that this host is back; continuing", "error", err)
+			slog.WarnContext(ctx, "could not report that this host is back yet; "+
+				"it will be sent with the next heartbeat", "error", err)
 		}
 
 		slog.InfoContext(ctx, "fleet agent started",
@@ -86,7 +91,7 @@ var startCmd = &cobra.Command{
 // fake cluster rather than a hypervisor.
 func executors(d fleetops.Deps, cfg Config) map[string]bee.Executor {
 	adapt := func(e *bee.Env) *fleetops.Env {
-		return &fleetops.Env{Logf: e.Logf, Phase: e.Phase, Declare: e.Declare}
+		return &fleetops.Env{Logf: e.Logf, Phase: e.Phase, Declare: e.Declare, SetResult: e.SetResult}
 	}
 	return map[string]bee.Executor{
 		"fleet.host.ping": func(_ context.Context, _ store.Task, e *bee.Env) error {
@@ -114,6 +119,14 @@ func executors(d fleetops.Deps, cfg Config) map[string]bee.Executor {
 		// never needed the control plane to dial in.
 		fleetops.KindDisarm: func(ctx context.Context, t store.Task, e *bee.Env) error {
 			return fleetops.Disarm(ctx, d, adapt(e), t.Spec)
+		},
+		// Guest migration for maintenance drain. TaskID keys its detached steps,
+		// so a restarted agent re-attaches to a migration in flight instead of
+		// starting a second one.
+		fleetops.KindMigrateGuests: func(ctx context.Context, t store.Task, e *bee.Env) error {
+			env := adapt(e)
+			env.TaskID = t.ID
+			return fleetops.MigrateGuests(ctx, d, env, t.Spec)
 		},
 		// Not routed through fleetops: it touches no hypervisor and needs the
 		// agent's own configuration and credential, which fleetops.Deps has no
@@ -155,6 +168,7 @@ func fleetDeps(cfg Config) fleetops.Deps {
 			"agent restart", "error", err)
 	} else {
 		d.Detached = det
+		d.StateDir = dir
 	}
 	return d
 }

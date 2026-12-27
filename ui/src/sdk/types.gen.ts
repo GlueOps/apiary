@@ -122,6 +122,64 @@ export type AgentBuildView = {
     size: number;
 };
 
+export type AgentDhcphaCertRequestBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * This host's HA certificate, PEM. The certificate alone: a request carrying anything else, a key above all, is refused.
+     */
+    cert: string;
+};
+
+export type AgentDhcphaCertResponseBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Fingerprint of the certificate as stored.
+     */
+    sha256: string;
+};
+
+export type AgentDhcpLeasesRequestBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Every current lease. Replaces what was reported before.
+     */
+    leases: Array<DhcpLeaseLine> | null;
+};
+
+export type AgentDhcpLeasesResponseBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Leases outside the blocks this network serves, malformed, or repeated.
+     */
+    dropped: number;
+    kept: number;
+};
+
+export type AgentDhcpResponseBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * What to serve. Present for a primary, and for a standby once its pair is ready.
+     */
+    desired?: DhcpDesired;
+    digest?: string;
+    role: 'none' | 'primary' | 'standby';
+};
+
 export type AgentDistResponseBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -254,6 +312,23 @@ export type AuditEventView = {
     principal_kind: string;
     target_id?: string;
     target_kind: string;
+};
+
+export type AuthenticationExtensions = {
+    appid?: string;
+    appidExclude?: string;
+    credBlob?: string;
+    credProps?: boolean;
+    credentialProtectionPolicy?: string;
+    enforceCredentialProtectionPolicy?: boolean;
+    getCredBlob?: boolean;
+    hmacCreateSecret?: boolean;
+    hmacGetSecret?: HmacGetSecretInputs;
+    largeBlob?: LargeBlobInputs;
+    minPinLength?: boolean;
+    prf?: PrfInputs;
+    remoteClientDataJSON?: string;
+    uvm?: boolean;
 };
 
 export type AuthenticatorSelection = {
@@ -416,6 +491,18 @@ export type CreateMaintenanceScheduleRequestBody = {
      */
     readonly $schema?: string;
     /**
+     * Per-migration bandwidth limit in MiB/s; 0 is no limit.
+     */
+    drain_bwlimit_mib?: number;
+    /**
+     * Move each node's guests off before upgrading it. off (the default): guests go down with the reboot. return-home: guests are live-migrated to other nodes and moved back once the node is upgraded. one-way: nodes are taken emptiest first and guests move only onto nodes this run has already upgraded, where they stay. A node with a guest that cannot be moved or placed fails before anything moves. Clusters only.
+     */
+    drain_mode?: 'off' | 'return-home' | 'one-way';
+    /**
+     * Hypervisor ids in this window's cluster that guests may move to. Empty means any other node in the cluster.
+     */
+    drain_targets?: Array<string> | null;
+    /**
      * How long the window stays open. A node already rebooting when it closes is allowed to finish; no new node starts.
      */
     duration_minutes: number;
@@ -433,6 +520,10 @@ export type CreateMaintenanceScheduleRequestBody = {
      * The most nodes one run works; 0 (the default) is all of them. The rest are left for the next window, which starts with the least recently maintained.
      */
     max_nodes_per_run?: number;
+    /**
+     * CIDR for migration traffic, e.g. the cluster's private network; empty uses the cluster default.
+     */
+    migration_network?: string;
     name: string;
     /**
      * When a one-off window opens. A time in the past still opens the window now, provided the window has not already closed.
@@ -588,6 +679,261 @@ export type CredentialDescriptor = {
 export type CredentialParameter = {
     alg: number;
     type: string;
+};
+
+export type DhcpDesired = {
+    /**
+     * Offered to UEFI x86-64 clients; only ever set on a guarded network.
+     */
+    boot_file?: string;
+    /**
+     * The host bridge Kea listens on.
+     */
+    bridge: string;
+    /**
+     * Present when this server is one of a ready hot-standby pair.
+     */
+    ha?: DhcpDesiredHa;
+    /**
+     * When set, pools and network boot answer only clients whose MAC starts with these three octets.
+     */
+    mac_prefix?: string;
+    network_id: string;
+    next_server?: string;
+    server_identifier?: string;
+    subnets: Array<DhcpDesiredSubnet> | null;
+};
+
+export type DhcpDesiredHa = {
+    peer_address: string;
+    /**
+     * The partner's certificate, PEM: the only one this server's HA listener accepts.
+     */
+    peer_cert: string;
+    peer_name: string;
+    peer_role: 'primary' | 'standby';
+    port: number;
+    /**
+     * Where this server's HA listener listens. Must be on this host.
+     */
+    this_address: string;
+    /**
+     * Fingerprint of this server's own certificate as the partner pins it. Reload when it changes.
+     */
+    this_cert_sha256: string;
+    /**
+     * This server's name in the pair.
+     */
+    this_name: string;
+    this_role: 'primary' | 'standby';
+};
+
+export type DhcpDesiredPool = {
+    first: string;
+    last: string;
+};
+
+export type DhcpDesiredReservation = {
+    ip: string;
+    mac: string;
+};
+
+export type DhcpDesiredSubnet = {
+    cidr: string;
+    dns_servers: Array<string> | null;
+    gateway?: string;
+    /**
+     * Kea's subnet id. Never reused within the network.
+     */
+    id: number;
+    lease_seconds: number;
+    pools: Array<DhcpDesiredPool> | null;
+    rebind_seconds: number;
+    renew_seconds: number;
+    reservations: Array<DhcpDesiredReservation> | null;
+};
+
+export type DhcpDesiredView = {
+    /**
+     * Of the desired DHCP state. Set for a primary, and for a standby once its pair is ready; a standby without one keeps Kea stopped.
+     */
+    digest?: string;
+    /**
+     * Fingerprint of the HA certificate the control plane holds for this server. When it is not the agent's own, the agent uploads its certificate.
+     */
+    ha_cert_sha256?: string;
+    /**
+     * For a standby in a ready pair: whether its primary is running Kea, as the control plane last heard. A standby that cannot reach a running primary stops Kea.
+     */
+    partner_running?: boolean;
+    /**
+     * none is an instruction: this host serves no network, and a Kea that apiary configured here should stop. It is only ever sent after a lookup that succeeded.
+     */
+    role: 'none' | 'primary' | 'standby';
+};
+
+export type DhcpLeaseLine = {
+    /**
+     * Option 61, as hex. Colon-separated octets are accepted.
+     */
+    client_id?: string;
+    expires_at?: string;
+    /**
+     * What the client called itself. Untrusted: sanitised again on arrival.
+     */
+    hostname?: string;
+    ip: string;
+    mac: string;
+    state: 'assigned' | 'declined';
+};
+
+export type DhcpLeaseView = {
+    /**
+     * Option 61, as hex.
+     */
+    client_id?: string;
+    /**
+     * The DUID inside an RFC 4361 client identifier, as hex.
+     */
+    duid?: string;
+    expires_at?: string;
+    hostname?: string;
+    ip: string;
+    mac: string;
+    state: 'assigned' | 'declined';
+};
+
+export type DhcpPool = {
+    first: string;
+    last: string;
+};
+
+export type DhcpServerBody = {
+    /**
+     * Overrides the network's.
+     */
+    bridge?: string;
+    /**
+     * Where the partner reaches this server's HA listener, on TCP 8001. Must be an address on this host. Required for a pair.
+     */
+    ha_address?: string;
+    hypervisor_id: string;
+    /**
+     * Overrides the network's.
+     */
+    next_server?: string;
+    role: 'primary' | 'standby';
+    /**
+     * Overrides the network's.
+     */
+    server_identifier?: string;
+};
+
+export type DhcpServerView = {
+    /**
+     * Overrides the network's.
+     */
+    bridge?: string;
+    /**
+     * Where the partner reaches this server's HA listener, on TCP 8001. Must be an address on this host. Required for a pair.
+     */
+    ha_address?: string;
+    /**
+     * This server's agent has reported its HA certificate. A pair runs once both have.
+     */
+    ha_cert_reported: boolean;
+    /**
+     * This server's Kea cannot reach its partner's HA listener.
+     */
+    ha_partner_unreachable: boolean;
+    /**
+     * Kea's HA state on this server, e.g. hot-standby or partner-down. Absent when not running in a pair.
+     */
+    ha_state?: string;
+    hypervisor_id: string;
+    hypervisor_name: string;
+    /**
+     * The agent serves exactly what is desired now. False for a standby until its pair is ready.
+     */
+    in_sync: boolean;
+    /**
+     * Overrides the network's.
+     */
+    next_server?: string;
+    role: 'primary' | 'standby';
+    /**
+     * Overrides the network's.
+     */
+    server_identifier?: string;
+    /**
+     * Empty until the agent reports.
+     */
+    status?: string;
+    /**
+     * When the status last changed.
+     */
+    status_at?: string;
+    status_detail?: string;
+};
+
+export type DhcpSetServersRequestBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * None, one primary, or a primary and a standby.
+     */
+    servers: Array<DhcpServerBody> | null;
+};
+
+export type DhcpSettings = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Offered to UEFI x86-64 clients.
+     */
+    boot_file?: string;
+    /**
+     * The host bridge Kea listens on. It needs an IPv4 address of some kind, not necessarily in a served block, or Kea cannot open a socket on it.
+     */
+    bridge?: string;
+    /**
+     * Ignore any client whose MAC does not start with the network's prefix.
+     */
+    mac_filter?: boolean;
+    /**
+     * Where network boot fetches its file from.
+     */
+    next_server?: string;
+    /**
+     * The DHCP server identifier option. Empty lets Kea choose.
+     */
+    server_identifier?: string;
+};
+
+export type DhcpSubnetSettings = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    dns_servers: Array<string> | null;
+    /**
+     * One of the list endpoint's lease_options.
+     */
+    lease_seconds?: number;
+    pools?: Array<DhcpPool> | null;
+};
+
+export type DhcpSubnetView = {
+    dns_servers: Array<string> | null;
+    kea_id: number;
+    lease_seconds: number;
+    pools: Array<DhcpPool> | null;
+    rebind_seconds: number;
+    renew_seconds: number;
 };
 
 export type DeclareHostsRequestBody = {
@@ -967,6 +1313,11 @@ export type FleetlessHostView = {
     disarm?: DisarmView;
     hypervisor_id: string;
     last_seen_at?: string;
+    /**
+     * Set while this host is excluded from automated maintenance.
+     */
+    maintenance_hold_at?: string;
+    maintenance_hold_reason?: string;
     provisioning_error?: string;
     provisioning_state: 'pending' | 'provisioning' | 'provisioned' | 'failed';
     status?: 'online' | 'unavailable' | 'offline';
@@ -1013,6 +1364,30 @@ export type GetMyOrganizationsResponseBody = {
     organizations: Array<MyOrganizationView> | null;
 };
 
+export type GetVersionResponseBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Short commit the server was built from, or none.
+     */
+    commit: string;
+    /**
+     * Build time, UTC, or unknown.
+     */
+    date: string;
+    /**
+     * Release tag, or dev-<short commit> for a source build, or dev.
+     */
+    version: string;
+};
+
+export type HmacGetSecretInputs = {
+    salt1: string;
+    salt2?: string;
+};
+
 export type HeartbeatRequestBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -1020,6 +1395,10 @@ export type HeartbeatRequestBody = {
     readonly $schema?: string;
     agent_digest?: string;
     agent_version?: string;
+    /**
+     * Digest of the DHCP state this host's Kea is serving. Omit if none.
+     */
+    applied_dhcp_digest?: string;
     /**
      * Digest of the body actually loaded, so a host that applied the right revision from a stale body is still detected as diverged.
      */
@@ -1037,6 +1416,23 @@ export type HeartbeatRequestBody = {
      * Withdraws a standing declaration: the host has returned.
      */
     back?: boolean;
+    /**
+     * What went wrong, for an operator.
+     */
+    dhcp_detail?: string;
+    /**
+     * This host's Kea cannot reach its partner's HA listener.
+     */
+    dhcp_ha_partner_unreachable?: boolean;
+    /**
+     * Kea's HA state on this host. Omit when Kea is not running in a pair. An unknown state is recorded as none.
+     */
+    dhcp_ha_state?: string;
+    dhcp_status?: 'ok' | 'standby_unsupported' | 'install_failed' | 'kea_too_old' | 'bridge_unusable' | 'invalid_config' | 'apply_failed' | 'foreign_config' | 'waiting_for_peer' | 'partner_unreachable' | 'ha_address_unusable';
+    /**
+     * Global IPv4 and IPv6 addresses on this host's own interfaces (no loopback, link-local, or tunnel/guest interfaces).
+     */
+    observed_addresses?: Array<string> | null;
     /**
      * The corosync cluster this host is in. EMPTY STRING means standalone, which is an observation; omitting the field means this agent did not look.
      */
@@ -1078,6 +1474,7 @@ export type HeartbeatResponseBody = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
+    dhcp?: DhcpDesiredView;
     firewall?: FirewallDesiredView;
     membership?: MembershipDesiredView;
     /**
@@ -1159,6 +1556,16 @@ export type HypervisorView = {
     last_operation_error?: string;
     last_synced_at?: string;
     /**
+     * Set while this host is excluded from automated maintenance: every window skips it and it never receives drained guests. A manual upgrade still works.
+     */
+    maintenance_hold_at?: string;
+    /**
+     * The user who placed the hold.
+     */
+    maintenance_hold_by?: string;
+    maintenance_hold_reason?: string;
+    management_address?: string;
+    /**
      * The provider's node name, not a hostname we chose. Absent until this machine joins a cluster.
      */
     name?: string;
@@ -1167,6 +1574,7 @@ export type HypervisorView = {
      * Allocated to guests, as the provider reports it.
      */
     observed: CapacityView;
+    observed_addresses?: Array<string> | null;
     /**
      * Guests the provider reports, STOPPED ONES INCLUDED. A stopped guest blocks a cluster join exactly as a running one does.
      */
@@ -1191,6 +1599,194 @@ export type HypervisorView = {
      * False means cordoned: the placement query excludes it, so no new guests land here.
      */
     schedulable: boolean;
+};
+
+export type IpamAddAddressesRequestBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    assigned_to?: string;
+    first: string;
+    kind: 'dhcp' | 'static' | 'held';
+    /**
+     * The end of a range; empty adds one address.
+     */
+    last?: string;
+    /**
+     * Only for a single address. A DHCP address without one has it generated from the network's prefix.
+     */
+    mac?: string;
+};
+
+export type IpamAddBlockRequestBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    cidr: string;
+    description?: string;
+    gateway: string;
+};
+
+export type IpamAddressView = {
+    assigned_to?: string;
+    id: string;
+    in_use: boolean;
+    ip: string;
+    kind: 'dhcp' | 'static' | 'held';
+    mac?: string;
+};
+
+export type IpamBlockSettings = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    description?: string;
+    gateway: string;
+};
+
+export type IpamBlockView = {
+    addresses: Array<IpamAddressView> | null;
+    cidr: string;
+    description?: string;
+    /**
+     * How DHCP serves this block. Absent when it does not.
+     */
+    dhcp?: DhcpSubnetView;
+    gateway: string;
+    id: string;
+    /**
+     * What the primary DHCP server last reported. See the network's leases_reported_at for how recent.
+     */
+    leases: Array<DhcpLeaseView> | null;
+    usage: IpamUsage;
+};
+
+export type IpamClusterView = {
+    hypervisors: number;
+    id: string;
+    name: string;
+};
+
+export type IpamListResponseBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * The DHCP lease times on offer, in seconds.
+     */
+    lease_options: Array<number> | null;
+    networks: Array<IpamNetworkView> | null;
+};
+
+export type IpamNetworkSettings = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    description?: string;
+    /**
+     * Nobody else is on this segment. Without this, DHCP pools and network boot need the MAC filter.
+     */
+    isolated?: boolean;
+    /**
+     * The three octets guest MACs start with. DHCP addresses generate theirs from it.
+     */
+    mac_prefix?: string;
+    name: string;
+};
+
+export type IpamNetworkView = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    blocks: Array<IpamBlockView> | null;
+    clusters: Array<IpamClusterView> | null;
+    description?: string;
+    /**
+     * Absent when DHCP is off on this network.
+     */
+    dhcp?: DhcpSettings;
+    dhcp_servers: Array<DhcpServerView> | null;
+    id: string;
+    /**
+     * Nobody else is on this segment. Without this, DHCP pools and network boot need the MAC filter.
+     */
+    isolated?: boolean;
+    /**
+     * When the primary last reported its leases. Absent when it never has.
+     */
+    leases_reported_at?: string;
+    /**
+     * The three octets guest MACs start with. DHCP addresses generate theirs from it.
+     */
+    mac_prefix?: string;
+    name: string;
+    /**
+     * Every block's, added up.
+     */
+    usage: IpamUsage;
+    warnings: Array<string> | null;
+};
+
+export type IpamSetClustersRequestBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    cluster_ids: Array<string> | null;
+};
+
+export type IpamUpdateAddressRequestBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    assigned_to?: string;
+    /**
+     * A VM has this DHCP address.
+     */
+    in_use?: boolean;
+    kind: 'dhcp' | 'static' | 'held';
+    /**
+     * Empty on a DHCP address generates one.
+     */
+    mac?: string;
+};
+
+export type IpamUsage = {
+    free: number;
+    gateway: number;
+    held: number;
+    /**
+     * What DHCP pools could lease to anyone.
+     */
+    pool: number;
+    /**
+     * Of the pool, what the primary DHCP server last reported as leased.
+     */
+    pool_leased: number;
+    /**
+     * DHCP addresses handed to a MAC.
+     */
+    reserved: number;
+    /**
+     * Of those, how many a VM has.
+     */
+    reserved_in_use: number;
+    static: number;
+    /**
+     * Every address but the block's first and last.
+     */
+    usable: number;
+    /**
+     * Gateway, static, reserved addresses a VM has, and leased pool addresses.
+     */
+    used: number;
 };
 
 export type ImpactResponseBody = {
@@ -1282,6 +1878,12 @@ export type KeyView = {
     usable: boolean;
 };
 
+export type LargeBlobInputs = {
+    read?: boolean;
+    support?: string;
+    write?: string;
+};
+
 export type ListApiKeysResponseBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -1343,6 +1945,7 @@ export type ListMaintenanceRunsResponseBody = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
+    next_before?: string;
     runs: Array<MaintenanceRunView> | null;
 };
 
@@ -1533,6 +2136,56 @@ export type MfaVerifyResponseBody = {
     token_type: string;
 };
 
+export type MaintenanceHoldRequestBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Why this host is excluded, e.g. 'carries the edge firewalls'. Shown on every run that skips it.
+     */
+    reason: string;
+};
+
+export type MaintenanceHoldResponseBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Absent once released.
+     */
+    held_at?: string;
+    hypervisor_id: string;
+    reason?: string;
+};
+
+export type MaintenanceMigrationView = {
+    direction: 'out' | 'back';
+    from?: string;
+    name?: string;
+    reason?: string;
+    status: 'moved' | 'failed' | 'refused' | 'absent';
+    to?: string;
+    /**
+     * qemu or lxc.
+     */
+    type?: string;
+    vmid: string;
+};
+
+export type MaintenanceRunCounts = {
+    failed: number;
+    pending: number;
+    skipped: number;
+    total: number;
+    /**
+     * Nodes whose turn finished: upgraded, or found nothing to upgrade.
+     */
+    upgraded: number;
+    upgrading: number;
+};
+
 export type MaintenanceRunNodeView = {
     deadline?: string;
     finished_at?: string;
@@ -1541,6 +2194,10 @@ export type MaintenanceRunNodeView = {
      * The run cordoned this node and has not handed the cordon back: it failed, or somebody cordoned it by hand meanwhile.
      */
     left_cordoned: boolean;
+    /**
+     * Every guest moved for this node's turn: out before the upgrade, back after it.
+     */
+    migrations: Array<MaintenanceMigrationView> | null;
     name: string;
     /**
      * Why it was skipped or failed, or why it was left cordoned.
@@ -1548,6 +2205,10 @@ export type MaintenanceRunNodeView = {
     reason?: string;
     started_at?: string;
     status: 'pending' | 'upgrading' | 'succeeded' | 'failed' | 'skipped';
+    /**
+     * Which part of an upgrading node's turn task_id belongs to: agent (its agent is being brought to the control plane's build first) or upgrade (the dist-upgrade and reboot). Absent on runs from before agents were upgraded first.
+     */
+    step?: 'agent' | 'drain' | 'upgrade' | 'return';
     task_id?: string;
 };
 
@@ -1556,9 +2217,15 @@ export type MaintenanceRunView = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
+    counts: MaintenanceRunCounts;
+    /**
+     * The drain mode the run started with.
+     */
+    drain_mode: 'off' | 'return-home' | 'one-way';
     error?: string;
     finished_at?: string;
     hive_id?: string;
+    hive_name?: string;
     id: string;
     /**
      * The failure budget the run started with.
@@ -1568,14 +2235,21 @@ export type MaintenanceRunView = {
      * The node limit the run started with; 0 is every node.
      */
     max_nodes_per_run: number;
+    /**
+     * Every node's turn, in order. Empty when the list is asked for a summary.
+     */
     nodes: Array<MaintenanceRunNodeView> | null;
     reboot: string;
     schedule_id?: string;
     schedule_name?: string;
     standalone: boolean;
     started_at: string;
-    status: 'running' | 'succeeded' | 'failed' | 'stopped' | 'expired';
+    status: 'running' | 'succeeded' | 'failed' | 'stopped' | 'expired' | 'incomplete';
     stop_requested: boolean;
+    /**
+     * How the run came about, from its window's kind: scheduled (a recurring window) or one-off (Run now, or a one-off window). Absent when the window has since been deleted.
+     */
+    trigger?: 'scheduled' | 'one-off';
     window_end: string;
     window_start: string;
 };
@@ -1585,6 +2259,18 @@ export type MaintenanceScheduleInput = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
+    /**
+     * Per-migration bandwidth limit in MiB/s; 0 is no limit.
+     */
+    drain_bwlimit_mib?: number;
+    /**
+     * Move each node's guests off before upgrading it. off (the default): guests go down with the reboot. return-home: guests are live-migrated to other nodes and moved back once the node is upgraded. one-way: nodes are taken emptiest first and guests move only onto nodes this run has already upgraded, where they stay. A node with a guest that cannot be moved or placed fails before anything moves. Clusters only.
+     */
+    drain_mode?: 'off' | 'return-home' | 'one-way';
+    /**
+     * Hypervisor ids in this window's cluster that guests may move to. Empty means any other node in the cluster.
+     */
+    drain_targets?: Array<string> | null;
     /**
      * How long the window stays open. A node already rebooting when it closes is allowed to finish; no new node starts.
      */
@@ -1599,6 +2285,10 @@ export type MaintenanceScheduleInput = {
      * The most nodes one run works; 0 (the default) is all of them. The rest are left for the next window, which starts with the least recently maintained.
      */
     max_nodes_per_run?: number;
+    /**
+     * CIDR for migration traffic, e.g. the cluster's private network; empty uses the cluster default.
+     */
+    migration_network?: string;
     name: string;
     /**
      * When a one-off window opens. A time in the past still opens the window now, provided the window has not already closed.
@@ -1627,6 +2317,9 @@ export type MaintenanceScheduleView = {
      * A URL to the JSON Schema for this object.
      */
     readonly $schema?: string;
+    drain_bwlimit_mib: number;
+    drain_mode: 'off' | 'return-home' | 'one-way';
+    drain_targets: Array<string> | null;
     duration_minutes: number;
     enabled: boolean;
     hive_id?: string;
@@ -1639,6 +2332,7 @@ export type MaintenanceScheduleView = {
      * 0 is every node in scope.
      */
     max_nodes_per_run: number;
+    migration_network?: string;
     name: string;
     /**
      * The next three times the window opens, UTC.
@@ -1675,6 +2369,17 @@ export type MaintenanceStrikesView = {
      * Maintenance runs in a row in which its upgrade started and then failed.
      */
     strikes: number;
+};
+
+export type ManagementAddressRequestBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * An IP address or host name the control plane can reach this machine's SSH on. Empty clears the override.
+     */
+    address: string;
 };
 
 export type MemberView = {
@@ -1834,6 +2539,18 @@ export type OverrideView = {
     value: boolean;
 };
 
+export type PrfInputs = {
+    eval?: PrfValues;
+    evalByCredential?: {
+        [key: string]: PrfValues;
+    };
+};
+
+export type PrfValues = {
+    first: string;
+    second?: string;
+};
+
 export type PasskeyBeginLoginResponseBody = {
     /**
      * A URL to the JSON Schema for this object.
@@ -1983,9 +2700,7 @@ export type PublicKeyCredentialCreationOptions = {
     authenticatorSelection?: AuthenticatorSelection;
     challenge: string;
     excludeCredentials?: Array<CredentialDescriptor> | null;
-    extensions?: {
-        [key: string]: unknown;
-    };
+    extensions?: AuthenticationExtensions;
     hints?: Array<string> | null;
     pubKeyCredParams?: Array<CredentialParameter> | null;
     rp: RelyingPartyEntity;
@@ -1996,9 +2711,7 @@ export type PublicKeyCredentialCreationOptions = {
 export type PublicKeyCredentialRequestOptions = {
     allowCredentials?: Array<CredentialDescriptor> | null;
     challenge: string;
-    extensions?: {
-        [key: string]: unknown;
-    };
+    extensions?: AuthenticationExtensions;
     hints?: Array<string> | null;
     rpId?: string;
     timeout?: number;
@@ -2108,6 +2821,12 @@ export type ReportRequestBody = {
     readonly $schema?: string;
     error?: string;
     phase?: string;
+    /**
+     * A task's structured outcome, for task kinds that have one.
+     */
+    result?: {
+        [key: string]: unknown;
+    };
     status: 'running' | 'succeeded' | 'failed' | 'cancelled';
 };
 
@@ -2698,6 +3417,44 @@ export type AddSetElementRequestBodyWritable = {
     value: string;
 };
 
+export type AgentDhcphaCertRequestBodyWritable = {
+    /**
+     * This host's HA certificate, PEM. The certificate alone: a request carrying anything else, a key above all, is refused.
+     */
+    cert: string;
+};
+
+export type AgentDhcphaCertResponseBodyWritable = {
+    /**
+     * Fingerprint of the certificate as stored.
+     */
+    sha256: string;
+};
+
+export type AgentDhcpLeasesRequestBodyWritable = {
+    /**
+     * Every current lease. Replaces what was reported before.
+     */
+    leases: Array<DhcpLeaseLine> | null;
+};
+
+export type AgentDhcpLeasesResponseBodyWritable = {
+    /**
+     * Leases outside the blocks this network serves, malformed, or repeated.
+     */
+    dropped: number;
+    kept: number;
+};
+
+export type AgentDhcpResponseBodyWritable = {
+    /**
+     * What to serve. Present for a primary, and for a standby once its pair is ready.
+     */
+    desired?: DhcpDesired;
+    digest?: string;
+    role: 'none' | 'primary' | 'standby';
+};
+
 export type AgentDistResponseBodyWritable = {
     /**
      * Empty when this server carries no agent binaries, which is normal for a development build. An agent treats that as nothing to do rather than as a failure.
@@ -2843,6 +3600,18 @@ export type CreateHiveRequestBodyWritable = {
 
 export type CreateMaintenanceScheduleRequestBodyWritable = {
     /**
+     * Per-migration bandwidth limit in MiB/s; 0 is no limit.
+     */
+    drain_bwlimit_mib?: number;
+    /**
+     * Move each node's guests off before upgrading it. off (the default): guests go down with the reboot. return-home: guests are live-migrated to other nodes and moved back once the node is upgraded. one-way: nodes are taken emptiest first and guests move only onto nodes this run has already upgraded, where they stay. A node with a guest that cannot be moved or placed fails before anything moves. Clusters only.
+     */
+    drain_mode?: 'off' | 'return-home' | 'one-way';
+    /**
+     * Hypervisor ids in this window's cluster that guests may move to. Empty means any other node in the cluster.
+     */
+    drain_targets?: Array<string> | null;
+    /**
      * How long the window stays open. A node already rebooting when it closes is allowed to finish; no new node starts.
      */
     duration_minutes: number;
@@ -2860,6 +3629,10 @@ export type CreateMaintenanceScheduleRequestBodyWritable = {
      * The most nodes one run works; 0 (the default) is all of them. The rest are left for the next window, which starts with the least recently maintained.
      */
     max_nodes_per_run?: number;
+    /**
+     * CIDR for migration traffic, e.g. the cluster's private network; empty uses the cluster default.
+     */
+    migration_network?: string;
     name: string;
     /**
      * When a one-off window opens. A time in the past still opens the window now, provided the window has not already closed.
@@ -2966,6 +3739,45 @@ export type CreateTaskRequestBodyWritable = {
 export type CreateTaskResponseBodyWritable = {
     id: string;
     status: string;
+};
+
+export type DhcpSetServersRequestBodyWritable = {
+    /**
+     * None, one primary, or a primary and a standby.
+     */
+    servers: Array<DhcpServerBody> | null;
+};
+
+export type DhcpSettingsWritable = {
+    /**
+     * Offered to UEFI x86-64 clients.
+     */
+    boot_file?: string;
+    /**
+     * The host bridge Kea listens on. It needs an IPv4 address of some kind, not necessarily in a served block, or Kea cannot open a socket on it.
+     */
+    bridge?: string;
+    /**
+     * Ignore any client whose MAC does not start with the network's prefix.
+     */
+    mac_filter?: boolean;
+    /**
+     * Where network boot fetches its file from.
+     */
+    next_server?: string;
+    /**
+     * The DHCP server identifier option. Empty lets Kea choose.
+     */
+    server_identifier?: string;
+};
+
+export type DhcpSubnetSettingsWritable = {
+    dns_servers: Array<string> | null;
+    /**
+     * One of the list endpoint's lease_options.
+     */
+    lease_seconds?: number;
+    pools?: Array<DhcpPool> | null;
 };
 
 export type DeclareHostsRequestBodyWritable = {
@@ -3193,9 +4005,28 @@ export type GetMyOrganizationsResponseBodyWritable = {
     organizations: Array<MyOrganizationView> | null;
 };
 
+export type GetVersionResponseBodyWritable = {
+    /**
+     * Short commit the server was built from, or none.
+     */
+    commit: string;
+    /**
+     * Build time, UTC, or unknown.
+     */
+    date: string;
+    /**
+     * Release tag, or dev-<short commit> for a source build, or dev.
+     */
+    version: string;
+};
+
 export type HeartbeatRequestBodyWritable = {
     agent_digest?: string;
     agent_version?: string;
+    /**
+     * Digest of the DHCP state this host's Kea is serving. Omit if none.
+     */
+    applied_dhcp_digest?: string;
     /**
      * Digest of the body actually loaded, so a host that applied the right revision from a stale body is still detected as diverged.
      */
@@ -3213,6 +4044,23 @@ export type HeartbeatRequestBodyWritable = {
      * Withdraws a standing declaration: the host has returned.
      */
     back?: boolean;
+    /**
+     * What went wrong, for an operator.
+     */
+    dhcp_detail?: string;
+    /**
+     * This host's Kea cannot reach its partner's HA listener.
+     */
+    dhcp_ha_partner_unreachable?: boolean;
+    /**
+     * Kea's HA state on this host. Omit when Kea is not running in a pair. An unknown state is recorded as none.
+     */
+    dhcp_ha_state?: string;
+    dhcp_status?: 'ok' | 'standby_unsupported' | 'install_failed' | 'kea_too_old' | 'bridge_unusable' | 'invalid_config' | 'apply_failed' | 'foreign_config' | 'waiting_for_peer' | 'partner_unreachable' | 'ha_address_unusable';
+    /**
+     * Global IPv4 and IPv6 addresses on this host's own interfaces (no loopback, link-local, or tunnel/guest interfaces).
+     */
+    observed_addresses?: Array<string> | null;
     /**
      * The corosync cluster this host is in. EMPTY STRING means standalone, which is an observation; omitting the field means this agent did not look.
      */
@@ -3250,6 +4098,7 @@ export type HeartbeatRequestBodyWritable = {
 };
 
 export type HeartbeatResponseBodyWritable = {
+    dhcp?: DhcpDesiredView;
     firewall?: FirewallDesiredView;
     membership?: MembershipDesiredView;
     /**
@@ -3319,6 +4168,16 @@ export type HypervisorViewWritable = {
     last_operation_error?: string;
     last_synced_at?: string;
     /**
+     * Set while this host is excluded from automated maintenance: every window skips it and it never receives drained guests. A manual upgrade still works.
+     */
+    maintenance_hold_at?: string;
+    /**
+     * The user who placed the hold.
+     */
+    maintenance_hold_by?: string;
+    maintenance_hold_reason?: string;
+    management_address?: string;
+    /**
      * The provider's node name, not a hostname we chose. Absent until this machine joins a cluster.
      */
     name?: string;
@@ -3327,6 +4186,7 @@ export type HypervisorViewWritable = {
      * Allocated to guests, as the provider reports it.
      */
     observed: CapacityView;
+    observed_addresses?: Array<string> | null;
     /**
      * Guests the provider reports, STOPPED ONES INCLUDED. A stopped guest blocks a cluster join exactly as a running one does.
      */
@@ -3351,6 +4211,99 @@ export type HypervisorViewWritable = {
      * False means cordoned: the placement query excludes it, so no new guests land here.
      */
     schedulable: boolean;
+};
+
+export type IpamAddAddressesRequestBodyWritable = {
+    assigned_to?: string;
+    first: string;
+    kind: 'dhcp' | 'static' | 'held';
+    /**
+     * The end of a range; empty adds one address.
+     */
+    last?: string;
+    /**
+     * Only for a single address. A DHCP address without one has it generated from the network's prefix.
+     */
+    mac?: string;
+};
+
+export type IpamAddBlockRequestBodyWritable = {
+    cidr: string;
+    description?: string;
+    gateway: string;
+};
+
+export type IpamBlockSettingsWritable = {
+    description?: string;
+    gateway: string;
+};
+
+export type IpamListResponseBodyWritable = {
+    /**
+     * The DHCP lease times on offer, in seconds.
+     */
+    lease_options: Array<number> | null;
+    networks: Array<IpamNetworkViewWritable> | null;
+};
+
+export type IpamNetworkSettingsWritable = {
+    description?: string;
+    /**
+     * Nobody else is on this segment. Without this, DHCP pools and network boot need the MAC filter.
+     */
+    isolated?: boolean;
+    /**
+     * The three octets guest MACs start with. DHCP addresses generate theirs from it.
+     */
+    mac_prefix?: string;
+    name: string;
+};
+
+export type IpamNetworkViewWritable = {
+    blocks: Array<IpamBlockView> | null;
+    clusters: Array<IpamClusterView> | null;
+    description?: string;
+    /**
+     * Absent when DHCP is off on this network.
+     */
+    dhcp?: DhcpSettingsWritable;
+    dhcp_servers: Array<DhcpServerView> | null;
+    id: string;
+    /**
+     * Nobody else is on this segment. Without this, DHCP pools and network boot need the MAC filter.
+     */
+    isolated?: boolean;
+    /**
+     * When the primary last reported its leases. Absent when it never has.
+     */
+    leases_reported_at?: string;
+    /**
+     * The three octets guest MACs start with. DHCP addresses generate theirs from it.
+     */
+    mac_prefix?: string;
+    name: string;
+    /**
+     * Every block's, added up.
+     */
+    usage: IpamUsage;
+    warnings: Array<string> | null;
+};
+
+export type IpamSetClustersRequestBodyWritable = {
+    cluster_ids: Array<string> | null;
+};
+
+export type IpamUpdateAddressRequestBodyWritable = {
+    assigned_to?: string;
+    /**
+     * A VM has this DHCP address.
+     */
+    in_use?: boolean;
+    kind: 'dhcp' | 'static' | 'held';
+    /**
+     * Empty on a DHCP address generates one.
+     */
+    mac?: string;
 };
 
 export type ImpactResponseBodyWritable = {
@@ -3435,6 +4388,7 @@ export type ListHypervisorsResponseBodyWritable = {
 };
 
 export type ListMaintenanceRunsResponseBodyWritable = {
+    next_before?: string;
     runs: Array<MaintenanceRunViewWritable> | null;
 };
 
@@ -3540,10 +4494,32 @@ export type MfaVerifyResponseBodyWritable = {
     token_type: string;
 };
 
+export type MaintenanceHoldRequestBodyWritable = {
+    /**
+     * Why this host is excluded, e.g. 'carries the edge firewalls'. Shown on every run that skips it.
+     */
+    reason: string;
+};
+
+export type MaintenanceHoldResponseBodyWritable = {
+    /**
+     * Absent once released.
+     */
+    held_at?: string;
+    hypervisor_id: string;
+    reason?: string;
+};
+
 export type MaintenanceRunViewWritable = {
+    counts: MaintenanceRunCounts;
+    /**
+     * The drain mode the run started with.
+     */
+    drain_mode: 'off' | 'return-home' | 'one-way';
     error?: string;
     finished_at?: string;
     hive_id?: string;
+    hive_name?: string;
     id: string;
     /**
      * The failure budget the run started with.
@@ -3553,19 +4529,38 @@ export type MaintenanceRunViewWritable = {
      * The node limit the run started with; 0 is every node.
      */
     max_nodes_per_run: number;
+    /**
+     * Every node's turn, in order. Empty when the list is asked for a summary.
+     */
     nodes: Array<MaintenanceRunNodeView> | null;
     reboot: string;
     schedule_id?: string;
     schedule_name?: string;
     standalone: boolean;
     started_at: string;
-    status: 'running' | 'succeeded' | 'failed' | 'stopped' | 'expired';
+    status: 'running' | 'succeeded' | 'failed' | 'stopped' | 'expired' | 'incomplete';
     stop_requested: boolean;
+    /**
+     * How the run came about, from its window's kind: scheduled (a recurring window) or one-off (Run now, or a one-off window). Absent when the window has since been deleted.
+     */
+    trigger?: 'scheduled' | 'one-off';
     window_end: string;
     window_start: string;
 };
 
 export type MaintenanceScheduleInputWritable = {
+    /**
+     * Per-migration bandwidth limit in MiB/s; 0 is no limit.
+     */
+    drain_bwlimit_mib?: number;
+    /**
+     * Move each node's guests off before upgrading it. off (the default): guests go down with the reboot. return-home: guests are live-migrated to other nodes and moved back once the node is upgraded. one-way: nodes are taken emptiest first and guests move only onto nodes this run has already upgraded, where they stay. A node with a guest that cannot be moved or placed fails before anything moves. Clusters only.
+     */
+    drain_mode?: 'off' | 'return-home' | 'one-way';
+    /**
+     * Hypervisor ids in this window's cluster that guests may move to. Empty means any other node in the cluster.
+     */
+    drain_targets?: Array<string> | null;
     /**
      * How long the window stays open. A node already rebooting when it closes is allowed to finish; no new node starts.
      */
@@ -3580,6 +4575,10 @@ export type MaintenanceScheduleInputWritable = {
      * The most nodes one run works; 0 (the default) is all of them. The rest are left for the next window, which starts with the least recently maintained.
      */
     max_nodes_per_run?: number;
+    /**
+     * CIDR for migration traffic, e.g. the cluster's private network; empty uses the cluster default.
+     */
+    migration_network?: string;
     name: string;
     /**
      * When a one-off window opens. A time in the past still opens the window now, provided the window has not already closed.
@@ -3604,6 +4603,9 @@ export type MaintenanceScheduleInputWritable = {
 };
 
 export type MaintenanceScheduleViewWritable = {
+    drain_bwlimit_mib: number;
+    drain_mode: 'off' | 'return-home' | 'one-way';
+    drain_targets: Array<string> | null;
     duration_minutes: number;
     enabled: boolean;
     hive_id?: string;
@@ -3616,6 +4618,7 @@ export type MaintenanceScheduleViewWritable = {
      * 0 is every node in scope.
      */
     max_nodes_per_run: number;
+    migration_network?: string;
     name: string;
     /**
      * The next three times the window opens, UTC.
@@ -3631,6 +4634,13 @@ export type MaintenanceScheduleViewWritable = {
     start_time?: string;
     timezone?: string;
     weekdays: Array<number> | null;
+};
+
+export type ManagementAddressRequestBodyWritable = {
+    /**
+     * An IP address or host name the control plane can reach this machine's SSH on. Empty clears the override.
+     */
+    address: string;
 };
 
 export type MintApiKeyRequestBodyWritable = {
@@ -3826,6 +4836,12 @@ export type RemoveMemberResponseBodyWritable = {
 export type ReportRequestBodyWritable = {
     error?: string;
     phase?: string;
+    /**
+     * A task's structured outcome, for task kinds that have one.
+     */
+    result?: {
+        [key: string]: unknown;
+    };
     status: 'running' | 'succeeded' | 'failed' | 'cancelled';
 };
 
@@ -4188,6 +5204,81 @@ export type AdminImpersonateEndResponses = {
 };
 
 export type AdminImpersonateEndResponse = AdminImpersonateEndResponses[keyof AdminImpersonateEndResponses];
+
+export type FleetBeeDhcpData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/agent/dhcp';
+};
+
+export type FleetBeeDhcpErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type FleetBeeDhcpError = FleetBeeDhcpErrors[keyof FleetBeeDhcpErrors];
+
+export type FleetBeeDhcpResponses = {
+    /**
+     * OK
+     */
+    200: AgentDhcpResponseBody;
+};
+
+export type FleetBeeDhcpResponse = FleetBeeDhcpResponses[keyof FleetBeeDhcpResponses];
+
+export type FleetBeeDhcpHaCertData = {
+    body: AgentDhcphaCertRequestBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/api/v1/agent/dhcp/ha-cert';
+};
+
+export type FleetBeeDhcpHaCertErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type FleetBeeDhcpHaCertError = FleetBeeDhcpHaCertErrors[keyof FleetBeeDhcpHaCertErrors];
+
+export type FleetBeeDhcpHaCertResponses = {
+    /**
+     * OK
+     */
+    200: AgentDhcphaCertResponseBody;
+};
+
+export type FleetBeeDhcpHaCertResponse = FleetBeeDhcpHaCertResponses[keyof FleetBeeDhcpHaCertResponses];
+
+export type FleetBeeDhcpLeasesData = {
+    body: AgentDhcpLeasesRequestBodyWritable;
+    path?: never;
+    query?: never;
+    url: '/api/v1/agent/dhcp/leases';
+};
+
+export type FleetBeeDhcpLeasesErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type FleetBeeDhcpLeasesError = FleetBeeDhcpLeasesErrors[keyof FleetBeeDhcpLeasesErrors];
+
+export type FleetBeeDhcpLeasesResponses = {
+    /**
+     * OK
+     */
+    200: AgentDhcpLeasesResponseBody;
+};
+
+export type FleetBeeDhcpLeasesResponse = FleetBeeDhcpLeasesResponses[keyof FleetBeeDhcpLeasesResponses];
 
 export type FleetBeeAgentDistData = {
     body?: never;
@@ -5050,6 +6141,141 @@ export type AuthSocialStartResponses = {
 };
 
 export type AuthSocialStartResponse = AuthSocialStartResponses[keyof AuthSocialStartResponses];
+
+export type DhcpStopServingBlockData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/dhcp/blocks/{id}';
+};
+
+export type DhcpStopServingBlockErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DhcpStopServingBlockError = DhcpStopServingBlockErrors[keyof DhcpStopServingBlockErrors];
+
+export type DhcpStopServingBlockResponses = {
+    /**
+     * OK
+     */
+    200: IpamNetworkView;
+};
+
+export type DhcpStopServingBlockResponse = DhcpStopServingBlockResponses[keyof DhcpStopServingBlockResponses];
+
+export type DhcpServeBlockData = {
+    body: DhcpSubnetSettingsWritable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/dhcp/blocks/{id}';
+};
+
+export type DhcpServeBlockErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DhcpServeBlockError = DhcpServeBlockErrors[keyof DhcpServeBlockErrors];
+
+export type DhcpServeBlockResponses = {
+    /**
+     * OK
+     */
+    200: IpamNetworkView;
+};
+
+export type DhcpServeBlockResponse = DhcpServeBlockResponses[keyof DhcpServeBlockResponses];
+
+export type DhcpDisableData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/dhcp/networks/{id}';
+};
+
+export type DhcpDisableErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DhcpDisableError = DhcpDisableErrors[keyof DhcpDisableErrors];
+
+export type DhcpDisableResponses = {
+    /**
+     * OK
+     */
+    200: IpamNetworkView;
+};
+
+export type DhcpDisableResponse = DhcpDisableResponses[keyof DhcpDisableResponses];
+
+export type DhcpSetData = {
+    body: DhcpSettingsWritable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/dhcp/networks/{id}';
+};
+
+export type DhcpSetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DhcpSetError = DhcpSetErrors[keyof DhcpSetErrors];
+
+export type DhcpSetResponses = {
+    /**
+     * OK
+     */
+    200: IpamNetworkView;
+};
+
+export type DhcpSetResponse = DhcpSetResponses[keyof DhcpSetResponses];
+
+export type DhcpSetServersData = {
+    body: DhcpSetServersRequestBodyWritable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/dhcp/networks/{id}/servers';
+};
+
+export type DhcpSetServersErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DhcpSetServersError = DhcpSetServersErrors[keyof DhcpSetServersErrors];
+
+export type DhcpSetServersResponses = {
+    /**
+     * OK
+     */
+    200: IpamNetworkView;
+};
+
+export type DhcpSetServersResponse = DhcpSetServersResponses[keyof DhcpSetServersResponses];
 
 export type EstatesListData = {
     body?: never;
@@ -6424,6 +7650,87 @@ export type FleetMaintenanceAcknowledgeResponses = {
 
 export type FleetMaintenanceAcknowledgeResponse = FleetMaintenanceAcknowledgeResponses[keyof FleetMaintenanceAcknowledgeResponses];
 
+export type FleetMaintenanceReleaseData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/fleet/hypervisors/{id}/maintenance/hold';
+};
+
+export type FleetMaintenanceReleaseErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type FleetMaintenanceReleaseError = FleetMaintenanceReleaseErrors[keyof FleetMaintenanceReleaseErrors];
+
+export type FleetMaintenanceReleaseResponses = {
+    /**
+     * OK
+     */
+    200: MaintenanceHoldResponseBody;
+};
+
+export type FleetMaintenanceReleaseResponse = FleetMaintenanceReleaseResponses[keyof FleetMaintenanceReleaseResponses];
+
+export type FleetMaintenanceHoldData = {
+    body: MaintenanceHoldRequestBodyWritable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/fleet/hypervisors/{id}/maintenance/hold';
+};
+
+export type FleetMaintenanceHoldErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type FleetMaintenanceHoldError = FleetMaintenanceHoldErrors[keyof FleetMaintenanceHoldErrors];
+
+export type FleetMaintenanceHoldResponses = {
+    /**
+     * OK
+     */
+    200: MaintenanceHoldResponseBody;
+};
+
+export type FleetMaintenanceHoldResponse = FleetMaintenanceHoldResponses[keyof FleetMaintenanceHoldResponses];
+
+export type FleetHypervisorsManagementAddressData = {
+    body: ManagementAddressRequestBodyWritable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/fleet/hypervisors/{id}/management-address';
+};
+
+export type FleetHypervisorsManagementAddressErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type FleetHypervisorsManagementAddressError = FleetHypervisorsManagementAddressErrors[keyof FleetHypervisorsManagementAddressErrors];
+
+export type FleetHypervisorsManagementAddressResponses = {
+    /**
+     * OK
+     */
+    200: HypervisorView;
+};
+
+export type FleetHypervisorsManagementAddressResponse = FleetHypervisorsManagementAddressResponses[keyof FleetHypervisorsManagementAddressResponses];
+
 export type FleetHypervisorsReprovisionData = {
     body?: never;
     path: {
@@ -6456,6 +7763,26 @@ export type FleetMaintenanceRunsListData = {
     path?: never;
     query?: {
         limit?: number;
+        /**
+         * Only runs in this cluster.
+         */
+        hive_id?: string;
+        /**
+         * Only runs over hypervisors in no cluster. Ignored with hive_id.
+         */
+        standalone?: boolean;
+        /**
+         * Only runs that ended this way (or are running).
+         */
+        status?: 'running' | 'succeeded' | 'failed' | 'stopped' | 'expired' | 'incomplete';
+        /**
+         * Only runs that started before this instant: pass the previous page's next_before to page back.
+         */
+        before?: string;
+        /**
+         * Leave each run's nodes out and keep only their counts, for a list of many runs.
+         */
+        summary?: boolean;
     };
     url: '/api/v1/fleet/maintenance/runs';
 };
@@ -6477,6 +7804,33 @@ export type FleetMaintenanceRunsListResponses = {
 };
 
 export type FleetMaintenanceRunsListResponse = FleetMaintenanceRunsListResponses[keyof FleetMaintenanceRunsListResponses];
+
+export type FleetMaintenanceRunsGetData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/fleet/maintenance/runs/{id}';
+};
+
+export type FleetMaintenanceRunsGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type FleetMaintenanceRunsGetError = FleetMaintenanceRunsGetErrors[keyof FleetMaintenanceRunsGetErrors];
+
+export type FleetMaintenanceRunsGetResponses = {
+    /**
+     * OK
+     */
+    200: MaintenanceRunView;
+};
+
+export type FleetMaintenanceRunsGetResponse = FleetMaintenanceRunsGetResponses[keyof FleetMaintenanceRunsGetResponses];
 
 export type FleetMaintenanceRunsStopData = {
     body?: never;
@@ -6819,6 +8173,299 @@ export type OrgInvitationsRevokeResponses = {
 };
 
 export type OrgInvitationsRevokeResponse = OrgInvitationsRevokeResponses[keyof OrgInvitationsRevokeResponses];
+
+export type IpamAddressesDeleteData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/ipam/addresses/{id}';
+};
+
+export type IpamAddressesDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IpamAddressesDeleteError = IpamAddressesDeleteErrors[keyof IpamAddressesDeleteErrors];
+
+export type IpamAddressesDeleteResponses = {
+    /**
+     * OK
+     */
+    200: IpamNetworkView;
+};
+
+export type IpamAddressesDeleteResponse = IpamAddressesDeleteResponses[keyof IpamAddressesDeleteResponses];
+
+export type IpamAddressesUpdateData = {
+    body: IpamUpdateAddressRequestBodyWritable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/ipam/addresses/{id}';
+};
+
+export type IpamAddressesUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IpamAddressesUpdateError = IpamAddressesUpdateErrors[keyof IpamAddressesUpdateErrors];
+
+export type IpamAddressesUpdateResponses = {
+    /**
+     * OK
+     */
+    200: IpamNetworkView;
+};
+
+export type IpamAddressesUpdateResponse = IpamAddressesUpdateResponses[keyof IpamAddressesUpdateResponses];
+
+export type IpamBlocksDeleteData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/ipam/blocks/{id}';
+};
+
+export type IpamBlocksDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IpamBlocksDeleteError = IpamBlocksDeleteErrors[keyof IpamBlocksDeleteErrors];
+
+export type IpamBlocksDeleteResponses = {
+    /**
+     * OK
+     */
+    200: IpamNetworkView;
+};
+
+export type IpamBlocksDeleteResponse = IpamBlocksDeleteResponses[keyof IpamBlocksDeleteResponses];
+
+export type IpamBlocksUpdateData = {
+    body: IpamBlockSettingsWritable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/ipam/blocks/{id}';
+};
+
+export type IpamBlocksUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IpamBlocksUpdateError = IpamBlocksUpdateErrors[keyof IpamBlocksUpdateErrors];
+
+export type IpamBlocksUpdateResponses = {
+    /**
+     * OK
+     */
+    200: IpamNetworkView;
+};
+
+export type IpamBlocksUpdateResponse = IpamBlocksUpdateResponses[keyof IpamBlocksUpdateResponses];
+
+export type IpamAddressesCreateData = {
+    body: IpamAddAddressesRequestBodyWritable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/ipam/blocks/{id}/addresses';
+};
+
+export type IpamAddressesCreateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IpamAddressesCreateError = IpamAddressesCreateErrors[keyof IpamAddressesCreateErrors];
+
+export type IpamAddressesCreateResponses = {
+    /**
+     * Created
+     */
+    201: IpamNetworkView;
+};
+
+export type IpamAddressesCreateResponse = IpamAddressesCreateResponses[keyof IpamAddressesCreateResponses];
+
+export type IpamNetworksListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ipam/networks';
+};
+
+export type IpamNetworksListErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IpamNetworksListError = IpamNetworksListErrors[keyof IpamNetworksListErrors];
+
+export type IpamNetworksListResponses = {
+    /**
+     * OK
+     */
+    200: IpamListResponseBody;
+};
+
+export type IpamNetworksListResponse = IpamNetworksListResponses[keyof IpamNetworksListResponses];
+
+export type IpamNetworksCreateData = {
+    body: IpamNetworkSettingsWritable;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ipam/networks';
+};
+
+export type IpamNetworksCreateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IpamNetworksCreateError = IpamNetworksCreateErrors[keyof IpamNetworksCreateErrors];
+
+export type IpamNetworksCreateResponses = {
+    /**
+     * Created
+     */
+    201: IpamNetworkView;
+};
+
+export type IpamNetworksCreateResponse = IpamNetworksCreateResponses[keyof IpamNetworksCreateResponses];
+
+export type IpamNetworksDeleteData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/ipam/networks/{id}';
+};
+
+export type IpamNetworksDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IpamNetworksDeleteError = IpamNetworksDeleteErrors[keyof IpamNetworksDeleteErrors];
+
+export type IpamNetworksDeleteResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type IpamNetworksDeleteResponse = IpamNetworksDeleteResponses[keyof IpamNetworksDeleteResponses];
+
+export type IpamNetworksUpdateData = {
+    body: IpamNetworkSettingsWritable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/ipam/networks/{id}';
+};
+
+export type IpamNetworksUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IpamNetworksUpdateError = IpamNetworksUpdateErrors[keyof IpamNetworksUpdateErrors];
+
+export type IpamNetworksUpdateResponses = {
+    /**
+     * OK
+     */
+    200: IpamNetworkView;
+};
+
+export type IpamNetworksUpdateResponse = IpamNetworksUpdateResponses[keyof IpamNetworksUpdateResponses];
+
+export type IpamBlocksCreateData = {
+    body: IpamAddBlockRequestBodyWritable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/ipam/networks/{id}/blocks';
+};
+
+export type IpamBlocksCreateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IpamBlocksCreateError = IpamBlocksCreateErrors[keyof IpamBlocksCreateErrors];
+
+export type IpamBlocksCreateResponses = {
+    /**
+     * Created
+     */
+    201: IpamNetworkView;
+};
+
+export type IpamBlocksCreateResponse = IpamBlocksCreateResponses[keyof IpamBlocksCreateResponses];
+
+export type IpamNetworksSetClustersData = {
+    body: IpamSetClustersRequestBodyWritable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/ipam/networks/{id}/clusters';
+};
+
+export type IpamNetworksSetClustersErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type IpamNetworksSetClustersError = IpamNetworksSetClustersErrors[keyof IpamNetworksSetClustersErrors];
+
+export type IpamNetworksSetClustersResponses = {
+    /**
+     * OK
+     */
+    200: IpamNetworkView;
+};
+
+export type IpamNetworksSetClustersResponse = IpamNetworksSetClustersResponses[keyof IpamNetworksSetClustersResponses];
 
 export type MeDeleteAccountData = {
     body: DeleteAccountRequestBodyWritable;
@@ -7670,3 +9317,28 @@ export type SshKeysRevokeResponses = {
 };
 
 export type SshKeysRevokeResponse = SshKeysRevokeResponses[keyof SshKeysRevokeResponses];
+
+export type VersionGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/version';
+};
+
+export type VersionGetErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type VersionGetError = VersionGetErrors[keyof VersionGetErrors];
+
+export type VersionGetResponses = {
+    /**
+     * OK
+     */
+    200: GetVersionResponseBody;
+};
+
+export type VersionGetResponse = VersionGetResponses[keyof VersionGetResponses];

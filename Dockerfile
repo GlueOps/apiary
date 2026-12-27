@@ -12,7 +12,7 @@
 #
 # Build it with `goreleaser release --snapshot --clean`, not `docker build .`;
 # there is no source here to compile.
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 # Set by buildx, and it is how the two platform builds tell themselves apart:
 # goreleaser stages each platform's binaries under linux/amd64/ and linux/arm64/
@@ -43,7 +43,7 @@ USER apiary
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD wget -qO- http://localhost:8080/healthz || exit 1
+    CMD wget -qO- http://127.0.0.1:8080/healthz || exit 1
 
 ENTRYPOINT ["apiary"]
 CMD ["serve"]

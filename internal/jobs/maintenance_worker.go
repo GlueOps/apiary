@@ -19,7 +19,14 @@ type MaintenanceTickWorker struct {
 	controlDB *gorm.DB
 	tenantDB  func(ctx context.Context, orgID uuid.UUID) (*gorm.DB, error)
 	cfg       MaintenanceConfig
+
+	// lastPrune is when old runs were last pruned. The tick runs every minute
+	// on the River leader only, one job at a time, so a plain field suffices;
+	// pruning hourly is plenty for a retention measured in days.
+	lastPrune time.Time
 }
+
+const pruneEvery = time.Hour
 
 func NewMaintenanceTickWorker(
 	controlDB *gorm.DB,
@@ -36,6 +43,10 @@ func (w *MaintenanceTickWorker) Work(ctx context.Context, _ *river.Job[Maintenan
 		return fmt.Errorf("maintenance tick: list organizations: %w", err)
 	}
 	now := time.Now().UTC()
+	prune := w.cfg.RunRetention > 0 && now.Sub(w.lastPrune) >= pruneEvery
+	if prune {
+		w.lastPrune = now
+	}
 	for _, org := range orgs {
 		db, err := w.tenantDB(ctx, org.ID)
 		if err != nil {
@@ -48,6 +59,16 @@ func (w *MaintenanceTickWorker) Work(ctx context.Context, _ *river.Job[Maintenan
 		if err := AdvanceMaintenance(ctx, db, w.cfg, now); err != nil {
 			slog.WarnContext(ctx, "maintenance tick: could not advance maintenance",
 				"organization_id", org.ID, "error", err)
+		}
+		if prune {
+			n, err := PruneMaintenanceRuns(ctx, db, now.Add(-w.cfg.RunRetention))
+			if err != nil {
+				slog.WarnContext(ctx, "maintenance tick: could not prune old runs",
+					"organization_id", org.ID, "error", err)
+			} else if n > 0 {
+				slog.InfoContext(ctx, "pruned old maintenance runs",
+					"organization_id", org.ID, "deleted", n, "retention", w.cfg.RunRetention)
+			}
 		}
 	}
 	return nil

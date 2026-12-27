@@ -21,6 +21,7 @@ var _ MappedNullable = &HeartbeatResponseBody{}
 type HeartbeatResponseBody struct {
 	// A URL to the JSON Schema for this object.
 	Schema *string `json:"$schema,omitempty"`
+	Dhcp *DHCPDesiredView `json:"dhcp,omitempty"`
 	Firewall *FirewallDesiredView `json:"firewall,omitempty"`
 	Membership *MembershipDesiredView `json:"membership,omitempty"`
 	// This bee's one outstanding task, or absent. A bee that already holds a task is handed the SAME one back.
@@ -74,6 +75,38 @@ func (o *HeartbeatResponseBody) HasSchema() bool {
 // SetSchema gets a reference to the given string and assigns it to the Schema field.
 func (o *HeartbeatResponseBody) SetSchema(v string) {
 	o.Schema = &v
+}
+
+// GetDhcp returns the Dhcp field value if set, zero value otherwise.
+func (o *HeartbeatResponseBody) GetDhcp() DHCPDesiredView {
+	if o == nil || IsNil(o.Dhcp) {
+		var ret DHCPDesiredView
+		return ret
+	}
+	return *o.Dhcp
+}
+
+// GetDhcpOk returns a tuple with the Dhcp field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *HeartbeatResponseBody) GetDhcpOk() (*DHCPDesiredView, bool) {
+	if o == nil || IsNil(o.Dhcp) {
+		return nil, false
+	}
+	return o.Dhcp, true
+}
+
+// HasDhcp returns a boolean if a field has been set.
+func (o *HeartbeatResponseBody) HasDhcp() bool {
+	if o != nil && !IsNil(o.Dhcp) {
+		return true
+	}
+
+	return false
+}
+
+// SetDhcp gets a reference to the given DHCPDesiredView and assigns it to the Dhcp field.
+func (o *HeartbeatResponseBody) SetDhcp(v DHCPDesiredView) {
+	o.Dhcp = &v
 }
 
 // GetFirewall returns the Firewall field value if set, zero value otherwise.
@@ -184,6 +217,9 @@ func (o HeartbeatResponseBody) ToMap() (map[string]interface{}, error) {
 	toSerialize := map[string]interface{}{}
 	if !IsNil(o.Schema) {
 		toSerialize["$schema"] = o.Schema
+	}
+	if !IsNil(o.Dhcp) {
+		toSerialize["dhcp"] = o.Dhcp
 	}
 	if !IsNil(o.Firewall) {
 		toSerialize["firewall"] = o.Firewall

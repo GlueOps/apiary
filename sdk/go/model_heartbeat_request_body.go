@@ -23,6 +23,8 @@ type HeartbeatRequestBody struct {
 	Schema *string `json:"$schema,omitempty"`
 	AgentDigest *string `json:"agent_digest,omitempty"`
 	AgentVersion *string `json:"agent_version,omitempty"`
+	// Digest of the DHCP state this host's Kea is serving. Omit if none.
+	AppliedDhcpDigest *string `json:"applied_dhcp_digest,omitempty"`
 	// Digest of the body actually loaded, so a host that applied the right revision from a stale body is still detected as diverged.
 	AppliedFirewallDigest *string `json:"applied_firewall_digest,omitempty"`
 	// The firewall revision this host has actually loaded. Omit or zero if it has applied none.
@@ -32,6 +34,15 @@ type HeartbeatRequestBody struct {
 	AppliedMembershipRevision *int64 `json:"applied_membership_revision,omitempty"`
 	// Withdraws a standing declaration: the host has returned.
 	Back *bool `json:"back,omitempty"`
+	// What went wrong, for an operator.
+	DhcpDetail *string `json:"dhcp_detail,omitempty"`
+	// This host's Kea cannot reach its partner's HA listener.
+	DhcpHaPartnerUnreachable *bool `json:"dhcp_ha_partner_unreachable,omitempty"`
+	// Kea's HA state on this host. Omit when Kea is not running in a pair. An unknown state is recorded as none.
+	DhcpHaState *string `json:"dhcp_ha_state,omitempty"`
+	DhcpStatus *string `json:"dhcp_status,omitempty"`
+	// Global IPv4 and IPv6 addresses on this host's own interfaces (no loopback, link-local, or tunnel/guest interfaces).
+	ObservedAddresses []string `json:"observed_addresses,omitempty"`
 	// The corosync cluster this host is in. EMPTY STRING means standalone, which is an observation; omitting the field means this agent did not look.
 	ObservedCluster *string `json:"observed_cluster,omitempty"`
 	ObservedClusterConfig *bool `json:"observed_cluster_config,omitempty"`
@@ -165,6 +176,38 @@ func (o *HeartbeatRequestBody) HasAgentVersion() bool {
 // SetAgentVersion gets a reference to the given string and assigns it to the AgentVersion field.
 func (o *HeartbeatRequestBody) SetAgentVersion(v string) {
 	o.AgentVersion = &v
+}
+
+// GetAppliedDhcpDigest returns the AppliedDhcpDigest field value if set, zero value otherwise.
+func (o *HeartbeatRequestBody) GetAppliedDhcpDigest() string {
+	if o == nil || IsNil(o.AppliedDhcpDigest) {
+		var ret string
+		return ret
+	}
+	return *o.AppliedDhcpDigest
+}
+
+// GetAppliedDhcpDigestOk returns a tuple with the AppliedDhcpDigest field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *HeartbeatRequestBody) GetAppliedDhcpDigestOk() (*string, bool) {
+	if o == nil || IsNil(o.AppliedDhcpDigest) {
+		return nil, false
+	}
+	return o.AppliedDhcpDigest, true
+}
+
+// HasAppliedDhcpDigest returns a boolean if a field has been set.
+func (o *HeartbeatRequestBody) HasAppliedDhcpDigest() bool {
+	if o != nil && !IsNil(o.AppliedDhcpDigest) {
+		return true
+	}
+
+	return false
+}
+
+// SetAppliedDhcpDigest gets a reference to the given string and assigns it to the AppliedDhcpDigest field.
+func (o *HeartbeatRequestBody) SetAppliedDhcpDigest(v string) {
+	o.AppliedDhcpDigest = &v
 }
 
 // GetAppliedFirewallDigest returns the AppliedFirewallDigest field value if set, zero value otherwise.
@@ -325,6 +368,167 @@ func (o *HeartbeatRequestBody) HasBack() bool {
 // SetBack gets a reference to the given bool and assigns it to the Back field.
 func (o *HeartbeatRequestBody) SetBack(v bool) {
 	o.Back = &v
+}
+
+// GetDhcpDetail returns the DhcpDetail field value if set, zero value otherwise.
+func (o *HeartbeatRequestBody) GetDhcpDetail() string {
+	if o == nil || IsNil(o.DhcpDetail) {
+		var ret string
+		return ret
+	}
+	return *o.DhcpDetail
+}
+
+// GetDhcpDetailOk returns a tuple with the DhcpDetail field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *HeartbeatRequestBody) GetDhcpDetailOk() (*string, bool) {
+	if o == nil || IsNil(o.DhcpDetail) {
+		return nil, false
+	}
+	return o.DhcpDetail, true
+}
+
+// HasDhcpDetail returns a boolean if a field has been set.
+func (o *HeartbeatRequestBody) HasDhcpDetail() bool {
+	if o != nil && !IsNil(o.DhcpDetail) {
+		return true
+	}
+
+	return false
+}
+
+// SetDhcpDetail gets a reference to the given string and assigns it to the DhcpDetail field.
+func (o *HeartbeatRequestBody) SetDhcpDetail(v string) {
+	o.DhcpDetail = &v
+}
+
+// GetDhcpHaPartnerUnreachable returns the DhcpHaPartnerUnreachable field value if set, zero value otherwise.
+func (o *HeartbeatRequestBody) GetDhcpHaPartnerUnreachable() bool {
+	if o == nil || IsNil(o.DhcpHaPartnerUnreachable) {
+		var ret bool
+		return ret
+	}
+	return *o.DhcpHaPartnerUnreachable
+}
+
+// GetDhcpHaPartnerUnreachableOk returns a tuple with the DhcpHaPartnerUnreachable field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *HeartbeatRequestBody) GetDhcpHaPartnerUnreachableOk() (*bool, bool) {
+	if o == nil || IsNil(o.DhcpHaPartnerUnreachable) {
+		return nil, false
+	}
+	return o.DhcpHaPartnerUnreachable, true
+}
+
+// HasDhcpHaPartnerUnreachable returns a boolean if a field has been set.
+func (o *HeartbeatRequestBody) HasDhcpHaPartnerUnreachable() bool {
+	if o != nil && !IsNil(o.DhcpHaPartnerUnreachable) {
+		return true
+	}
+
+	return false
+}
+
+// SetDhcpHaPartnerUnreachable gets a reference to the given bool and assigns it to the DhcpHaPartnerUnreachable field.
+func (o *HeartbeatRequestBody) SetDhcpHaPartnerUnreachable(v bool) {
+	o.DhcpHaPartnerUnreachable = &v
+}
+
+// GetDhcpHaState returns the DhcpHaState field value if set, zero value otherwise.
+func (o *HeartbeatRequestBody) GetDhcpHaState() string {
+	if o == nil || IsNil(o.DhcpHaState) {
+		var ret string
+		return ret
+	}
+	return *o.DhcpHaState
+}
+
+// GetDhcpHaStateOk returns a tuple with the DhcpHaState field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *HeartbeatRequestBody) GetDhcpHaStateOk() (*string, bool) {
+	if o == nil || IsNil(o.DhcpHaState) {
+		return nil, false
+	}
+	return o.DhcpHaState, true
+}
+
+// HasDhcpHaState returns a boolean if a field has been set.
+func (o *HeartbeatRequestBody) HasDhcpHaState() bool {
+	if o != nil && !IsNil(o.DhcpHaState) {
+		return true
+	}
+
+	return false
+}
+
+// SetDhcpHaState gets a reference to the given string and assigns it to the DhcpHaState field.
+func (o *HeartbeatRequestBody) SetDhcpHaState(v string) {
+	o.DhcpHaState = &v
+}
+
+// GetDhcpStatus returns the DhcpStatus field value if set, zero value otherwise.
+func (o *HeartbeatRequestBody) GetDhcpStatus() string {
+	if o == nil || IsNil(o.DhcpStatus) {
+		var ret string
+		return ret
+	}
+	return *o.DhcpStatus
+}
+
+// GetDhcpStatusOk returns a tuple with the DhcpStatus field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *HeartbeatRequestBody) GetDhcpStatusOk() (*string, bool) {
+	if o == nil || IsNil(o.DhcpStatus) {
+		return nil, false
+	}
+	return o.DhcpStatus, true
+}
+
+// HasDhcpStatus returns a boolean if a field has been set.
+func (o *HeartbeatRequestBody) HasDhcpStatus() bool {
+	if o != nil && !IsNil(o.DhcpStatus) {
+		return true
+	}
+
+	return false
+}
+
+// SetDhcpStatus gets a reference to the given string and assigns it to the DhcpStatus field.
+func (o *HeartbeatRequestBody) SetDhcpStatus(v string) {
+	o.DhcpStatus = &v
+}
+
+// GetObservedAddresses returns the ObservedAddresses field value if set, zero value otherwise (both if not set or set to explicit null).
+func (o *HeartbeatRequestBody) GetObservedAddresses() []string {
+	if o == nil {
+		var ret []string
+		return ret
+	}
+	return o.ObservedAddresses
+}
+
+// GetObservedAddressesOk returns a tuple with the ObservedAddresses field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *HeartbeatRequestBody) GetObservedAddressesOk() ([]string, bool) {
+	if o == nil || IsNil(o.ObservedAddresses) {
+		return nil, false
+	}
+	return o.ObservedAddresses, true
+}
+
+// HasObservedAddresses returns a boolean if a field has been set.
+func (o *HeartbeatRequestBody) HasObservedAddresses() bool {
+	if o != nil && !IsNil(o.ObservedAddresses) {
+		return true
+	}
+
+	return false
+}
+
+// SetObservedAddresses gets a reference to the given []string and assigns it to the ObservedAddresses field.
+func (o *HeartbeatRequestBody) SetObservedAddresses(v []string) {
+	o.ObservedAddresses = v
 }
 
 // GetObservedCluster returns the ObservedCluster field value if set, zero value otherwise.
@@ -764,6 +968,9 @@ func (o HeartbeatRequestBody) ToMap() (map[string]interface{}, error) {
 	if !IsNil(o.AgentVersion) {
 		toSerialize["agent_version"] = o.AgentVersion
 	}
+	if !IsNil(o.AppliedDhcpDigest) {
+		toSerialize["applied_dhcp_digest"] = o.AppliedDhcpDigest
+	}
 	if !IsNil(o.AppliedFirewallDigest) {
 		toSerialize["applied_firewall_digest"] = o.AppliedFirewallDigest
 	}
@@ -778,6 +985,21 @@ func (o HeartbeatRequestBody) ToMap() (map[string]interface{}, error) {
 	}
 	if !IsNil(o.Back) {
 		toSerialize["back"] = o.Back
+	}
+	if !IsNil(o.DhcpDetail) {
+		toSerialize["dhcp_detail"] = o.DhcpDetail
+	}
+	if !IsNil(o.DhcpHaPartnerUnreachable) {
+		toSerialize["dhcp_ha_partner_unreachable"] = o.DhcpHaPartnerUnreachable
+	}
+	if !IsNil(o.DhcpHaState) {
+		toSerialize["dhcp_ha_state"] = o.DhcpHaState
+	}
+	if !IsNil(o.DhcpStatus) {
+		toSerialize["dhcp_status"] = o.DhcpStatus
+	}
+	if o.ObservedAddresses != nil {
+		toSerialize["observed_addresses"] = o.ObservedAddresses
 	}
 	if !IsNil(o.ObservedCluster) {
 		toSerialize["observed_cluster"] = o.ObservedCluster

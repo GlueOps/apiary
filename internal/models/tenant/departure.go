@@ -52,6 +52,9 @@ const (
 	// RefuseAlreadyDeparting: a departure was requested for this host and has
 	// not finished. Requesting it again would overwrite the first request.
 	RefuseAlreadyDeparting = "already_departing"
+	// RefuseServesDHCP: guests across the network renew their addresses with
+	// this host, and would lose them when it goes.
+	RefuseServesDHCP = "serves_dhcp"
 
 	// RefuseCredentialsUndecided is raised when the caller has not said what to
 	// do about the secrets the departing node has already seen. It is the one
@@ -408,4 +411,14 @@ func tooSmallDetail(req DepartureRequest, min int) string {
 		d += "; not counted: " + strings.Join(req.NotCounted, ", ")
 	}
 	return d
+}
+
+// RefuseDHCPServer refuses the departure of a host running DHCP for a network.
+func RefuseDHCPServer(network string) DepartureRefusal {
+	return DepartureRefusal{
+		Code:    RefuseServesDHCP,
+		Summary: "The hypervisor is a DHCP server.",
+		Detail:  "This hypervisor hands out addresses on " + network + ".",
+		Remedy:  "Assign another hypervisor in its place on the IP addresses page.",
+	}
 }

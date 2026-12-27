@@ -24,6 +24,9 @@ var _ MappedNullable = &MaintenanceScheduleView{}
 type MaintenanceScheduleView struct {
 	// A URL to the JSON Schema for this object.
 	Schema *string `json:"$schema,omitempty"`
+	DrainBwlimitMib int64 `json:"drain_bwlimit_mib"`
+	DrainMode string `json:"drain_mode"`
+	DrainTargets []string `json:"drain_targets"`
 	DurationMinutes int64 `json:"duration_minutes"`
 	Enabled bool `json:"enabled"`
 	HiveId *string `json:"hive_id,omitempty"`
@@ -34,6 +37,7 @@ type MaintenanceScheduleView struct {
 	MaintenancePct int64 `json:"maintenance_pct"`
 	// 0 is every node in scope.
 	MaxNodesPerRun int64 `json:"max_nodes_per_run"`
+	MigrationNetwork *string `json:"migration_network,omitempty"`
 	Name string `json:"name"`
 	// The next three times the window opens, UTC.
 	NextOpenings []string `json:"next_openings"`
@@ -53,8 +57,11 @@ type _MaintenanceScheduleView MaintenanceScheduleView
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewMaintenanceScheduleView(durationMinutes int64, enabled bool, id string, kind string, maintenancePct int64, maxNodesPerRun int64, name string, nextOpenings []string, openNow bool, reboot string, standalone bool, weekdays []int64) *MaintenanceScheduleView {
+func NewMaintenanceScheduleView(drainBwlimitMib int64, drainMode string, drainTargets []string, durationMinutes int64, enabled bool, id string, kind string, maintenancePct int64, maxNodesPerRun int64, name string, nextOpenings []string, openNow bool, reboot string, standalone bool, weekdays []int64) *MaintenanceScheduleView {
 	this := MaintenanceScheduleView{}
+	this.DrainBwlimitMib = drainBwlimitMib
+	this.DrainMode = drainMode
+	this.DrainTargets = drainTargets
 	this.DurationMinutes = durationMinutes
 	this.Enabled = enabled
 	this.Id = id
@@ -108,6 +115,80 @@ func (o *MaintenanceScheduleView) HasSchema() bool {
 // SetSchema gets a reference to the given string and assigns it to the Schema field.
 func (o *MaintenanceScheduleView) SetSchema(v string) {
 	o.Schema = &v
+}
+
+// GetDrainBwlimitMib returns the DrainBwlimitMib field value
+func (o *MaintenanceScheduleView) GetDrainBwlimitMib() int64 {
+	if o == nil {
+		var ret int64
+		return ret
+	}
+
+	return o.DrainBwlimitMib
+}
+
+// GetDrainBwlimitMibOk returns a tuple with the DrainBwlimitMib field value
+// and a boolean to check if the value has been set.
+func (o *MaintenanceScheduleView) GetDrainBwlimitMibOk() (*int64, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.DrainBwlimitMib, true
+}
+
+// SetDrainBwlimitMib sets field value
+func (o *MaintenanceScheduleView) SetDrainBwlimitMib(v int64) {
+	o.DrainBwlimitMib = v
+}
+
+// GetDrainMode returns the DrainMode field value
+func (o *MaintenanceScheduleView) GetDrainMode() string {
+	if o == nil {
+		var ret string
+		return ret
+	}
+
+	return o.DrainMode
+}
+
+// GetDrainModeOk returns a tuple with the DrainMode field value
+// and a boolean to check if the value has been set.
+func (o *MaintenanceScheduleView) GetDrainModeOk() (*string, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.DrainMode, true
+}
+
+// SetDrainMode sets field value
+func (o *MaintenanceScheduleView) SetDrainMode(v string) {
+	o.DrainMode = v
+}
+
+// GetDrainTargets returns the DrainTargets field value
+// If the value is explicit nil, the zero value for []string will be returned
+func (o *MaintenanceScheduleView) GetDrainTargets() []string {
+	if o == nil {
+		var ret []string
+		return ret
+	}
+
+	return o.DrainTargets
+}
+
+// GetDrainTargetsOk returns a tuple with the DrainTargets field value
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *MaintenanceScheduleView) GetDrainTargetsOk() ([]string, bool) {
+	if o == nil || IsNil(o.DrainTargets) {
+		return nil, false
+	}
+	return o.DrainTargets, true
+}
+
+// SetDrainTargets sets field value
+func (o *MaintenanceScheduleView) SetDrainTargets(v []string) {
+	o.DrainTargets = v
 }
 
 // GetDurationMinutes returns the DurationMinutes field value
@@ -348,6 +429,38 @@ func (o *MaintenanceScheduleView) GetMaxNodesPerRunOk() (*int64, bool) {
 // SetMaxNodesPerRun sets field value
 func (o *MaintenanceScheduleView) SetMaxNodesPerRun(v int64) {
 	o.MaxNodesPerRun = v
+}
+
+// GetMigrationNetwork returns the MigrationNetwork field value if set, zero value otherwise.
+func (o *MaintenanceScheduleView) GetMigrationNetwork() string {
+	if o == nil || IsNil(o.MigrationNetwork) {
+		var ret string
+		return ret
+	}
+	return *o.MigrationNetwork
+}
+
+// GetMigrationNetworkOk returns a tuple with the MigrationNetwork field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *MaintenanceScheduleView) GetMigrationNetworkOk() (*string, bool) {
+	if o == nil || IsNil(o.MigrationNetwork) {
+		return nil, false
+	}
+	return o.MigrationNetwork, true
+}
+
+// HasMigrationNetwork returns a boolean if a field has been set.
+func (o *MaintenanceScheduleView) HasMigrationNetwork() bool {
+	if o != nil && !IsNil(o.MigrationNetwork) {
+		return true
+	}
+
+	return false
+}
+
+// SetMigrationNetwork gets a reference to the given string and assigns it to the MigrationNetwork field.
+func (o *MaintenanceScheduleView) SetMigrationNetwork(v string) {
+	o.MigrationNetwork = &v
 }
 
 // GetName returns the Name field value
@@ -607,6 +720,11 @@ func (o MaintenanceScheduleView) ToMap() (map[string]interface{}, error) {
 	if !IsNil(o.Schema) {
 		toSerialize["$schema"] = o.Schema
 	}
+	toSerialize["drain_bwlimit_mib"] = o.DrainBwlimitMib
+	toSerialize["drain_mode"] = o.DrainMode
+	if o.DrainTargets != nil {
+		toSerialize["drain_targets"] = o.DrainTargets
+	}
 	toSerialize["duration_minutes"] = o.DurationMinutes
 	toSerialize["enabled"] = o.Enabled
 	if !IsNil(o.HiveId) {
@@ -622,6 +740,9 @@ func (o MaintenanceScheduleView) ToMap() (map[string]interface{}, error) {
 	}
 	toSerialize["maintenance_pct"] = o.MaintenancePct
 	toSerialize["max_nodes_per_run"] = o.MaxNodesPerRun
+	if !IsNil(o.MigrationNetwork) {
+		toSerialize["migration_network"] = o.MigrationNetwork
+	}
 	toSerialize["name"] = o.Name
 	if o.NextOpenings != nil {
 		toSerialize["next_openings"] = o.NextOpenings
@@ -649,6 +770,9 @@ func (o *MaintenanceScheduleView) UnmarshalJSON(data []byte) (err error) {
 	// by unmarshalling the object into a generic map with string keys and checking
 	// that every required field exists as a key in the generic map.
 	requiredProperties := []string{
+		"drain_bwlimit_mib",
+		"drain_mode",
+		"drain_targets",
 		"duration_minutes",
 		"enabled",
 		"id",

@@ -18,8 +18,29 @@ linters:
     # stops matching turns "not found" into an unhandled 500, or worse, skips
     # a branch that was meant to reject.
     - errorlint
+    # Bans specific identifiers; see settings.forbidigo for what and why.
+    - forbidigo
 
   settings:
+    forbidigo:
+      # Match on the resolved package, so an import alias (chimiddleware.)
+      # does not slip past a name-based pattern.
+      analyze-types: true
+      forbid:
+        # chi 5.2.2–5.5.0: RedirectSlashes answers a path holding an encoded tab
+        # with a 301 whose Location browsers read as protocol-relative
+        # (//evil.example), an open redirect that bypasses the CVE-2025-69725
+        # fix. apiary does not use it today; this keeps it that way until chi
+        # ships a fix and someone has checked it.
+        - pattern: ^middleware\.RedirectSlashes$
+          pkg: ^github\.com/go-chi/chi/v5/middleware$
+          msg: "open redirect in chi <= 5.5.0 (encoded tab in path); huma routes are exact, a trailing slash should 404"
+        # Same path-normalising code, minus the redirect: it rewrites the routed
+        # path behind huma's back, so the path huma matched and the one
+        # middleware and logs saw can differ. Nothing here needs it.
+        - pattern: ^middleware\.StripSlashes$
+          pkg: ^github\.com/go-chi/chi/v5/middleware$
+          msg: "rewrites the routed path behind huma; routes are exact, a trailing slash should 404"
     errorlint:
       errorf: true
       asserts: true

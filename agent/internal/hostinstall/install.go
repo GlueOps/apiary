@@ -148,12 +148,23 @@ func installWith(ctx context.Context, r Runner, w writer, p Plan) error {
 	if out, err := r.Run(ctx, "systemctl", "daemon-reload"); err != nil {
 		return fmt.Errorf("install: systemctl daemon-reload: %w (%s)", err, strings.TrimSpace(out))
 	}
-	// enable --now, so the service both starts and survives a reboot. Enabling
-	// without starting leaves a host that is onboarded and silent until someone
-	// power-cycles it; starting without enabling leaves one that works until it
-	// reboots, which is worse because it looks fine for weeks.
-	if out, err := r.Run(ctx, "systemctl", "enable", "--now", UnitName); err != nil {
-		return fmt.Errorf("install: systemctl enable --now %s: %w (%s)",
+	// Enabled, so it survives a reboot. Enabling without starting leaves a host
+	// that is onboarded and silent until someone power-cycles it; starting
+	// without enabling leaves one that works until it reboots, which is worse
+	// because it looks fine for weeks.
+	if out, err := r.Run(ctx, "systemctl", "enable", UnitName); err != nil {
+		return fmt.Errorf("install: systemctl enable %s: %w (%s)",
+			UnitName, err, strings.TrimSpace(out))
+	}
+	// RESTARTED, not `enable --now`. The agent reads its identity, unit and
+	// environment once at startup, and every reason to re-run install changes one
+	// of them: `enrol --install` has just replaced the credential, and a re-run
+	// to repoint the control plane has just rewritten AGENT_BASE_URL. `--now` on
+	// an active unit is a no-op, so a running agent carried on presenting the
+	// credential enrolment had just revoked and got 401 on every heartbeat until
+	// someone restarted it by hand. On a stopped unit, restart simply starts it.
+	if out, err := r.Run(ctx, "systemctl", "restart", UnitName); err != nil {
+		return fmt.Errorf("install: systemctl restart %s: %w (%s)",
 			UnitName, err, strings.TrimSpace(out))
 	}
 	return nil

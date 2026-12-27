@@ -55,11 +55,15 @@ type APIClient struct {
 
 	AuthAPI *AuthAPIService
 
+	DHCPAPI *DHCPAPIService
+
 	EstatesAPI *EstatesAPIService
 
 	FirewallAPI *FirewallAPIService
 
 	FleetAPI *FleetAPIService
+
+	IPAMAPI *IPAMAPIService
 
 	InvitationsAPI *InvitationsAPIService
 
@@ -93,9 +97,11 @@ func NewAPIClient(cfg *Configuration) *APIClient {
 	c.APIKeysAPI = (*APIKeysAPIService)(&c.common)
 	c.AdminAPI = (*AdminAPIService)(&c.common)
 	c.AuthAPI = (*AuthAPIService)(&c.common)
+	c.DHCPAPI = (*DHCPAPIService)(&c.common)
 	c.EstatesAPI = (*EstatesAPIService)(&c.common)
 	c.FirewallAPI = (*FirewallAPIService)(&c.common)
 	c.FleetAPI = (*FleetAPIService)(&c.common)
+	c.IPAMAPI = (*IPAMAPIService)(&c.common)
 	c.InvitationsAPI = (*InvitationsAPIService)(&c.common)
 	c.MeAPI = (*MeAPIService)(&c.common)
 	c.OrganizationAPI = (*OrganizationAPIService)(&c.common)
@@ -678,20 +684,39 @@ func (e GenericOpenAPIError) Model() interface{} {
 
 // format error message using title and detail when model implements rfc7807
 func formatErrorMessage(status string, v interface{}) string {
-	str := ""
-	metaValue := reflect.ValueOf(v).Elem()
-
-	if metaValue.Kind() == reflect.Struct {
-		field := metaValue.FieldByName("Title")
-		if field != (reflect.Value{}) {
-			str = fmt.Sprintf("%s", field.Interface())
-		}
-
-		field = metaValue.FieldByName("Detail")
-		if field != (reflect.Value{}) {
-			str = fmt.Sprintf("%s (%s)", str, field.Interface())
-		}
+	msg := status
+	if title := errorModelField(v, "Title"); title != "" && !strings.HasSuffix(status, title) {
+		msg += " " + title
 	}
+	if detail := errorModelField(v, "Detail"); detail != "" {
+		msg += ": " + detail
+	}
+	return strings.TrimSpace(msg)
+}
 
-	return strings.TrimSpace(fmt.Sprintf("%s %s", status, str))
+// errorModelField reads one string field of an error model, through the
+// pointer the generator gives every optional field. Empty when the model or the
+// field is absent, nil, or not a string.
+func errorModelField(v interface{}, name string) string {
+	rv := reflect.ValueOf(v)
+	for rv.Kind() == reflect.Ptr || rv.Kind() == reflect.Interface {
+		if rv.IsNil() {
+			return ""
+		}
+		rv = rv.Elem()
+	}
+	if rv.Kind() != reflect.Struct {
+		return ""
+	}
+	f := rv.FieldByName(name)
+	for f.IsValid() && (f.Kind() == reflect.Ptr || f.Kind() == reflect.Interface) {
+		if f.IsNil() {
+			return ""
+		}
+		f = f.Elem()
+	}
+	if !f.IsValid() || f.Kind() != reflect.String {
+		return ""
+	}
+	return f.String()
 }

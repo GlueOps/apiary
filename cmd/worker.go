@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"log/slog"
 	"os"
 	"os/signal"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/glueops/apiary/internal/agentdist"
+	"github.com/glueops/apiary/internal/buildinfo"
 	"github.com/glueops/apiary/internal/config"
 	"github.com/glueops/apiary/internal/database"
 	"github.com/glueops/apiary/internal/jobs"
@@ -50,15 +52,31 @@ func runWorker() error {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 
+	// Before anything slow, so the HEALTHCHECK sees a live process while the
+	// worker migrates or waits for its database. See workerHealth.
+	health := &workerHealth{}
+	defer serveWorkerHealth(cfg.BindPort, health)()
+
 	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return fmt.Errorf("open pgx pool: %w", err)
 	}
 	defer pool.Close()
+	health.ping = pool.Ping
 
-	controlDB, err := database.OpenControlDB(cfg.DatabaseURL)
+	controlDB, err := database.OpenControlDBWithRetry(ctx, cfg.DatabaseURL, time.Minute)
 	if err != nil {
 		return fmt.Errorf("open control db: %w", err)
+	}
+
+	// After the database answers, so a migration does not fail on a Postgres
+	// that is still starting.
+	if cfg.MigrateOnStart {
+		if err := migrateOnStart(ctx, cfg); err != nil {
+			return err
+		}
+	} else if strings.TrimSpace(cfg.EncryptionMasterKey) != "" {
+		warnTenantsBehind(ctx, cfg)
 	}
 
 	masterKey, err := utils.MasterKeyFromBase64(cfg.EncryptionMasterKey)
@@ -470,8 +488,25 @@ func runWorker() error {
 		// existing.
 		// Scheduled maintenance. Database work only — each node's upgrade is a
 		// task its own agent runs — so it needs no insert closure.
+		// The agent build this control plane ships, so each node's maintenance
+		// turn can bring its agent up to it first. A build with no embedded
+		// agents (a dev build) leaves the digests empty, which skips that step.
+		maintAgentVersion, maintAgentDigests := buildinfo.Version, map[string]bool{}
+		if dist, derr := agentdist.Catalogue(buildinfo.Version); derr == nil {
+			for _, b := range dist.Builds {
+				maintAgentDigests[b.SHA256] = true
+			}
+		} else {
+			slog.Warn("maintenance: no embedded agent builds, so runs will not upgrade agents first",
+				"error", derr)
+		}
 		river.AddWorker(workers, jobs.NewMaintenanceTickWorker(controlDB, fleetRepoFor,
-			jobs.MaintenanceConfig{ObservationMaxAge: cfg.FleetObservationMaxAge}))
+			jobs.MaintenanceConfig{
+				ObservationMaxAge: cfg.FleetObservationMaxAge,
+				RunRetention:      time.Duration(cfg.MaintenanceRunRetentionDays) * 24 * time.Hour,
+				AgentVersion:      maintAgentVersion,
+				AgentDigests:      maintAgentDigests,
+			}))
 
 		river.AddWorker(workers, jobs.NewClaimPendingOnboardsWorker(controlDB, fleetRepoFor,
 			func(ctx context.Context, args river.JobArgs) error {
@@ -593,8 +628,10 @@ func runWorker() error {
 	if err := client.Start(ctx); err != nil {
 		return fmt.Errorf("start river client: %w", err)
 	}
+	health.started.Store(true)
 
 	<-ctx.Done()
+	health.stopping.Store(true)
 	log.Printf("worker stopping")
 	return client.Stop(context.Background())
 }

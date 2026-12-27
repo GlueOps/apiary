@@ -68,8 +68,18 @@ func (c *captureConn) ExecContext(_ context.Context, query string, _ []driver.Na
 
 func (c *captureConn) QueryContext(_ context.Context, query string, _ []driver.NamedValue) (driver.Rows, error) {
 	c.log.record(query)
+	if strings.Contains(query, "pg_tables") {
+		// The ownership listing: nothing left to give away.
+		return &emptyRows{}, nil
+	}
 	return &captureRows{val: c.roleExists}, nil
 }
+
+type emptyRows struct{}
+
+func (emptyRows) Columns() []string              { return []string{"stmt", "name", "owner"} }
+func (emptyRows) Close() error                   { return nil }
+func (emptyRows) Next(dest []driver.Value) error { return io.EOF }
 
 type captureRows struct {
 	val  bool

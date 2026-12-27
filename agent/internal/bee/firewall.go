@@ -101,6 +101,9 @@ func (b *Bee) converge(ctx context.Context, desiredRev int, desiredDigest string
 	b.firewall.set(int(res.GetRevision()), res.GetDigest())
 	slog.InfoContext(ctx, "firewall revision applied",
 		"revision", res.GetRevision(), "digest", res.GetDigest())
+	if out.Warning != "" {
+		slog.WarnContext(ctx, out.Warning, "revision", res.GetRevision())
+	}
 }
 
 // confirmReachable is the test of whether the ruleset just applied cut this host

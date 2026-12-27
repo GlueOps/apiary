@@ -32,6 +32,7 @@ func ArrivalSnapshotFromDB(ctx context.Context, db *gorm.DB, hypervisorID, targe
 		}
 		snap.CurrentHiveID = joining.HiveID
 		snap.JoiningAddress = joining.Address
+		snap.SSH = map[string]string{joining.Address: SSHAddresses(tx, joining)}
 		if snap.JoiningAddress == "" {
 			return fmt.Errorf("no address is recorded for this machine, so it cannot be reached")
 		}
@@ -86,6 +87,7 @@ func ArrivalSnapshotFromDB(ctx context.Context, db *gorm.DB, hypervisorID, targe
 			if m.Address == "" {
 				continue
 			}
+			snap.SSH[m.Address] = SSHAddresses(tx, m)
 			if snap.TargetAddress == "" {
 				snap.TargetAddress = m.Address
 			}

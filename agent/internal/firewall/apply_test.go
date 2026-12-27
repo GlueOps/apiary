@@ -80,7 +80,7 @@ const body = "flush ruleset\ntable inet filter {\n}\n"
 // that needed root or wrote to the live state directory is one nobody runs.
 func aPlan(t *testing.T) Plan {
 	t.Helper()
-	return Plan{Revision: 7, Digest: Digest(body), Content: body, Dir: t.TempDir()}
+	return Plan{Revision: 7, Digest: Digest(body), Content: body, Dir: t.TempDir(), SystemdDir: t.TempDir()}
 }
 
 func reachable(context.Context) error { return nil }

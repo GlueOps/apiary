@@ -80,6 +80,10 @@ type ArriveDeps struct {
 
 // ArrivalSnapshot is one consistent read of everything the arrival gate needs.
 type ArrivalSnapshot struct {
+	// SSH maps each address above to every address its machine may be reached
+	// on (see SSHAddresses), for the connection only: the plain address is what
+	// goes to pvecm and into cluster configuration.
+	SSH        map[string]string
 	TargetHive tenant.Hive
 
 	// CurrentHiveID is what the joining host reports today. Nil is expected.
@@ -203,13 +207,13 @@ func Arrive(ctx context.Context, d ArriveDeps, in ArriveInput) (err error) {
 		user = "root"
 	}
 
-	joiner, closeJoiner, err := connect(ctx, ArriveRunnerDeps(d), snap.JoiningAddress, user, priv)
+	joiner, closeJoiner, err := connect(ctx, ArriveRunnerDeps(d), snap.ssh(snap.JoiningAddress), user, priv)
 	if err != nil {
 		return fmt.Errorf("arrive: connect to the joining node: %w", err)
 	}
 	defer closeJoiner()
 
-	target, closeTarget, err := connect(ctx, ArriveRunnerDeps(d), snap.TargetAddress, user, priv)
+	target, closeTarget, err := connect(ctx, ArriveRunnerDeps(d), snap.ssh(snap.TargetAddress), user, priv)
 	if err != nil {
 		return fmt.Errorf("arrive: connect to a member of the target hive: %w", err)
 	}
@@ -423,6 +427,15 @@ func preferRSA(keys []string) string {
 func hostFromAddr(addr string) string {
 	if i := strings.LastIndex(addr, ":"); i > 0 && !strings.Contains(addr[i:], "]") {
 		return addr[:i]
+	}
+	return addr
+}
+
+// ssh is the connection target for addr: its machine's full address list when
+// the snapshot recorded one, the address alone otherwise.
+func (s ArrivalSnapshot) ssh(addr string) string {
+	if v := s.SSH[addr]; v != "" {
+		return v
 	}
 	return addr
 }

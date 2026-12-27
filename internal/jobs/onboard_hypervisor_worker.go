@@ -2,7 +2,9 @@ package jobs
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"github.com/glueops/apiary/internal/repo"
 	"log/slog"
 
 	"github.com/google/uuid"
@@ -48,9 +50,19 @@ func (w *OnboardHypervisorWorker) Work(ctx context.Context, job *river.Job[Onboa
 		OrganizationID: orgID,
 		HypervisorID:   hvID,
 		Address:        job.Args.Address,
+		SSHAddresses:   job.Args.SSHAddresses,
 		User:           job.Args.User,
 		MachineID:      job.Args.MachineID,
 	})
+
+	// The node was a duplicate of a machine whose agent is already enrolled,
+	// and onboarding's machine-id check folded it into that record. Nothing is
+	// left to onboard and the row it would conclude no longer exists.
+	if errors.Is(err, repo.ErrMergedIntoAgentRecord) {
+		slog.InfoContext(ctx, "onboard: merged a discovered node into its agent's record",
+			"hypervisor_id", job.Args.HypervisorID, "detail", err.Error())
+		return nil
+	}
 
 	// Conclude the row the ticker claimed, on BOTH paths. Recording only success
 	// would leave a failed machine sitting in `provisioning` until its lease

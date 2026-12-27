@@ -13,7 +13,7 @@ var installCmd = &cobra.Command{
 	Use:   "install",
 	Short: "Install and start this host's agent service",
 	Long: "Writes the systemd unit and environment file, reloads systemd, and enables and starts\n" +
-		"the service.\n\n" +
+		"the service, restarting it if it was already running.\n\n" +
 		"Enrolment obtains a credential; it does not make the agent a service. A host that has\n" +
 		"only been enrolled has an identity and no supervision — nothing restarts the agent if it\n" +
 		"dies, nothing catches it if it wedges, and nothing brings it back after a reboot. It\n" +
@@ -35,7 +35,7 @@ var installCmd = &cobra.Command{
 			return err
 		}
 
-		cmd.Printf("installed %s and started %s\n", hostinstall.UnitPath, hostinstall.UnitName)
+		cmd.Printf("installed %s and restarted %s\n", hostinstall.UnitPath, hostinstall.UnitName)
 		cmd.Printf("control plane: %s\n", cfg.BaseURL)
 		if _, err := os.Stat(cfg.StatePath); err != nil {
 			// Installed but not enrolled. The unit will start, fail to

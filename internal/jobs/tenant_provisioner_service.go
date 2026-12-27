@@ -291,6 +291,13 @@ func createTenantRole(ctx context.Context, adminDB, tenantDB *sql.DB, role, pass
 		}
 	}
 
+	// The tables the migrations above created belong to the provisioner. Every
+	// later migration runs as the tenant role and needs to OWN them to alter
+	// them; privileges are not enough. See TransferTenantOwnership.
+	if err := TransferTenantOwnership(ctx, tenantDB, role); err != nil {
+		return fmt.Errorf("give the tenant its tables: %w", err)
+	}
+
 	return nil
 }
 

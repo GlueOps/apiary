@@ -8,17 +8,19 @@ Name | Type | Description | Notes
 **FinishedAt** | Pointer to **time.Time** |  | [optional] 
 **HypervisorId** | **string** |  | 
 **LeftCordoned** | **bool** | The run cordoned this node and has not handed the cordon back: it failed, or somebody cordoned it by hand meanwhile. | 
+**Migrations** | [**[]MaintenanceMigrationView**](MaintenanceMigrationView.md) | Every guest moved for this node&#39;s turn: out before the upgrade, back after it. | 
 **Name** | **string** |  | 
 **Reason** | Pointer to **string** | Why it was skipped or failed, or why it was left cordoned. | [optional] 
 **StartedAt** | Pointer to **time.Time** |  | [optional] 
 **Status** | **string** |  | 
+**Step** | Pointer to **string** | Which part of an upgrading node&#39;s turn task_id belongs to: agent (its agent is being brought to the control plane&#39;s build first) or upgrade (the dist-upgrade and reboot). Absent on runs from before agents were upgraded first. | [optional] 
 **TaskId** | Pointer to **string** |  | [optional] 
 
 ## Methods
 
 ### NewMaintenanceRunNodeView
 
-`func NewMaintenanceRunNodeView(hypervisorId string, leftCordoned bool, name string, status string, ) *MaintenanceRunNodeView`
+`func NewMaintenanceRunNodeView(hypervisorId string, leftCordoned bool, migrations []MaintenanceMigrationView, name string, status string, ) *MaintenanceRunNodeView`
 
 NewMaintenanceRunNodeView instantiates a new MaintenanceRunNodeView object
 This constructor will assign default values to properties that have it defined,
@@ -123,6 +125,36 @@ and a boolean to check if the value has been set.
 SetLeftCordoned sets LeftCordoned field to given value.
 
 
+### GetMigrations
+
+`func (o *MaintenanceRunNodeView) GetMigrations() []MaintenanceMigrationView`
+
+GetMigrations returns the Migrations field if non-nil, zero value otherwise.
+
+### GetMigrationsOk
+
+`func (o *MaintenanceRunNodeView) GetMigrationsOk() (*[]MaintenanceMigrationView, bool)`
+
+GetMigrationsOk returns a tuple with the Migrations field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetMigrations
+
+`func (o *MaintenanceRunNodeView) SetMigrations(v []MaintenanceMigrationView)`
+
+SetMigrations sets Migrations field to given value.
+
+
+### SetMigrationsNil
+
+`func (o *MaintenanceRunNodeView) SetMigrationsNil(b bool)`
+
+ SetMigrationsNil sets the value for Migrations to be an explicit nil
+
+### UnsetMigrations
+`func (o *MaintenanceRunNodeView) UnsetMigrations()`
+
+UnsetMigrations ensures that no value is present for Migrations, not even an explicit nil
 ### GetName
 
 `func (o *MaintenanceRunNodeView) GetName() string`
@@ -212,6 +244,31 @@ and a boolean to check if the value has been set.
 
 SetStatus sets Status field to given value.
 
+
+### GetStep
+
+`func (o *MaintenanceRunNodeView) GetStep() string`
+
+GetStep returns the Step field if non-nil, zero value otherwise.
+
+### GetStepOk
+
+`func (o *MaintenanceRunNodeView) GetStepOk() (*string, bool)`
+
+GetStepOk returns a tuple with the Step field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetStep
+
+`func (o *MaintenanceRunNodeView) SetStep(v string)`
+
+SetStep sets Step field to given value.
+
+### HasStep
+
+`func (o *MaintenanceRunNodeView) HasStep() bool`
+
+HasStep returns a boolean if a field has been set.
 
 ### GetTaskId
 

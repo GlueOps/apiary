@@ -7,6 +7,7 @@ Name | Type | Description | Notes
 **Schema** | Pointer to **string** | A URL to the JSON Schema for this object. | [optional] [readonly] 
 **Error** | Pointer to **string** |  | [optional] 
 **Phase** | Pointer to **string** |  | [optional] 
+**Result** | Pointer to **map[string]interface{}** | A task&#39;s structured outcome, for task kinds that have one. | [optional] 
 **Status** | **string** |  | 
 
 ## Methods
@@ -102,6 +103,31 @@ SetPhase sets Phase field to given value.
 `func (o *ReportRequestBody) HasPhase() bool`
 
 HasPhase returns a boolean if a field has been set.
+
+### GetResult
+
+`func (o *ReportRequestBody) GetResult() map[string]*interface{}`
+
+GetResult returns the Result field if non-nil, zero value otherwise.
+
+### GetResultOk
+
+`func (o *ReportRequestBody) GetResultOk() (*map[string]*interface{}, bool)`
+
+GetResultOk returns a tuple with the Result field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetResult
+
+`func (o *ReportRequestBody) SetResult(v map[string]*interface{})`
+
+SetResult sets Result field to given value.
+
+### HasResult
+
+`func (o *ReportRequestBody) HasResult() bool`
+
+HasResult returns a boolean if a field has been set.
 
 ### GetStatus
 

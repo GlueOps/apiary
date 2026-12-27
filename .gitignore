@@ -98,3 +98,6 @@ internal/agentdist/dist/*
 # sdk`. sdk/go stays tracked: Go modules are fetched from the repository, so a
 # consumer of sdk/go needs it committed. Nothing fetches sdk/ts that way.
 sdk/ts/
+
+# ---- DragonGuard scan cache (config, baseline and policies ARE tracked) ----
+/.dragon/

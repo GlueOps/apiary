@@ -63,9 +63,14 @@ func runServer() error {
 	}
 	defer dbPool.Close()
 
-	controlDB, err := database.OpenControlDB(cfg.DatabaseURL)
+	controlDB, err := database.OpenControlDBWithRetry(context.Background(), cfg.DatabaseURL, time.Minute)
 	if err != nil {
 		return fmt.Errorf("open control db: %w", err)
+	}
+	// After the database answers, so a migration does not fail on a Postgres
+	// that is still starting.
+	if err := migrateOnStart(context.Background(), cfg); err != nil {
+		return err
 	}
 
 	if err := database.AssertNoDatabaseAdminRights(context.Background(), controlDB); err != nil {
@@ -137,7 +142,7 @@ func runServer() error {
 	if !cfg.AuthSeedPublicDomainRules {
 		log.Printf("AUTH_SEED_PUBLIC_DOMAIN_RULES=false: not seeding public mailbox create_org deny rules")
 	} else if inserted, err := repo.SeedPublicEmailDomainRules(context.Background(), controlDB); err != nil {
-		return fmt.Errorf("seed public email domain rules: %w", err)
+		return fmt.Errorf("seed public email domain rules: %w%s", err, schemaHint(err))
 	} else if inserted > 0 {
 		log.Printf("seeded %d public email domain create_org deny rules", inserted)
 	}

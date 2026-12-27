@@ -3,8 +3,8 @@
 import { type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { adminImpersonateEnd, adminImpersonateStart, apiKeysCreate, apiKeysList, apiKeysRevoke, auditEventsList, authForgotPassword, authLogin, authLogout, authMfaVerify, authPasskeyLoginBegin, authPasskeyLoginFinish, authPasskeyRegisterBegin, authPasskeyRegisterFinish, authPasskeysDelete, authPasskeysList, authRefresh, authRegister, authResendVerification, authResetPassword, authSocialCallback, authSocialStart, authTotpConfirm, authTotpDisable, authTotpSetup, authVerifyEmail, estatesCreate, estatesDelete, estatesGet, estatesList, estatesRotateCredential, firewallBindingsCreate, firewallBindingsDelete, firewallBindingsList, firewallBindingsUpdate, firewallPreview, firewallPublish, firewallRevert, firewallRulesCreate, firewallRulesDelete, firewallRulesetsCreate, firewallRulesetsDelete, firewallRulesetsList, firewallRulesetsUpdate, firewallRulesList, firewallRulesUpdate, firewallSetElementsAdd, firewallSetElementsDelete, firewallSetElementsList, firewallSetsCreate, firewallSetsDelete, firewallSetsList, firewallSetsUpdate, firewallSnapshotBody, firewallSnapshotsList, flagsList, flagsPublic, fleetActivityList, fleetAgentUpgrade, fleetBeeAgentBinary, fleetBeeAgentDist, fleetBeeAppendLogs, fleetBeeEnrol, fleetBeeFirewall, fleetBeeHeartbeat, fleetBeeMembership, fleetBeeReportTask, fleetBeesDelete, fleetBeesList, fleetEnrolmentTokensMint, fleetHivesCreate, fleetHivesDelete, fleetHivesList, fleetHivesSync, fleetHivesUpdate, fleetHostsArrive, fleetHostsBootstrap, fleetHostsFleetless, fleetHypervisorsCordon, fleetHypervisorsDeclare, fleetHypervisorsDepart, fleetHypervisorsDisarm, fleetHypervisorsGet, fleetHypervisorsList, fleetHypervisorsReprovision, fleetMaintenanceAcknowledge, fleetMaintenanceRunsList, fleetMaintenanceRunsStop, fleetMaintenanceSchedulesCreate, fleetMaintenanceSchedulesDelete, fleetMaintenanceSchedulesList, fleetMaintenanceSchedulesUpdate, fleetMaintenanceStrikesList, fleetTasksCreate, fleetTasksLogs, invitationsAccept, invitationsPreview, meChangePassword, meDeleteAccount, meGet, meOrgsList, meSoleOwnerships, meUpdate, type Options, orgDelete, orgInvitationsCreate, orgInvitationsList, orgInvitationsRevoke, orgMembersList, orgMembersRemove, orgMembersUpdateRole, orgPoliciesClear, orgPoliciesImpact, orgPoliciesList, orgPoliciesSet, platformAccessRulesCreate, platformAccessRulesDelete, platformAccessRulesList, platformAccessRulesUpdate, platformFlagClear, platformFlagOverrides, platformFlagSet, platformFlagsList, platformOrganizationsList, platformOrgFlagClear, platformOrgFlagSet, platformPoliciesClear, platformPoliciesImpact, platformPoliciesList, platformPoliciesSet, sshKeysList, sshKeysMint, sshKeysRevoke } from '../sdk.gen';
-import type { AdminImpersonateEndData, AdminImpersonateEndError, AdminImpersonateEndResponse, AdminImpersonateStartData, AdminImpersonateStartError, AdminImpersonateStartResponse, ApiKeysCreateData, ApiKeysCreateError, ApiKeysCreateResponse, ApiKeysListData, ApiKeysListError, ApiKeysListResponse, ApiKeysRevokeData, ApiKeysRevokeError, ApiKeysRevokeResponse, AuditEventsListData, AuditEventsListError, AuditEventsListResponse, AuthForgotPasswordData, AuthForgotPasswordError, AuthForgotPasswordResponse, AuthLoginData, AuthLoginError, AuthLoginResponse, AuthLogoutData, AuthLogoutError, AuthLogoutResponse, AuthMfaVerifyData, AuthMfaVerifyError, AuthMfaVerifyResponse, AuthPasskeyLoginBeginData, AuthPasskeyLoginBeginError, AuthPasskeyLoginBeginResponse, AuthPasskeyLoginFinishData, AuthPasskeyLoginFinishError, AuthPasskeyLoginFinishResponse, AuthPasskeyRegisterBeginData, AuthPasskeyRegisterBeginError, AuthPasskeyRegisterBeginResponse, AuthPasskeyRegisterFinishData, AuthPasskeyRegisterFinishError, AuthPasskeyRegisterFinishResponse, AuthPasskeysDeleteData, AuthPasskeysDeleteError, AuthPasskeysDeleteResponse, AuthPasskeysListData, AuthPasskeysListError, AuthPasskeysListResponse, AuthRefreshData, AuthRefreshError, AuthRefreshResponse, AuthRegisterData, AuthRegisterError, AuthRegisterResponse, AuthResendVerificationData, AuthResendVerificationError, AuthResendVerificationResponse, AuthResetPasswordData, AuthResetPasswordError, AuthResetPasswordResponse, AuthSocialCallbackData, AuthSocialCallbackError, AuthSocialCallbackResponse, AuthSocialStartData, AuthSocialStartError, AuthSocialStartResponse, AuthTotpConfirmData, AuthTotpConfirmError, AuthTotpConfirmResponse, AuthTotpDisableData, AuthTotpDisableError, AuthTotpDisableResponse, AuthTotpSetupData, AuthTotpSetupError, AuthTotpSetupResponse, AuthVerifyEmailData, AuthVerifyEmailError, AuthVerifyEmailResponse, EstatesCreateData, EstatesCreateError, EstatesCreateResponse, EstatesDeleteData, EstatesDeleteError, EstatesDeleteResponse, EstatesGetData, EstatesGetError, EstatesGetResponse, EstatesListData, EstatesListError, EstatesListResponse, EstatesRotateCredentialData, EstatesRotateCredentialError, EstatesRotateCredentialResponse, FirewallBindingsCreateData, FirewallBindingsCreateError, FirewallBindingsCreateResponse, FirewallBindingsDeleteData, FirewallBindingsDeleteError, FirewallBindingsDeleteResponse, FirewallBindingsListData, FirewallBindingsListError, FirewallBindingsListResponse, FirewallBindingsUpdateData, FirewallBindingsUpdateError, FirewallBindingsUpdateResponse, FirewallPreviewData, FirewallPreviewError, FirewallPreviewResponse, FirewallPublishData, FirewallPublishError, FirewallPublishResponse, FirewallRevertData, FirewallRevertError, FirewallRevertResponse, FirewallRulesCreateData, FirewallRulesCreateError, FirewallRulesCreateResponse, FirewallRulesDeleteData, FirewallRulesDeleteError, FirewallRulesDeleteResponse, FirewallRulesetsCreateData, FirewallRulesetsCreateError, FirewallRulesetsCreateResponse, FirewallRulesetsDeleteData, FirewallRulesetsDeleteError, FirewallRulesetsDeleteResponse, FirewallRulesetsListData, FirewallRulesetsListError, FirewallRulesetsListResponse, FirewallRulesetsUpdateData, FirewallRulesetsUpdateError, FirewallRulesetsUpdateResponse, FirewallRulesListData, FirewallRulesListError, FirewallRulesListResponse, FirewallRulesUpdateData, FirewallRulesUpdateError, FirewallRulesUpdateResponse, FirewallSetElementsAddData, FirewallSetElementsAddError, FirewallSetElementsAddResponse, FirewallSetElementsDeleteData, FirewallSetElementsDeleteError, FirewallSetElementsDeleteResponse, FirewallSetElementsListData, FirewallSetElementsListError, FirewallSetElementsListResponse, FirewallSetsCreateData, FirewallSetsCreateError, FirewallSetsCreateResponse, FirewallSetsDeleteData, FirewallSetsDeleteError, FirewallSetsDeleteResponse, FirewallSetsListData, FirewallSetsListError, FirewallSetsListResponse, FirewallSetsUpdateData, FirewallSetsUpdateError, FirewallSetsUpdateResponse, FirewallSnapshotBodyData, FirewallSnapshotBodyError, FirewallSnapshotBodyResponse, FirewallSnapshotsListData, FirewallSnapshotsListError, FirewallSnapshotsListResponse, FlagsListData, FlagsListError, FlagsListResponse, FlagsPublicData, FlagsPublicError, FlagsPublicResponse, FleetActivityListData, FleetActivityListError, FleetActivityListResponse, FleetAgentUpgradeData, FleetAgentUpgradeError, FleetAgentUpgradeResponse, FleetBeeAgentBinaryData, FleetBeeAgentBinaryError, FleetBeeAgentBinaryResponse, FleetBeeAgentDistData, FleetBeeAgentDistError, FleetBeeAgentDistResponse, FleetBeeAppendLogsData, FleetBeeAppendLogsError, FleetBeeAppendLogsResponse, FleetBeeEnrolData, FleetBeeEnrolError, FleetBeeEnrolResponse, FleetBeeFirewallData, FleetBeeFirewallError, FleetBeeFirewallResponse, FleetBeeHeartbeatData, FleetBeeHeartbeatError, FleetBeeHeartbeatResponse, FleetBeeMembershipData, FleetBeeMembershipError, FleetBeeMembershipResponse, FleetBeeReportTaskData, FleetBeeReportTaskError, FleetBeeReportTaskResponse, FleetBeesDeleteData, FleetBeesDeleteError, FleetBeesDeleteResponse, FleetBeesListData, FleetBeesListError, FleetBeesListResponse, FleetEnrolmentTokensMintData, FleetEnrolmentTokensMintError, FleetEnrolmentTokensMintResponse, FleetHivesCreateData, FleetHivesCreateError, FleetHivesCreateResponse, FleetHivesDeleteData, FleetHivesDeleteError, FleetHivesDeleteResponse, FleetHivesListData, FleetHivesListError, FleetHivesListResponse, FleetHivesSyncData, FleetHivesSyncError, FleetHivesSyncResponse, FleetHivesUpdateData, FleetHivesUpdateError, FleetHivesUpdateResponse, FleetHostsArriveData, FleetHostsArriveError, FleetHostsArriveResponse, FleetHostsBootstrapData, FleetHostsBootstrapError, FleetHostsBootstrapResponse, FleetHostsFleetlessData, FleetHostsFleetlessError, FleetHostsFleetlessResponse, FleetHypervisorsCordonData, FleetHypervisorsCordonError, FleetHypervisorsCordonResponse, FleetHypervisorsDeclareData, FleetHypervisorsDeclareError, FleetHypervisorsDeclareResponse, FleetHypervisorsDepartData, FleetHypervisorsDepartError, FleetHypervisorsDepartResponse, FleetHypervisorsDisarmData, FleetHypervisorsDisarmError, FleetHypervisorsDisarmResponse, FleetHypervisorsGetData, FleetHypervisorsGetError, FleetHypervisorsGetResponse, FleetHypervisorsListData, FleetHypervisorsListError, FleetHypervisorsListResponse, FleetHypervisorsReprovisionData, FleetHypervisorsReprovisionError, FleetHypervisorsReprovisionResponse, FleetMaintenanceAcknowledgeData, FleetMaintenanceAcknowledgeError, FleetMaintenanceAcknowledgeResponse, FleetMaintenanceRunsListData, FleetMaintenanceRunsListError, FleetMaintenanceRunsListResponse, FleetMaintenanceRunsStopData, FleetMaintenanceRunsStopError, FleetMaintenanceRunsStopResponse, FleetMaintenanceSchedulesCreateData, FleetMaintenanceSchedulesCreateError, FleetMaintenanceSchedulesCreateResponse, FleetMaintenanceSchedulesDeleteData, FleetMaintenanceSchedulesDeleteError, FleetMaintenanceSchedulesDeleteResponse, FleetMaintenanceSchedulesListData, FleetMaintenanceSchedulesListError, FleetMaintenanceSchedulesListResponse, FleetMaintenanceSchedulesUpdateData, FleetMaintenanceSchedulesUpdateError, FleetMaintenanceSchedulesUpdateResponse, FleetMaintenanceStrikesListData, FleetMaintenanceStrikesListError, FleetMaintenanceStrikesListResponse, FleetTasksCreateData, FleetTasksCreateError, FleetTasksCreateResponse, FleetTasksLogsData, FleetTasksLogsError, FleetTasksLogsResponse, InvitationsAcceptData, InvitationsAcceptError, InvitationsAcceptResponse, InvitationsPreviewData, InvitationsPreviewError, InvitationsPreviewResponse, MeChangePasswordData, MeChangePasswordError, MeChangePasswordResponse, MeDeleteAccountData, MeDeleteAccountError, MeDeleteAccountResponse, MeGetData, MeGetError, MeGetResponse, MeOrgsListData, MeOrgsListError, MeOrgsListResponse, MeSoleOwnershipsData, MeSoleOwnershipsError, MeSoleOwnershipsResponse, MeUpdateData, MeUpdateError, MeUpdateResponse, OrgDeleteData, OrgDeleteError, OrgDeleteResponse, OrgInvitationsCreateData, OrgInvitationsCreateError, OrgInvitationsCreateResponse, OrgInvitationsListData, OrgInvitationsListError, OrgInvitationsListResponse, OrgInvitationsRevokeData, OrgInvitationsRevokeError, OrgInvitationsRevokeResponse, OrgMembersListData, OrgMembersListError, OrgMembersListResponse, OrgMembersRemoveData, OrgMembersRemoveError, OrgMembersRemoveResponse, OrgMembersUpdateRoleData, OrgMembersUpdateRoleError, OrgMembersUpdateRoleResponse, OrgPoliciesClearData, OrgPoliciesClearError, OrgPoliciesClearResponse, OrgPoliciesImpactData, OrgPoliciesImpactError, OrgPoliciesImpactResponse, OrgPoliciesListData, OrgPoliciesListError, OrgPoliciesListResponse, OrgPoliciesSetData, OrgPoliciesSetError, OrgPoliciesSetResponse, PlatformAccessRulesCreateData, PlatformAccessRulesCreateError, PlatformAccessRulesCreateResponse, PlatformAccessRulesDeleteData, PlatformAccessRulesDeleteError, PlatformAccessRulesDeleteResponse, PlatformAccessRulesListData, PlatformAccessRulesListError, PlatformAccessRulesListResponse, PlatformAccessRulesUpdateData, PlatformAccessRulesUpdateError, PlatformAccessRulesUpdateResponse, PlatformFlagClearData, PlatformFlagClearError, PlatformFlagClearResponse, PlatformFlagOverridesData, PlatformFlagOverridesError, PlatformFlagOverridesResponse, PlatformFlagSetData, PlatformFlagSetError, PlatformFlagSetResponse, PlatformFlagsListData, PlatformFlagsListError, PlatformFlagsListResponse, PlatformOrganizationsListData, PlatformOrganizationsListError, PlatformOrganizationsListResponse, PlatformOrgFlagClearData, PlatformOrgFlagClearError, PlatformOrgFlagClearResponse, PlatformOrgFlagSetData, PlatformOrgFlagSetError, PlatformOrgFlagSetResponse, PlatformPoliciesClearData, PlatformPoliciesClearError, PlatformPoliciesClearResponse, PlatformPoliciesImpactData, PlatformPoliciesImpactError, PlatformPoliciesImpactResponse, PlatformPoliciesListData, PlatformPoliciesListError, PlatformPoliciesListResponse, PlatformPoliciesSetData, PlatformPoliciesSetError, PlatformPoliciesSetResponse, SshKeysListData, SshKeysListError, SshKeysListResponse, SshKeysMintData, SshKeysMintError, SshKeysMintResponse, SshKeysRevokeData, SshKeysRevokeError, SshKeysRevokeResponse } from '../types.gen';
+import { adminImpersonateEnd, adminImpersonateStart, apiKeysCreate, apiKeysList, apiKeysRevoke, auditEventsList, authForgotPassword, authLogin, authLogout, authMfaVerify, authPasskeyLoginBegin, authPasskeyLoginFinish, authPasskeyRegisterBegin, authPasskeyRegisterFinish, authPasskeysDelete, authPasskeysList, authRefresh, authRegister, authResendVerification, authResetPassword, authSocialCallback, authSocialStart, authTotpConfirm, authTotpDisable, authTotpSetup, authVerifyEmail, dhcpDisable, dhcpServeBlock, dhcpSet, dhcpSetServers, dhcpStopServingBlock, estatesCreate, estatesDelete, estatesGet, estatesList, estatesRotateCredential, firewallBindingsCreate, firewallBindingsDelete, firewallBindingsList, firewallBindingsUpdate, firewallPreview, firewallPublish, firewallRevert, firewallRulesCreate, firewallRulesDelete, firewallRulesetsCreate, firewallRulesetsDelete, firewallRulesetsList, firewallRulesetsUpdate, firewallRulesList, firewallRulesUpdate, firewallSetElementsAdd, firewallSetElementsDelete, firewallSetElementsList, firewallSetsCreate, firewallSetsDelete, firewallSetsList, firewallSetsUpdate, firewallSnapshotBody, firewallSnapshotsList, flagsList, flagsPublic, fleetActivityList, fleetAgentUpgrade, fleetBeeAgentBinary, fleetBeeAgentDist, fleetBeeAppendLogs, fleetBeeDhcp, fleetBeeDhcpHaCert, fleetBeeDhcpLeases, fleetBeeEnrol, fleetBeeFirewall, fleetBeeHeartbeat, fleetBeeMembership, fleetBeeReportTask, fleetBeesDelete, fleetBeesList, fleetEnrolmentTokensMint, fleetHivesCreate, fleetHivesDelete, fleetHivesList, fleetHivesSync, fleetHivesUpdate, fleetHostsArrive, fleetHostsBootstrap, fleetHostsFleetless, fleetHypervisorsCordon, fleetHypervisorsDeclare, fleetHypervisorsDepart, fleetHypervisorsDisarm, fleetHypervisorsGet, fleetHypervisorsList, fleetHypervisorsManagementAddress, fleetHypervisorsReprovision, fleetMaintenanceAcknowledge, fleetMaintenanceHold, fleetMaintenanceRelease, fleetMaintenanceRunsGet, fleetMaintenanceRunsList, fleetMaintenanceRunsStop, fleetMaintenanceSchedulesCreate, fleetMaintenanceSchedulesDelete, fleetMaintenanceSchedulesList, fleetMaintenanceSchedulesUpdate, fleetMaintenanceStrikesList, fleetTasksCreate, fleetTasksLogs, invitationsAccept, invitationsPreview, ipamAddressesCreate, ipamAddressesDelete, ipamAddressesUpdate, ipamBlocksCreate, ipamBlocksDelete, ipamBlocksUpdate, ipamNetworksCreate, ipamNetworksDelete, ipamNetworksList, ipamNetworksSetClusters, ipamNetworksUpdate, meChangePassword, meDeleteAccount, meGet, meOrgsList, meSoleOwnerships, meUpdate, type Options, orgDelete, orgInvitationsCreate, orgInvitationsList, orgInvitationsRevoke, orgMembersList, orgMembersRemove, orgMembersUpdateRole, orgPoliciesClear, orgPoliciesImpact, orgPoliciesList, orgPoliciesSet, platformAccessRulesCreate, platformAccessRulesDelete, platformAccessRulesList, platformAccessRulesUpdate, platformFlagClear, platformFlagOverrides, platformFlagSet, platformFlagsList, platformOrganizationsList, platformOrgFlagClear, platformOrgFlagSet, platformPoliciesClear, platformPoliciesImpact, platformPoliciesList, platformPoliciesSet, sshKeysList, sshKeysMint, sshKeysRevoke, versionGet } from '../sdk.gen';
+import type { AdminImpersonateEndData, AdminImpersonateEndError, AdminImpersonateEndResponse, AdminImpersonateStartData, AdminImpersonateStartError, AdminImpersonateStartResponse, ApiKeysCreateData, ApiKeysCreateError, ApiKeysCreateResponse, ApiKeysListData, ApiKeysListError, ApiKeysListResponse, ApiKeysRevokeData, ApiKeysRevokeError, ApiKeysRevokeResponse, AuditEventsListData, AuditEventsListError, AuditEventsListResponse, AuthForgotPasswordData, AuthForgotPasswordError, AuthForgotPasswordResponse, AuthLoginData, AuthLoginError, AuthLoginResponse, AuthLogoutData, AuthLogoutError, AuthLogoutResponse, AuthMfaVerifyData, AuthMfaVerifyError, AuthMfaVerifyResponse, AuthPasskeyLoginBeginData, AuthPasskeyLoginBeginError, AuthPasskeyLoginBeginResponse, AuthPasskeyLoginFinishData, AuthPasskeyLoginFinishError, AuthPasskeyLoginFinishResponse, AuthPasskeyRegisterBeginData, AuthPasskeyRegisterBeginError, AuthPasskeyRegisterBeginResponse, AuthPasskeyRegisterFinishData, AuthPasskeyRegisterFinishError, AuthPasskeyRegisterFinishResponse, AuthPasskeysDeleteData, AuthPasskeysDeleteError, AuthPasskeysDeleteResponse, AuthPasskeysListData, AuthPasskeysListError, AuthPasskeysListResponse, AuthRefreshData, AuthRefreshError, AuthRefreshResponse, AuthRegisterData, AuthRegisterError, AuthRegisterResponse, AuthResendVerificationData, AuthResendVerificationError, AuthResendVerificationResponse, AuthResetPasswordData, AuthResetPasswordError, AuthResetPasswordResponse, AuthSocialCallbackData, AuthSocialCallbackError, AuthSocialCallbackResponse, AuthSocialStartData, AuthSocialStartError, AuthSocialStartResponse, AuthTotpConfirmData, AuthTotpConfirmError, AuthTotpConfirmResponse, AuthTotpDisableData, AuthTotpDisableError, AuthTotpDisableResponse, AuthTotpSetupData, AuthTotpSetupError, AuthTotpSetupResponse, AuthVerifyEmailData, AuthVerifyEmailError, AuthVerifyEmailResponse, DhcpDisableData, DhcpDisableError, DhcpDisableResponse, DhcpServeBlockData, DhcpServeBlockError, DhcpServeBlockResponse, DhcpSetData, DhcpSetError, DhcpSetResponse, DhcpSetServersData, DhcpSetServersError, DhcpSetServersResponse, DhcpStopServingBlockData, DhcpStopServingBlockError, DhcpStopServingBlockResponse, EstatesCreateData, EstatesCreateError, EstatesCreateResponse, EstatesDeleteData, EstatesDeleteError, EstatesDeleteResponse, EstatesGetData, EstatesGetError, EstatesGetResponse, EstatesListData, EstatesListError, EstatesListResponse, EstatesRotateCredentialData, EstatesRotateCredentialError, EstatesRotateCredentialResponse, FirewallBindingsCreateData, FirewallBindingsCreateError, FirewallBindingsCreateResponse, FirewallBindingsDeleteData, FirewallBindingsDeleteError, FirewallBindingsDeleteResponse, FirewallBindingsListData, FirewallBindingsListError, FirewallBindingsListResponse, FirewallBindingsUpdateData, FirewallBindingsUpdateError, FirewallBindingsUpdateResponse, FirewallPreviewData, FirewallPreviewError, FirewallPreviewResponse, FirewallPublishData, FirewallPublishError, FirewallPublishResponse, FirewallRevertData, FirewallRevertError, FirewallRevertResponse, FirewallRulesCreateData, FirewallRulesCreateError, FirewallRulesCreateResponse, FirewallRulesDeleteData, FirewallRulesDeleteError, FirewallRulesDeleteResponse, FirewallRulesetsCreateData, FirewallRulesetsCreateError, FirewallRulesetsCreateResponse, FirewallRulesetsDeleteData, FirewallRulesetsDeleteError, FirewallRulesetsDeleteResponse, FirewallRulesetsListData, FirewallRulesetsListError, FirewallRulesetsListResponse, FirewallRulesetsUpdateData, FirewallRulesetsUpdateError, FirewallRulesetsUpdateResponse, FirewallRulesListData, FirewallRulesListError, FirewallRulesListResponse, FirewallRulesUpdateData, FirewallRulesUpdateError, FirewallRulesUpdateResponse, FirewallSetElementsAddData, FirewallSetElementsAddError, FirewallSetElementsAddResponse, FirewallSetElementsDeleteData, FirewallSetElementsDeleteError, FirewallSetElementsDeleteResponse, FirewallSetElementsListData, FirewallSetElementsListError, FirewallSetElementsListResponse, FirewallSetsCreateData, FirewallSetsCreateError, FirewallSetsCreateResponse, FirewallSetsDeleteData, FirewallSetsDeleteError, FirewallSetsDeleteResponse, FirewallSetsListData, FirewallSetsListError, FirewallSetsListResponse, FirewallSetsUpdateData, FirewallSetsUpdateError, FirewallSetsUpdateResponse, FirewallSnapshotBodyData, FirewallSnapshotBodyError, FirewallSnapshotBodyResponse, FirewallSnapshotsListData, FirewallSnapshotsListError, FirewallSnapshotsListResponse, FlagsListData, FlagsListError, FlagsListResponse, FlagsPublicData, FlagsPublicError, FlagsPublicResponse, FleetActivityListData, FleetActivityListError, FleetActivityListResponse, FleetAgentUpgradeData, FleetAgentUpgradeError, FleetAgentUpgradeResponse, FleetBeeAgentBinaryData, FleetBeeAgentBinaryError, FleetBeeAgentBinaryResponse, FleetBeeAgentDistData, FleetBeeAgentDistError, FleetBeeAgentDistResponse, FleetBeeAppendLogsData, FleetBeeAppendLogsError, FleetBeeAppendLogsResponse, FleetBeeDhcpData, FleetBeeDhcpError, FleetBeeDhcpHaCertData, FleetBeeDhcpHaCertError, FleetBeeDhcpHaCertResponse, FleetBeeDhcpLeasesData, FleetBeeDhcpLeasesError, FleetBeeDhcpLeasesResponse, FleetBeeDhcpResponse, FleetBeeEnrolData, FleetBeeEnrolError, FleetBeeEnrolResponse, FleetBeeFirewallData, FleetBeeFirewallError, FleetBeeFirewallResponse, FleetBeeHeartbeatData, FleetBeeHeartbeatError, FleetBeeHeartbeatResponse, FleetBeeMembershipData, FleetBeeMembershipError, FleetBeeMembershipResponse, FleetBeeReportTaskData, FleetBeeReportTaskError, FleetBeeReportTaskResponse, FleetBeesDeleteData, FleetBeesDeleteError, FleetBeesDeleteResponse, FleetBeesListData, FleetBeesListError, FleetBeesListResponse, FleetEnrolmentTokensMintData, FleetEnrolmentTokensMintError, FleetEnrolmentTokensMintResponse, FleetHivesCreateData, FleetHivesCreateError, FleetHivesCreateResponse, FleetHivesDeleteData, FleetHivesDeleteError, FleetHivesDeleteResponse, FleetHivesListData, FleetHivesListError, FleetHivesListResponse, FleetHivesSyncData, FleetHivesSyncError, FleetHivesSyncResponse, FleetHivesUpdateData, FleetHivesUpdateError, FleetHivesUpdateResponse, FleetHostsArriveData, FleetHostsArriveError, FleetHostsArriveResponse, FleetHostsBootstrapData, FleetHostsBootstrapError, FleetHostsBootstrapResponse, FleetHostsFleetlessData, FleetHostsFleetlessError, FleetHostsFleetlessResponse, FleetHypervisorsCordonData, FleetHypervisorsCordonError, FleetHypervisorsCordonResponse, FleetHypervisorsDeclareData, FleetHypervisorsDeclareError, FleetHypervisorsDeclareResponse, FleetHypervisorsDepartData, FleetHypervisorsDepartError, FleetHypervisorsDepartResponse, FleetHypervisorsDisarmData, FleetHypervisorsDisarmError, FleetHypervisorsDisarmResponse, FleetHypervisorsGetData, FleetHypervisorsGetError, FleetHypervisorsGetResponse, FleetHypervisorsListData, FleetHypervisorsListError, FleetHypervisorsListResponse, FleetHypervisorsManagementAddressData, FleetHypervisorsManagementAddressError, FleetHypervisorsManagementAddressResponse, FleetHypervisorsReprovisionData, FleetHypervisorsReprovisionError, FleetHypervisorsReprovisionResponse, FleetMaintenanceAcknowledgeData, FleetMaintenanceAcknowledgeError, FleetMaintenanceAcknowledgeResponse, FleetMaintenanceHoldData, FleetMaintenanceHoldError, FleetMaintenanceHoldResponse, FleetMaintenanceReleaseData, FleetMaintenanceReleaseError, FleetMaintenanceReleaseResponse, FleetMaintenanceRunsGetData, FleetMaintenanceRunsGetError, FleetMaintenanceRunsGetResponse, FleetMaintenanceRunsListData, FleetMaintenanceRunsListError, FleetMaintenanceRunsListResponse, FleetMaintenanceRunsStopData, FleetMaintenanceRunsStopError, FleetMaintenanceRunsStopResponse, FleetMaintenanceSchedulesCreateData, FleetMaintenanceSchedulesCreateError, FleetMaintenanceSchedulesCreateResponse, FleetMaintenanceSchedulesDeleteData, FleetMaintenanceSchedulesDeleteError, FleetMaintenanceSchedulesDeleteResponse, FleetMaintenanceSchedulesListData, FleetMaintenanceSchedulesListError, FleetMaintenanceSchedulesListResponse, FleetMaintenanceSchedulesUpdateData, FleetMaintenanceSchedulesUpdateError, FleetMaintenanceSchedulesUpdateResponse, FleetMaintenanceStrikesListData, FleetMaintenanceStrikesListError, FleetMaintenanceStrikesListResponse, FleetTasksCreateData, FleetTasksCreateError, FleetTasksCreateResponse, FleetTasksLogsData, FleetTasksLogsError, FleetTasksLogsResponse, InvitationsAcceptData, InvitationsAcceptError, InvitationsAcceptResponse, InvitationsPreviewData, InvitationsPreviewError, InvitationsPreviewResponse, IpamAddressesCreateData, IpamAddressesCreateError, IpamAddressesCreateResponse, IpamAddressesDeleteData, IpamAddressesDeleteError, IpamAddressesDeleteResponse, IpamAddressesUpdateData, IpamAddressesUpdateError, IpamAddressesUpdateResponse, IpamBlocksCreateData, IpamBlocksCreateError, IpamBlocksCreateResponse, IpamBlocksDeleteData, IpamBlocksDeleteError, IpamBlocksDeleteResponse, IpamBlocksUpdateData, IpamBlocksUpdateError, IpamBlocksUpdateResponse, IpamNetworksCreateData, IpamNetworksCreateError, IpamNetworksCreateResponse, IpamNetworksDeleteData, IpamNetworksDeleteError, IpamNetworksDeleteResponse, IpamNetworksListData, IpamNetworksListError, IpamNetworksListResponse, IpamNetworksSetClustersData, IpamNetworksSetClustersError, IpamNetworksSetClustersResponse, IpamNetworksUpdateData, IpamNetworksUpdateError, IpamNetworksUpdateResponse, MeChangePasswordData, MeChangePasswordError, MeChangePasswordResponse, MeDeleteAccountData, MeDeleteAccountError, MeDeleteAccountResponse, MeGetData, MeGetError, MeGetResponse, MeOrgsListData, MeOrgsListError, MeOrgsListResponse, MeSoleOwnershipsData, MeSoleOwnershipsError, MeSoleOwnershipsResponse, MeUpdateData, MeUpdateError, MeUpdateResponse, OrgDeleteData, OrgDeleteError, OrgDeleteResponse, OrgInvitationsCreateData, OrgInvitationsCreateError, OrgInvitationsCreateResponse, OrgInvitationsListData, OrgInvitationsListError, OrgInvitationsListResponse, OrgInvitationsRevokeData, OrgInvitationsRevokeError, OrgInvitationsRevokeResponse, OrgMembersListData, OrgMembersListError, OrgMembersListResponse, OrgMembersRemoveData, OrgMembersRemoveError, OrgMembersRemoveResponse, OrgMembersUpdateRoleData, OrgMembersUpdateRoleError, OrgMembersUpdateRoleResponse, OrgPoliciesClearData, OrgPoliciesClearError, OrgPoliciesClearResponse, OrgPoliciesImpactData, OrgPoliciesImpactError, OrgPoliciesImpactResponse, OrgPoliciesListData, OrgPoliciesListError, OrgPoliciesListResponse, OrgPoliciesSetData, OrgPoliciesSetError, OrgPoliciesSetResponse, PlatformAccessRulesCreateData, PlatformAccessRulesCreateError, PlatformAccessRulesCreateResponse, PlatformAccessRulesDeleteData, PlatformAccessRulesDeleteError, PlatformAccessRulesDeleteResponse, PlatformAccessRulesListData, PlatformAccessRulesListError, PlatformAccessRulesListResponse, PlatformAccessRulesUpdateData, PlatformAccessRulesUpdateError, PlatformAccessRulesUpdateResponse, PlatformFlagClearData, PlatformFlagClearError, PlatformFlagClearResponse, PlatformFlagOverridesData, PlatformFlagOverridesError, PlatformFlagOverridesResponse, PlatformFlagSetData, PlatformFlagSetError, PlatformFlagSetResponse, PlatformFlagsListData, PlatformFlagsListError, PlatformFlagsListResponse, PlatformOrganizationsListData, PlatformOrganizationsListError, PlatformOrganizationsListResponse, PlatformOrgFlagClearData, PlatformOrgFlagClearError, PlatformOrgFlagClearResponse, PlatformOrgFlagSetData, PlatformOrgFlagSetError, PlatformOrgFlagSetResponse, PlatformPoliciesClearData, PlatformPoliciesClearError, PlatformPoliciesClearResponse, PlatformPoliciesImpactData, PlatformPoliciesImpactError, PlatformPoliciesImpactResponse, PlatformPoliciesListData, PlatformPoliciesListError, PlatformPoliciesListResponse, PlatformPoliciesSetData, PlatformPoliciesSetError, PlatformPoliciesSetResponse, SshKeysListData, SshKeysListError, SshKeysListResponse, SshKeysMintData, SshKeysMintError, SshKeysMintResponse, SshKeysRevokeData, SshKeysRevokeError, SshKeysRevokeResponse, VersionGetData, VersionGetError, VersionGetResponse } from '../types.gen';
 
 /**
  * Begin impersonating a user
@@ -75,6 +75,64 @@ const createQueryKey = <TOptions extends Options>(id: string, options?: TOptions
         params.query = options.query;
     }
     return [params];
+};
+
+export const fleetBeeDhcpQueryKey = (options?: Options<FleetBeeDhcpData>) => createQueryKey('fleetBeeDhcp', options);
+
+/**
+ * Fetch what this host should serve with DHCP
+ *
+ * The network is the one this host's own DHCP server row names; there is no way to ask about another. Structured rather than a rendered Kea config, so the agent keeps host details local.
+ */
+export const fleetBeeDhcpOptions = (options?: Options<FleetBeeDhcpData>) => queryOptions<FleetBeeDhcpResponse, FleetBeeDhcpError, FleetBeeDhcpResponse, ReturnType<typeof fleetBeeDhcpQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await fleetBeeDhcp({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: fleetBeeDhcpQueryKey(options)
+});
+
+/**
+ * Report this host's Kea HA certificate
+ *
+ * Stored on this host's own DHCP server row and handed to its partner to pin. A self-signed ECDSA P-256 certificate, valid now, alone in its PEM. The key never leaves the host.
+ */
+export const fleetBeeDhcpHaCertMutation = (options?: Partial<Options<FleetBeeDhcpHaCertData>>): UseMutationOptions<FleetBeeDhcpHaCertResponse, FleetBeeDhcpHaCertError, Options<FleetBeeDhcpHaCertData>> => {
+    const mutationOptions: UseMutationOptions<FleetBeeDhcpHaCertResponse, FleetBeeDhcpHaCertError, Options<FleetBeeDhcpHaCertData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await fleetBeeDhcpHaCert({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Report the leases this host's Kea holds
+ *
+ * Accepted only from one of the network's DHCP servers, and only for addresses inside the blocks it serves. The agent reports only while its own Kea is serving. The report replaces the network's leases.
+ */
+export const fleetBeeDhcpLeasesMutation = (options?: Partial<Options<FleetBeeDhcpLeasesData>>): UseMutationOptions<FleetBeeDhcpLeasesResponse, FleetBeeDhcpLeasesError, Options<FleetBeeDhcpLeasesData>> => {
+    const mutationOptions: UseMutationOptions<FleetBeeDhcpLeasesResponse, FleetBeeDhcpLeasesError, Options<FleetBeeDhcpLeasesData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await fleetBeeDhcpLeases({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
 };
 
 export const fleetBeeAgentDistQueryKey = (options?: Options<FleetBeeAgentDistData>) => createQueryKey('fleetBeeAgentDist', options);
@@ -766,6 +824,101 @@ export const authSocialStartMutation = (options?: Partial<Options<AuthSocialStar
     const mutationOptions: UseMutationOptions<AuthSocialStartResponse, AuthSocialStartError, Options<AuthSocialStartData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await authSocialStart({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Stop serving a block with DHCP
+ *
+ * Refused while any address in it is a DHCP address. The block and its record stay.
+ */
+export const dhcpStopServingBlockMutation = (options?: Partial<Options<DhcpStopServingBlockData>>): UseMutationOptions<DhcpStopServingBlockResponse, DhcpStopServingBlockError, Options<DhcpStopServingBlockData>> => {
+    const mutationOptions: UseMutationOptions<DhcpStopServingBlockResponse, DhcpStopServingBlockError, Options<DhcpStopServingBlockData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await dhcpStopServingBlock({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Serve a block with DHCP, or change how
+ *
+ * All of its DHCP settings and pools, every time.
+ */
+export const dhcpServeBlockMutation = (options?: Partial<Options<DhcpServeBlockData>>): UseMutationOptions<DhcpServeBlockResponse, DhcpServeBlockError, Options<DhcpServeBlockData>> => {
+    const mutationOptions: UseMutationOptions<DhcpServeBlockResponse, DhcpServeBlockError, Options<DhcpServeBlockData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await dhcpServeBlock({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Turn DHCP off for a network
+ *
+ * Refused while a server is assigned or a block is served. The record of the addresses stays.
+ */
+export const dhcpDisableMutation = (options?: Partial<Options<DhcpDisableData>>): UseMutationOptions<DhcpDisableResponse, DhcpDisableError, Options<DhcpDisableData>> => {
+    const mutationOptions: UseMutationOptions<DhcpDisableResponse, DhcpDisableError, Options<DhcpDisableData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await dhcpDisable({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Turn DHCP on for a network, or change its settings
+ *
+ * All of its settings, every time.
+ */
+export const dhcpSetMutation = (options?: Partial<Options<DhcpSetData>>): UseMutationOptions<DhcpSetResponse, DhcpSetError, Options<DhcpSetData>> => {
+    const mutationOptions: UseMutationOptions<DhcpSetResponse, DhcpSetError, Options<DhcpSetData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await dhcpSet({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Set which hypervisors run DHCP
+ *
+ * One is a single server; two are a hot-standby pair.
+ */
+export const dhcpSetServersMutation = (options?: Partial<Options<DhcpSetServersData>>): UseMutationOptions<DhcpSetServersResponse, DhcpSetServersError, Options<DhcpSetServersData>> => {
+    const mutationOptions: UseMutationOptions<DhcpSetServersResponse, DhcpSetServersError, Options<DhcpSetServersData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await dhcpSetServers({
                 ...options,
                 ...fnOptions,
                 throwOnError: true
@@ -1832,6 +1985,63 @@ export const fleetMaintenanceAcknowledgeMutation = (options?: Partial<Options<Fl
 };
 
 /**
+ * Return a hypervisor to automated maintenance
+ *
+ * Releases a maintenance hold: the next window that covers this host includes it again. Refused with 409 when the host is not on hold.
+ */
+export const fleetMaintenanceReleaseMutation = (options?: Partial<Options<FleetMaintenanceReleaseData>>): UseMutationOptions<FleetMaintenanceReleaseResponse, FleetMaintenanceReleaseError, Options<FleetMaintenanceReleaseData>> => {
+    const mutationOptions: UseMutationOptions<FleetMaintenanceReleaseResponse, FleetMaintenanceReleaseError, Options<FleetMaintenanceReleaseData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await fleetMaintenanceRelease({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Exclude a hypervisor from automated maintenance
+ *
+ * Every maintenance window skips this host, with the reason, until the hold is released, and it is never chosen as a drain target for another node's guests. A node already being upgraded when the hold is placed is allowed to finish. A manual upgrade is not blocked. Holding a held host replaces the reason and keeps the original time.
+ */
+export const fleetMaintenanceHoldMutation = (options?: Partial<Options<FleetMaintenanceHoldData>>): UseMutationOptions<FleetMaintenanceHoldResponse, FleetMaintenanceHoldError, Options<FleetMaintenanceHoldData>> => {
+    const mutationOptions: UseMutationOptions<FleetMaintenanceHoldResponse, FleetMaintenanceHoldError, Options<FleetMaintenanceHoldData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await fleetMaintenanceHold({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Set where the control plane SSHes a hypervisor
+ *
+ * An override for when neither the recorded address nor any address the machine's agent reports is reachable from the control plane (NAT, a separate management network). Tried first for onboarding, cluster create/join and departure. Empty clears it.
+ */
+export const fleetHypervisorsManagementAddressMutation = (options?: Partial<Options<FleetHypervisorsManagementAddressData>>): UseMutationOptions<FleetHypervisorsManagementAddressResponse, FleetHypervisorsManagementAddressError, Options<FleetHypervisorsManagementAddressData>> => {
+    const mutationOptions: UseMutationOptions<FleetHypervisorsManagementAddressResponse, FleetHypervisorsManagementAddressError, Options<FleetHypervisorsManagementAddressData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await fleetHypervisorsManagementAddress({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
  * Redrive a machine's onboarding
  *
  * Sets provisioning_state back to `pending` and clears the attempt count. This RECORDS INTENT; it does not queue a job. Onboarding is self-scheduling — a ticker claims pending rows under a lease — so there is nothing to enqueue and nothing that has to be running for the request to be meaningful.
@@ -1874,6 +2084,58 @@ export const fleetMaintenanceRunsListOptions = (options?: Options<FleetMaintenan
         return data;
     },
     queryKey: fleetMaintenanceRunsListQueryKey(options)
+});
+
+export const fleetMaintenanceRunsListInfiniteQueryKey = (options?: Options<FleetMaintenanceRunsListData>): QueryKey<Options<FleetMaintenanceRunsListData>> => createQueryKey('fleetMaintenanceRunsList', options, true);
+
+/**
+ * List recent maintenance runs
+ *
+ * Newest first, with every node's turn: what happened, and why a node was skipped, failed or left cordoned.
+ */
+export const fleetMaintenanceRunsListInfiniteOptions = (options?: Options<FleetMaintenanceRunsListData>) => {
+    const opts = infiniteQueryOptions<FleetMaintenanceRunsListResponse, FleetMaintenanceRunsListError, InfiniteData<FleetMaintenanceRunsListResponse>, QueryKey<Options<FleetMaintenanceRunsListData>>, string | Pick<QueryKey<Options<FleetMaintenanceRunsListData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<FleetMaintenanceRunsListData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    before: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await fleetMaintenanceRunsList({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: fleetMaintenanceRunsListInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+export const fleetMaintenanceRunsGetQueryKey = (options: Options<FleetMaintenanceRunsGetData>) => createQueryKey('fleetMaintenanceRunsGet', options);
+
+/**
+ * Get one maintenance run
+ *
+ * The run with every node's turn: status, step, reason, task and timings.
+ */
+export const fleetMaintenanceRunsGetOptions = (options: Options<FleetMaintenanceRunsGetData>) => queryOptions<FleetMaintenanceRunsGetResponse, FleetMaintenanceRunsGetError, FleetMaintenanceRunsGetResponse, ReturnType<typeof fleetMaintenanceRunsGetQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await fleetMaintenanceRunsGet({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: fleetMaintenanceRunsGetQueryKey(options)
 });
 
 /**
@@ -2120,6 +2382,212 @@ export const orgInvitationsRevokeMutation = (options?: Partial<Options<OrgInvita
     const mutationOptions: UseMutationOptions<OrgInvitationsRevokeResponse, OrgInvitationsRevokeError, Options<OrgInvitationsRevokeData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await orgInvitationsRevoke({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Free an address
+ *
+ * Refused while a DHCP address is marked in use.
+ */
+export const ipamAddressesDeleteMutation = (options?: Partial<Options<IpamAddressesDeleteData>>): UseMutationOptions<IpamAddressesDeleteResponse, IpamAddressesDeleteError, Options<IpamAddressesDeleteData>> => {
+    const mutationOptions: UseMutationOptions<IpamAddressesDeleteResponse, IpamAddressesDeleteError, Options<IpamAddressesDeleteData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await ipamAddressesDelete({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Change what an address is used for
+ */
+export const ipamAddressesUpdateMutation = (options?: Partial<Options<IpamAddressesUpdateData>>): UseMutationOptions<IpamAddressesUpdateResponse, IpamAddressesUpdateError, Options<IpamAddressesUpdateData>> => {
+    const mutationOptions: UseMutationOptions<IpamAddressesUpdateResponse, IpamAddressesUpdateError, Options<IpamAddressesUpdateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await ipamAddressesUpdate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Remove a block from a network
+ *
+ * Refused while any DHCP address in it is marked in use.
+ */
+export const ipamBlocksDeleteMutation = (options?: Partial<Options<IpamBlocksDeleteData>>): UseMutationOptions<IpamBlocksDeleteResponse, IpamBlocksDeleteError, Options<IpamBlocksDeleteData>> => {
+    const mutationOptions: UseMutationOptions<IpamBlocksDeleteResponse, IpamBlocksDeleteError, Options<IpamBlocksDeleteData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await ipamBlocksDelete({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Change a block's gateway and description
+ *
+ * The block itself cannot change: what is recorded in it belongs to the addresses it has now.
+ */
+export const ipamBlocksUpdateMutation = (options?: Partial<Options<IpamBlocksUpdateData>>): UseMutationOptions<IpamBlocksUpdateResponse, IpamBlocksUpdateError, Options<IpamBlocksUpdateData>> => {
+    const mutationOptions: UseMutationOptions<IpamBlocksUpdateResponse, IpamBlocksUpdateError, Options<IpamBlocksUpdateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await ipamBlocksUpdate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Record addresses
+ *
+ * A range records every address in it, each DHCP one with a MAC generated from the network's prefix.
+ */
+export const ipamAddressesCreateMutation = (options?: Partial<Options<IpamAddressesCreateData>>): UseMutationOptions<IpamAddressesCreateResponse, IpamAddressesCreateError, Options<IpamAddressesCreateData>> => {
+    const mutationOptions: UseMutationOptions<IpamAddressesCreateResponse, IpamAddressesCreateError, Options<IpamAddressesCreateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await ipamAddressesCreate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const ipamNetworksListQueryKey = (options?: Options<IpamNetworksListData>) => createQueryKey('ipamNetworksList', options);
+
+/**
+ * List IP networks
+ *
+ * Each is one layer-2 segment, with the public blocks routed to it and what each address is used for.
+ */
+export const ipamNetworksListOptions = (options?: Options<IpamNetworksListData>) => queryOptions<IpamNetworksListResponse, IpamNetworksListError, IpamNetworksListResponse, ReturnType<typeof ipamNetworksListQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await ipamNetworksList({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: ipamNetworksListQueryKey(options)
+});
+
+/**
+ * Create an IP network
+ */
+export const ipamNetworksCreateMutation = (options?: Partial<Options<IpamNetworksCreateData>>): UseMutationOptions<IpamNetworksCreateResponse, IpamNetworksCreateError, Options<IpamNetworksCreateData>> => {
+    const mutationOptions: UseMutationOptions<IpamNetworksCreateResponse, IpamNetworksCreateError, Options<IpamNetworksCreateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await ipamNetworksCreate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Delete an IP network
+ *
+ * Refused while a DHCP server is assigned.
+ */
+export const ipamNetworksDeleteMutation = (options?: Partial<Options<IpamNetworksDeleteData>>): UseMutationOptions<IpamNetworksDeleteResponse, IpamNetworksDeleteError, Options<IpamNetworksDeleteData>> => {
+    const mutationOptions: UseMutationOptions<IpamNetworksDeleteResponse, IpamNetworksDeleteError, Options<IpamNetworksDeleteData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await ipamNetworksDelete({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Change an IP network's settings
+ *
+ * All of its settings, every time. Its blocks, clusters and DHCP are left alone.
+ */
+export const ipamNetworksUpdateMutation = (options?: Partial<Options<IpamNetworksUpdateData>>): UseMutationOptions<IpamNetworksUpdateResponse, IpamNetworksUpdateError, Options<IpamNetworksUpdateData>> => {
+    const mutationOptions: UseMutationOptions<IpamNetworksUpdateResponse, IpamNetworksUpdateError, Options<IpamNetworksUpdateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await ipamNetworksUpdate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Add a public block to a network
+ *
+ * Recorded only. Serve it with DHCP separately.
+ */
+export const ipamBlocksCreateMutation = (options?: Partial<Options<IpamBlocksCreateData>>): UseMutationOptions<IpamBlocksCreateResponse, IpamBlocksCreateError, Options<IpamBlocksCreateData>> => {
+    const mutationOptions: UseMutationOptions<IpamBlocksCreateResponse, IpamBlocksCreateError, Options<IpamBlocksCreateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await ipamBlocksCreate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Set which clusters are on a network
+ *
+ * Clusters sharing a fabric attach to one network, and share its addresses and DHCP servers.
+ */
+export const ipamNetworksSetClustersMutation = (options?: Partial<Options<IpamNetworksSetClustersData>>): UseMutationOptions<IpamNetworksSetClustersResponse, IpamNetworksSetClustersError, Options<IpamNetworksSetClustersData>> => {
+    const mutationOptions: UseMutationOptions<IpamNetworksSetClustersResponse, IpamNetworksSetClustersError, Options<IpamNetworksSetClustersData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await ipamNetworksSetClusters({
                 ...options,
                 ...fnOptions,
                 throwOnError: true
@@ -2796,3 +3264,23 @@ export const sshKeysRevokeMutation = (options?: Partial<Options<SshKeysRevokeDat
     };
     return mutationOptions;
 };
+
+export const versionGetQueryKey = (options?: Options<VersionGetData>) => createQueryKey('versionGet', options);
+
+/**
+ * Get the server version
+ *
+ * The build stamp of the running control plane: version, commit and build date.
+ */
+export const versionGetOptions = (options?: Options<VersionGetData>) => queryOptions<VersionGetResponse, VersionGetError, VersionGetResponse, ReturnType<typeof versionGetQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await versionGet({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: versionGetQueryKey(options)
+});

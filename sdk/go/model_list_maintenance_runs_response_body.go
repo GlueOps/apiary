@@ -12,6 +12,7 @@ package apiary
 
 import (
 	"encoding/json"
+	"time"
 	"bytes"
 	"fmt"
 )
@@ -23,6 +24,7 @@ var _ MappedNullable = &ListMaintenanceRunsResponseBody{}
 type ListMaintenanceRunsResponseBody struct {
 	// A URL to the JSON Schema for this object.
 	Schema *string `json:"$schema,omitempty"`
+	NextBefore *time.Time `json:"next_before,omitempty"`
 	Runs []MaintenanceRunView `json:"runs"`
 }
 
@@ -78,6 +80,38 @@ func (o *ListMaintenanceRunsResponseBody) SetSchema(v string) {
 	o.Schema = &v
 }
 
+// GetNextBefore returns the NextBefore field value if set, zero value otherwise.
+func (o *ListMaintenanceRunsResponseBody) GetNextBefore() time.Time {
+	if o == nil || IsNil(o.NextBefore) {
+		var ret time.Time
+		return ret
+	}
+	return *o.NextBefore
+}
+
+// GetNextBeforeOk returns a tuple with the NextBefore field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *ListMaintenanceRunsResponseBody) GetNextBeforeOk() (*time.Time, bool) {
+	if o == nil || IsNil(o.NextBefore) {
+		return nil, false
+	}
+	return o.NextBefore, true
+}
+
+// HasNextBefore returns a boolean if a field has been set.
+func (o *ListMaintenanceRunsResponseBody) HasNextBefore() bool {
+	if o != nil && !IsNil(o.NextBefore) {
+		return true
+	}
+
+	return false
+}
+
+// SetNextBefore gets a reference to the given time.Time and assigns it to the NextBefore field.
+func (o *ListMaintenanceRunsResponseBody) SetNextBefore(v time.Time) {
+	o.NextBefore = &v
+}
+
 // GetRuns returns the Runs field value
 // If the value is explicit nil, the zero value for []MaintenanceRunView will be returned
 func (o *ListMaintenanceRunsResponseBody) GetRuns() []MaintenanceRunView {
@@ -116,6 +150,9 @@ func (o ListMaintenanceRunsResponseBody) ToMap() (map[string]interface{}, error)
 	toSerialize := map[string]interface{}{}
 	if !IsNil(o.Schema) {
 		toSerialize["$schema"] = o.Schema
+	}
+	if !IsNil(o.NextBefore) {
+		toSerialize["next_before"] = o.NextBefore
 	}
 	if o.Runs != nil {
 		toSerialize["runs"] = o.Runs

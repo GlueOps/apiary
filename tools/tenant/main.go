@@ -49,6 +49,18 @@ func main() {
 		&tenant.MaintenanceSchedule{},
 		&tenant.MaintenanceRun{},
 		&tenant.MaintenanceRunNode{},
+
+		// IP addresses, and DHCP on them. After Hive and Hypervisor, which they
+		// attach to.
+		&tenant.IPNetwork{},
+		&tenant.IPNetworkCluster{},
+		&tenant.IPBlock{},
+		&tenant.IPAddress{},
+		&tenant.DHCPService{},
+		&tenant.DHCPServer{},
+		&tenant.DHCPSubnet{},
+		&tenant.DHCPPool{},
+		&tenant.DHCPLease{},
 	)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "failed to load gorm schema: %v\n", err)

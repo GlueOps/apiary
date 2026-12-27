@@ -115,7 +115,9 @@ type OnboardInput struct {
 	HypervisorID uuid.UUID
 
 	Address string
-	User    string
+	// SSHAddresses: see OnboardHypervisorArgs.SSHAddresses.
+	SSHAddresses string
+	User         string
 	// MachineID is how the resulting MACHINE record is recognised, and how
 	// onboarding knows which agent's heartbeat proves success. Raw here; the
 	// column holds its digest.
@@ -171,7 +173,11 @@ func Onboard(ctx context.Context, d OnboardDeps, in OnboardInput) error {
 	if user == "" {
 		user = "root"
 	}
-	runner, err := d.NewRunner(in.Address, user, priv)
+	target := in.Address
+	if in.SSHAddresses != "" {
+		target = in.SSHAddresses
+	}
+	runner, err := d.NewRunner(target, user, priv)
 	if err != nil {
 		return fmt.Errorf("onboard: runner: %w", err)
 	}

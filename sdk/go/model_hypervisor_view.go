@@ -44,11 +44,18 @@ type HypervisorView struct {
 	// Empty when the last attempt succeeded — cleared rather than left, since a stale failure sends an operator to investigate something already fixed.
 	LastOperationError *string `json:"last_operation_error,omitempty"`
 	LastSyncedAt *time.Time `json:"last_synced_at,omitempty"`
+	// Set while this host is excluded from automated maintenance: every window skips it and it never receives drained guests. A manual upgrade still works.
+	MaintenanceHoldAt *time.Time `json:"maintenance_hold_at,omitempty"`
+	// The user who placed the hold.
+	MaintenanceHoldBy *string `json:"maintenance_hold_by,omitempty"`
+	MaintenanceHoldReason *string `json:"maintenance_hold_reason,omitempty"`
+	ManagementAddress *string `json:"management_address,omitempty"`
 	// The provider's node name, not a hostname we chose. Absent until this machine joins a cluster.
 	Name *string `json:"name,omitempty"`
 	ObservationStale bool `json:"observation_stale"`
 	// Allocated to guests, as the provider reports it.
 	Observed CapacityView `json:"observed"`
+	ObservedAddresses []string `json:"observed_addresses,omitempty"`
 	// Guests the provider reports, STOPPED ONES INCLUDED. A stopped guest blocks a cluster join exactly as a running one does.
 	ObservedGuests int64 `json:"observed_guests"`
 	// How many onboarding runs this machine has cost. Capped; a machine at the cap needs an explicit redrive.
@@ -535,6 +542,134 @@ func (o *HypervisorView) SetLastSyncedAt(v time.Time) {
 	o.LastSyncedAt = &v
 }
 
+// GetMaintenanceHoldAt returns the MaintenanceHoldAt field value if set, zero value otherwise.
+func (o *HypervisorView) GetMaintenanceHoldAt() time.Time {
+	if o == nil || IsNil(o.MaintenanceHoldAt) {
+		var ret time.Time
+		return ret
+	}
+	return *o.MaintenanceHoldAt
+}
+
+// GetMaintenanceHoldAtOk returns a tuple with the MaintenanceHoldAt field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *HypervisorView) GetMaintenanceHoldAtOk() (*time.Time, bool) {
+	if o == nil || IsNil(o.MaintenanceHoldAt) {
+		return nil, false
+	}
+	return o.MaintenanceHoldAt, true
+}
+
+// HasMaintenanceHoldAt returns a boolean if a field has been set.
+func (o *HypervisorView) HasMaintenanceHoldAt() bool {
+	if o != nil && !IsNil(o.MaintenanceHoldAt) {
+		return true
+	}
+
+	return false
+}
+
+// SetMaintenanceHoldAt gets a reference to the given time.Time and assigns it to the MaintenanceHoldAt field.
+func (o *HypervisorView) SetMaintenanceHoldAt(v time.Time) {
+	o.MaintenanceHoldAt = &v
+}
+
+// GetMaintenanceHoldBy returns the MaintenanceHoldBy field value if set, zero value otherwise.
+func (o *HypervisorView) GetMaintenanceHoldBy() string {
+	if o == nil || IsNil(o.MaintenanceHoldBy) {
+		var ret string
+		return ret
+	}
+	return *o.MaintenanceHoldBy
+}
+
+// GetMaintenanceHoldByOk returns a tuple with the MaintenanceHoldBy field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *HypervisorView) GetMaintenanceHoldByOk() (*string, bool) {
+	if o == nil || IsNil(o.MaintenanceHoldBy) {
+		return nil, false
+	}
+	return o.MaintenanceHoldBy, true
+}
+
+// HasMaintenanceHoldBy returns a boolean if a field has been set.
+func (o *HypervisorView) HasMaintenanceHoldBy() bool {
+	if o != nil && !IsNil(o.MaintenanceHoldBy) {
+		return true
+	}
+
+	return false
+}
+
+// SetMaintenanceHoldBy gets a reference to the given string and assigns it to the MaintenanceHoldBy field.
+func (o *HypervisorView) SetMaintenanceHoldBy(v string) {
+	o.MaintenanceHoldBy = &v
+}
+
+// GetMaintenanceHoldReason returns the MaintenanceHoldReason field value if set, zero value otherwise.
+func (o *HypervisorView) GetMaintenanceHoldReason() string {
+	if o == nil || IsNil(o.MaintenanceHoldReason) {
+		var ret string
+		return ret
+	}
+	return *o.MaintenanceHoldReason
+}
+
+// GetMaintenanceHoldReasonOk returns a tuple with the MaintenanceHoldReason field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *HypervisorView) GetMaintenanceHoldReasonOk() (*string, bool) {
+	if o == nil || IsNil(o.MaintenanceHoldReason) {
+		return nil, false
+	}
+	return o.MaintenanceHoldReason, true
+}
+
+// HasMaintenanceHoldReason returns a boolean if a field has been set.
+func (o *HypervisorView) HasMaintenanceHoldReason() bool {
+	if o != nil && !IsNil(o.MaintenanceHoldReason) {
+		return true
+	}
+
+	return false
+}
+
+// SetMaintenanceHoldReason gets a reference to the given string and assigns it to the MaintenanceHoldReason field.
+func (o *HypervisorView) SetMaintenanceHoldReason(v string) {
+	o.MaintenanceHoldReason = &v
+}
+
+// GetManagementAddress returns the ManagementAddress field value if set, zero value otherwise.
+func (o *HypervisorView) GetManagementAddress() string {
+	if o == nil || IsNil(o.ManagementAddress) {
+		var ret string
+		return ret
+	}
+	return *o.ManagementAddress
+}
+
+// GetManagementAddressOk returns a tuple with the ManagementAddress field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *HypervisorView) GetManagementAddressOk() (*string, bool) {
+	if o == nil || IsNil(o.ManagementAddress) {
+		return nil, false
+	}
+	return o.ManagementAddress, true
+}
+
+// HasManagementAddress returns a boolean if a field has been set.
+func (o *HypervisorView) HasManagementAddress() bool {
+	if o != nil && !IsNil(o.ManagementAddress) {
+		return true
+	}
+
+	return false
+}
+
+// SetManagementAddress gets a reference to the given string and assigns it to the ManagementAddress field.
+func (o *HypervisorView) SetManagementAddress(v string) {
+	o.ManagementAddress = &v
+}
+
 // GetName returns the Name field value if set, zero value otherwise.
 func (o *HypervisorView) GetName() string {
 	if o == nil || IsNil(o.Name) {
@@ -613,6 +748,39 @@ func (o *HypervisorView) GetObservedOk() (*CapacityView, bool) {
 // SetObserved sets field value
 func (o *HypervisorView) SetObserved(v CapacityView) {
 	o.Observed = v
+}
+
+// GetObservedAddresses returns the ObservedAddresses field value if set, zero value otherwise (both if not set or set to explicit null).
+func (o *HypervisorView) GetObservedAddresses() []string {
+	if o == nil {
+		var ret []string
+		return ret
+	}
+	return o.ObservedAddresses
+}
+
+// GetObservedAddressesOk returns a tuple with the ObservedAddresses field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *HypervisorView) GetObservedAddressesOk() ([]string, bool) {
+	if o == nil || IsNil(o.ObservedAddresses) {
+		return nil, false
+	}
+	return o.ObservedAddresses, true
+}
+
+// HasObservedAddresses returns a boolean if a field has been set.
+func (o *HypervisorView) HasObservedAddresses() bool {
+	if o != nil && !IsNil(o.ObservedAddresses) {
+		return true
+	}
+
+	return false
+}
+
+// SetObservedAddresses gets a reference to the given []string and assigns it to the ObservedAddresses field.
+func (o *HypervisorView) SetObservedAddresses(v []string) {
+	o.ObservedAddresses = v
 }
 
 // GetObservedGuests returns the ObservedGuests field value
@@ -822,11 +990,26 @@ func (o HypervisorView) ToMap() (map[string]interface{}, error) {
 	if !IsNil(o.LastSyncedAt) {
 		toSerialize["last_synced_at"] = o.LastSyncedAt
 	}
+	if !IsNil(o.MaintenanceHoldAt) {
+		toSerialize["maintenance_hold_at"] = o.MaintenanceHoldAt
+	}
+	if !IsNil(o.MaintenanceHoldBy) {
+		toSerialize["maintenance_hold_by"] = o.MaintenanceHoldBy
+	}
+	if !IsNil(o.MaintenanceHoldReason) {
+		toSerialize["maintenance_hold_reason"] = o.MaintenanceHoldReason
+	}
+	if !IsNil(o.ManagementAddress) {
+		toSerialize["management_address"] = o.ManagementAddress
+	}
 	if !IsNil(o.Name) {
 		toSerialize["name"] = o.Name
 	}
 	toSerialize["observation_stale"] = o.ObservationStale
 	toSerialize["observed"] = o.Observed
+	if o.ObservedAddresses != nil {
+		toSerialize["observed_addresses"] = o.ObservedAddresses
+	}
 	toSerialize["observed_guests"] = o.ObservedGuests
 	if !IsNil(o.ProvisioningAttempt) {
 		toSerialize["provisioning_attempt"] = o.ProvisioningAttempt

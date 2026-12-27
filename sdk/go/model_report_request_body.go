@@ -25,6 +25,8 @@ type ReportRequestBody struct {
 	Schema *string `json:"$schema,omitempty"`
 	Error *string `json:"error,omitempty"`
 	Phase *string `json:"phase,omitempty"`
+	// A task's structured outcome, for task kinds that have one.
+	Result map[string]*interface{} `json:"result,omitempty"`
 	Status string `json:"status"`
 }
 
@@ -144,6 +146,38 @@ func (o *ReportRequestBody) SetPhase(v string) {
 	o.Phase = &v
 }
 
+// GetResult returns the Result field value if set, zero value otherwise.
+func (o *ReportRequestBody) GetResult() map[string]*interface{} {
+	if o == nil || IsNil(o.Result) {
+		var ret map[string]*interface{}
+		return ret
+	}
+	return o.Result
+}
+
+// GetResultOk returns a tuple with the Result field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *ReportRequestBody) GetResultOk() (map[string]*interface{}, bool) {
+	if o == nil || IsNil(o.Result) {
+		return map[string]*interface{}{}, false
+	}
+	return o.Result, true
+}
+
+// HasResult returns a boolean if a field has been set.
+func (o *ReportRequestBody) HasResult() bool {
+	if o != nil && !IsNil(o.Result) {
+		return true
+	}
+
+	return false
+}
+
+// SetResult gets a reference to the given map[string]*interface{} and assigns it to the Result field.
+func (o *ReportRequestBody) SetResult(v map[string]*interface{}) {
+	o.Result = v
+}
+
 // GetStatus returns the Status field value
 func (o *ReportRequestBody) GetStatus() string {
 	if o == nil {
@@ -186,6 +220,9 @@ func (o ReportRequestBody) ToMap() (map[string]interface{}, error) {
 	}
 	if !IsNil(o.Phase) {
 		toSerialize["phase"] = o.Phase
+	}
+	if !IsNil(o.Result) {
+		toSerialize["result"] = o.Result
 	}
 	toSerialize["status"] = o.Status
 	return toSerialize, nil

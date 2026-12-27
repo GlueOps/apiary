@@ -96,6 +96,7 @@ const (
 	AuditTargetFirewall   = "firewall"
 	AuditTargetEstate     = "estate"
 	AuditTargetFleet      = "fleet"
+	AuditTargetIPNetwork  = "ip_network"
 )
 
 // Actions. Dotted, and named for what an operator did rather than for the
@@ -109,6 +110,7 @@ const (
 	AuditHypervisorBootstrap   = "hypervisor.bootstrap"
 	AuditHypervisorReprovision = "hypervisor.reprovision"
 	AuditHypervisorDeclare     = "hypervisor.declare"
+	AuditHypervisorManagement  = "hypervisor.management_address"
 
 	AuditHiveCreate = "cluster.create"
 	AuditHiveUpdate = "cluster.update"
@@ -123,6 +125,11 @@ const (
 	AuditFirewallPublish = "firewall.publish"
 	AuditFirewallRevert  = "firewall.revert"
 
+	AuditIPNetworkCreate = "ipam.create"
+	AuditIPNetworkUpdate = "ipam.update"
+	AuditIPNetworkDelete = "ipam.delete"
+	AuditDHCPUpdate      = "dhcp.update"
+
 	AuditEstateRotate = "estate.rotate_credential"
 
 	AuditMaintenanceScheduleCreate = "maintenance.schedule_create"
@@ -130,6 +137,8 @@ const (
 	AuditMaintenanceScheduleDelete = "maintenance.schedule_delete"
 	AuditMaintenanceRunStop        = "maintenance.run_stop"
 	AuditMaintenanceAcknowledge    = "maintenance.acknowledge"
+	AuditMaintenanceHold           = "maintenance.hold"
+	AuditMaintenanceRelease        = "maintenance.release"
 	// Written by the run itself, as the system.
 	AuditMaintenanceStart  = "maintenance.run_start"
 	AuditMaintenanceNode   = "maintenance.node_upgrade"

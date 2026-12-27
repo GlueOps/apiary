@@ -25,8 +25,12 @@ func (ProvisionTenantArgs) Kind() string { return "tenant.provision" }
 type OnboardHypervisorArgs struct {
 	OrganizationID string `json:"organization_id"`
 	Address        string `json:"address"`
-	User           string `json:"user,omitempty"`
-	MachineID      string `json:"machine_id"`
+	// SSHAddresses is every address to try, comma-separated (SSHAddresses);
+	// empty means Address alone. Separate from Address, which is also the
+	// machine's recorded identity.
+	SSHAddresses string `json:"ssh_addresses,omitempty"`
+	User         string `json:"user,omitempty"`
+	MachineID    string `json:"machine_id"`
 
 	// HypervisorID names the machine record whose provisioning state this job
 	// concludes, and is what the ticker claimed before enqueuing.

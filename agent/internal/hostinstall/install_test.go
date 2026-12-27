@@ -34,11 +34,11 @@ func capture(files map[string][]byte) writer {
 
 const aUnit = "[Unit]\nDescription=x\n\n[Service]\nExecStart=/usr/local/bin/apiary-agent start\n\n[Install]\nWantedBy=multi-user.target\n"
 
-// TestTheInstallEnablesAndStarts is the behaviour whose absence left a manually
+// TestTheInstallEnablesAndRestarts is the behaviour whose absence left a manually
 // enrolled host unsupervised: enable without start is a host that is silent
 // until someone power-cycles it, start without enable is one that works until it
 // reboots — which is worse, because it looks fine for weeks.
-func TestTheInstallEnablesAndStarts(t *testing.T) {
+func TestTheInstallEnablesAndRestarts(t *testing.T) {
 	t.Parallel()
 
 	r := &fakeRunner{}
@@ -52,9 +52,15 @@ func TestTheInstallEnablesAndStarts(t *testing.T) {
 	if !strings.Contains(joined, "daemon-reload") {
 		t.Fatalf("no daemon-reload in %q: systemd would run the previous unit", joined)
 	}
-	if !strings.Contains(joined, "enable --now") {
-		t.Fatalf("commands were %q, want `enable --now`: enabling alone never starts it, and "+
-			"starting alone does not survive a reboot", joined)
+	if !strings.Contains(joined, "enable "+UnitName) {
+		t.Fatalf("commands were %q, want it enabled: starting alone does not survive a reboot", joined)
+	}
+	// Restart, never `enable --now`: --now does nothing to a unit that is already
+	// running, so an agent re-enrolled in place kept its revoked credential and
+	// 401'd on every heartbeat until someone restarted it by hand.
+	if !strings.Contains(joined, "restart "+UnitName) || strings.Contains(joined, "--now") {
+		t.Fatalf("commands were %q, want `restart`: a running agent only reads its new "+
+			"credential when it starts", joined)
 	}
 	if _, ok := files[UnitPath]; !ok {
 		t.Fatalf("no unit written; wrote %v", keys(files))
@@ -178,12 +184,18 @@ func keys(m map[string][]byte) []string {
 
 // The unit must not sandbox away the agent's primary job.
 //
-// This agent exists to run `apt-get dist-upgrade` on a Proxmox host. Three
+// This agent exists to run `apt-get dist-upgrade` on a Proxmox host. Four
 // directives break that, each failing at the NEXT step so the previous fix looks
 // like progress: without CAP_SETUID apt cannot drop to _apt and `apt-get update`
 // exits 100; ProtectHome makes /root read-only and the proxmox-kernel postinst
 // cannot write /root/.ssh; RestrictNamespaces blocks the unshare(2) that
-// proxmox-boot-sync uses, leaving initramfs-tools unconfigured.
+// proxmox-boot-sync uses, leaving initramfs-tools unconfigured; and
+// RestrictSUIDSGID denies the setuid bit dpkg sets when it unpacks sudo (or any
+// setuid binary), so the package is rolled back and apt exits 100.
+//
+// RestrictSUIDSGID used to be listed below as hardening that "costs nothing".
+// It costs every upgrade that touches a setuid file, which is only rarer, not
+// free — so it moved from the required list to the forbidden one.
 //
 // Measured against a live node, not reasoned about. This test is here so the
 // next person tightening the unit has to delete an explanation rather than
@@ -207,6 +219,7 @@ func TestTheUnitDoesNotSandboxAwayDistUpgrade(t *testing.T) {
 		"RestrictNamespaces=yes",
 		"ProtectSystem=strict",
 		"ProtectKernelModules=yes",
+		"RestrictSUIDSGID=yes",
 	} {
 		if has(forbidden) {
 			t.Errorf("%s breaks apt dist-upgrade on Proxmox; see the comment above it in the unit", forbidden)
@@ -222,7 +235,6 @@ func TestTheUnitDoesNotSandboxAwayDistUpgrade(t *testing.T) {
 	// hardening wholesale.
 	for _, required := range []string{
 		"NoNewPrivileges=yes",
-		"RestrictSUIDSGID=yes",
 		"LockPersonality=yes",
 	} {
 		if !has(required) {

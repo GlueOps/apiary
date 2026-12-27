@@ -8,4 +8,5 @@ import (
 func RegisterUserProtected(hapi huma.API, deps *app.Deps) {
 	Register(hapi, deps)
 	RegisterOrganizations(hapi, deps)
+	RegisterVersion(hapi)
 }

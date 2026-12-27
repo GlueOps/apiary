@@ -71,6 +71,7 @@ func ClaimPendingOnboards(
 		if err := insert(ctx, OnboardHypervisorArgs{
 			OrganizationID: orgID.String(),
 			Address:        hv.Address,
+			SSHAddresses:   SSHAddresses(db.WithContext(ctx), hv),
 			// Deliberately empty when the machine record has none. The stored column
 			// holds a DIGEST and this job wants the raw value, so there is nothing to
 			// convert; the job reads /etc/machine-id off the host instead, which is

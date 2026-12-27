@@ -3,6 +3,8 @@ package tenant
 import (
 	"errors"
 	"fmt"
+	"gorm.io/datatypes"
+	"net/netip"
 	"strings"
 	"time"
 
@@ -45,6 +47,11 @@ const (
 	// Not a failure — nothing went wrong — but not a success either, and the
 	// nodes it never reached say so.
 	MaintenanceRunExpired = "expired"
+	// MaintenanceRunIncomplete is a run that upgraded NO node: every one was
+	// skipped (agents restarting, offline, flagged). Like expired, not a failure
+	// — nothing was attempted, so nothing broke — but not a success either, and
+	// the run's error says why the first node was skipped.
+	MaintenanceRunIncomplete = "incomplete"
 )
 
 // Run-node statuses.
@@ -54,6 +61,31 @@ const (
 	MaintenanceNodeSucceeded = "succeeded"
 	MaintenanceNodeFailed    = "failed"
 	MaintenanceNodeSkipped   = "skipped"
+)
+
+// MaintenanceMigration is one guest move, as the agent reported it.
+type MaintenanceMigration struct {
+	VMID      string `json:"vmid"`
+	Name      string `json:"name,omitempty"`
+	Type      string `json:"type,omitempty"`
+	From      string `json:"from,omitempty"`
+	To        string `json:"to,omitempty"`
+	Direction string `json:"direction"` // out | back
+	Status    string `json:"status"`    // moved | failed | refused | absent
+	Reason    string `json:"reason,omitempty"`
+}
+
+// Steps within an upgrading node's turn.
+const (
+	// MaintenanceStepAgent: the node's agent is being brought to the control
+	// plane's build first, so the OS upgrade runs on today's agent.
+	MaintenanceStepAgent = "agent"
+	// MaintenanceStepDrain: guests are being moved off the node.
+	MaintenanceStepDrain = "drain"
+	// MaintenanceStepUpgrade: the dist-upgrade (and reboot) itself.
+	MaintenanceStepUpgrade = "upgrade"
+	// MaintenanceStepReturn: guests are being moved back to the node.
+	MaintenanceStepReturn = "return"
 )
 
 // Bounds on the budget. A run of more than a thousand hypervisors is a typo,
@@ -102,6 +134,37 @@ func (b MaintenanceBudget) Exceeded(failures, n int) bool {
 	return failures*100 > b.MaintenancePct*n
 }
 
+// Drain modes: what happens to a node's guests before it is upgraded.
+const (
+	// DrainOff: guests go down with the node's reboot, as they always have.
+	DrainOff = ""
+	// DrainReturnHome: guests are live-migrated to other nodes first, and moved
+	// back to their own node once it is upgraded and verified.
+	DrainReturnHome = "return-home"
+	// DrainOneWay: guests are moved only onto nodes already upgraded in this
+	// run, and stay there. Nodes are taken emptiest first.
+	DrainOneWay = "one-way"
+)
+
+// MaintenanceDrain is whether, and where, a window moves guests off a node
+// before upgrading it. Embedded in the schedule and copied onto each run, like
+// the budget, so a run keeps the settings it started with.
+//
+// Every default here equals the Go zero value, which is what makes the
+// default: tags safe: GORM leaves a zero value out of an INSERT on a field that
+// has one, so the column default applies — and it is the same value. The
+// defaults exist so the columns can be added to tables that already have rows.
+type MaintenanceDrain struct {
+	DrainMode string `gorm:"type:varchar(16);not null;default:'';check:ck_maintenance_drain_mode,drain_mode IN ('','return-home','one-way')" json:"drain_mode,omitempty"`
+	// DrainTargets are the hypervisors guests may move to; empty means any
+	// other node in the cluster.
+	DrainTargets datatypes.JSONSlice[uuid.UUID] `gorm:"type:jsonb;not null;default:'[]'" json:"drain_targets,omitempty"`
+	// DrainBwlimitMiB caps each migration, in MiB/s; 0 is no limit.
+	DrainBwlimitMiB int `gorm:"column:drain_bwlimit_mib;not null;default:0;check:ck_maintenance_drain_bwlimit,drain_bwlimit_mib BETWEEN 0 AND 100000" json:"drain_bwlimit_mib,omitempty"`
+	// MigrationNetwork is the CIDR migrations use; empty is the cluster default.
+	MigrationNetwork string `gorm:"type:varchar(64);not null;default:''" json:"migration_network,omitempty"`
+}
+
 // A MaintenanceSchedule is one window, recurring or once.
 type MaintenanceSchedule struct {
 	ID uuid.UUID `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
@@ -134,6 +197,7 @@ type MaintenanceSchedule struct {
 	Reboot string `gorm:"type:varchar(16);not null" json:"reboot"`
 
 	MaintenanceBudget
+	MaintenanceDrain
 
 	// No default: tag, deliberately — GORM's Create drops a false on a field that
 	// has one and stores the column default instead.
@@ -167,6 +231,7 @@ type MaintenanceRun struct {
 	// The schedule's budget as it was when the run started, so changing a window
 	// mid-run does not change what the run in progress may do.
 	MaintenanceBudget
+	MaintenanceDrain
 	// Error says why a run stopped, when it did not finish.
 	Error string `gorm:"type:text;not null" json:"error,omitempty"`
 	// StopRequested is an operator asking the run to stop after the node in
@@ -197,6 +262,19 @@ type MaintenanceRunNode struct {
 	Reason string `gorm:"type:text;not null" json:"reason,omitempty"`
 
 	TaskID *uuid.UUID `gorm:"type:uuid" json:"task_id,omitempty"`
+	// Step is which part of the turn TaskID belongs to: MaintenanceStepAgent or
+	// MaintenanceStepUpgrade. Empty on rows from before agents were upgraded
+	// first, which only ever had the upgrade.
+	//
+	// default:'' is needed so the column can be added to a table that already
+	// has rows. It is safe despite GORM dropping a zero value from an INSERT on a
+	// field with a default: the default IS the zero value, so the stored value
+	// cannot differ from the one the struct asked for.
+	Step string `gorm:"type:varchar(16);not null;default:''" json:"step,omitempty"`
+	// Migrations is every guest move made for this node's turn: out before the
+	// upgrade, back after it. jsonb on the node rather than a table: it is read
+	// only with the node, and its shape is the agent's task result.
+	Migrations datatypes.JSONSlice[MaintenanceMigration] `gorm:"type:jsonb;not null;default:'[]'" json:"migrations,omitempty"`
 
 	// CordonedAt is set when THIS RUN (or a failed run before it, whose cordon
 	// this one inherited) cordoned the machine. A node it finds already cordoned
@@ -307,6 +385,11 @@ var (
 	ErrMaintenanceMaxNodes = fmt.Errorf("max_nodes_per_run must be between 0 (all) and %d",
 		MaintenanceMaxNodesPerRun)
 	ErrMaintenancePct = fmt.Errorf("maintenance_pct must be between 0 and %d", MaintenanceMaxPct)
+
+	ErrMaintenanceDrainMode       = errors.New("drain_mode must be empty (off), return-home or one-way")
+	ErrMaintenanceDrainStandalone = errors.New("guests can only be moved within a cluster; a standalone window cannot drain")
+	ErrMaintenanceDrainBwlimit    = errors.New("drain_bwlimit_mib must be between 0 (no limit) and 100000")
+	ErrMaintenanceDrainNetwork    = errors.New("migration_network must be a CIDR such as 10.212.0.0/24")
 )
 
 // ValidateMaintenanceSchedule returns the first thing wrong with a schedule.
@@ -331,6 +414,9 @@ func ValidateMaintenanceSchedule(s MaintenanceSchedule) error {
 	}
 	if s.MaintenancePct < 0 || s.MaintenancePct > MaintenanceMaxPct {
 		return ErrMaintenancePct
+	}
+	if err := validateDrain(s.MaintenanceDrain, s.Standalone); err != nil {
+		return err
 	}
 	switch s.Kind {
 	case MaintenanceRecurring:
@@ -391,4 +477,24 @@ func wallClock(day time.Time, hh, mm int, loc *time.Location) time.Time {
 // MaintenanceRunIsTerminal is the single definition of a finished run.
 func MaintenanceRunIsTerminal(status string) bool {
 	return status != MaintenanceRunRunning
+}
+
+func validateDrain(d MaintenanceDrain, standalone bool) error {
+	switch d.DrainMode {
+	case DrainOff, DrainReturnHome, DrainOneWay:
+	default:
+		return ErrMaintenanceDrainMode
+	}
+	if d.DrainMode != DrainOff && standalone {
+		return ErrMaintenanceDrainStandalone
+	}
+	if d.DrainBwlimitMiB < 0 || d.DrainBwlimitMiB > 100000 {
+		return ErrMaintenanceDrainBwlimit
+	}
+	if d.MigrationNetwork != "" {
+		if _, err := netip.ParsePrefix(d.MigrationNetwork); err != nil {
+			return ErrMaintenanceDrainNetwork
+		}
+	}
+	return nil
 }

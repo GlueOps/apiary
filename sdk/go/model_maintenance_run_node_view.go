@@ -27,11 +27,15 @@ type MaintenanceRunNodeView struct {
 	HypervisorId string `json:"hypervisor_id"`
 	// The run cordoned this node and has not handed the cordon back: it failed, or somebody cordoned it by hand meanwhile.
 	LeftCordoned bool `json:"left_cordoned"`
+	// Every guest moved for this node's turn: out before the upgrade, back after it.
+	Migrations []MaintenanceMigrationView `json:"migrations"`
 	Name string `json:"name"`
 	// Why it was skipped or failed, or why it was left cordoned.
 	Reason *string `json:"reason,omitempty"`
 	StartedAt *time.Time `json:"started_at,omitempty"`
 	Status string `json:"status"`
+	// Which part of an upgrading node's turn task_id belongs to: agent (its agent is being brought to the control plane's build first) or upgrade (the dist-upgrade and reboot). Absent on runs from before agents were upgraded first.
+	Step *string `json:"step,omitempty"`
 	TaskId *string `json:"task_id,omitempty"`
 }
 
@@ -41,10 +45,11 @@ type _MaintenanceRunNodeView MaintenanceRunNodeView
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewMaintenanceRunNodeView(hypervisorId string, leftCordoned bool, name string, status string) *MaintenanceRunNodeView {
+func NewMaintenanceRunNodeView(hypervisorId string, leftCordoned bool, migrations []MaintenanceMigrationView, name string, status string) *MaintenanceRunNodeView {
 	this := MaintenanceRunNodeView{}
 	this.HypervisorId = hypervisorId
 	this.LeftCordoned = leftCordoned
+	this.Migrations = migrations
 	this.Name = name
 	this.Status = status
 	return &this
@@ -170,6 +175,32 @@ func (o *MaintenanceRunNodeView) SetLeftCordoned(v bool) {
 	o.LeftCordoned = v
 }
 
+// GetMigrations returns the Migrations field value
+// If the value is explicit nil, the zero value for []MaintenanceMigrationView will be returned
+func (o *MaintenanceRunNodeView) GetMigrations() []MaintenanceMigrationView {
+	if o == nil {
+		var ret []MaintenanceMigrationView
+		return ret
+	}
+
+	return o.Migrations
+}
+
+// GetMigrationsOk returns a tuple with the Migrations field value
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *MaintenanceRunNodeView) GetMigrationsOk() ([]MaintenanceMigrationView, bool) {
+	if o == nil || IsNil(o.Migrations) {
+		return nil, false
+	}
+	return o.Migrations, true
+}
+
+// SetMigrations sets field value
+func (o *MaintenanceRunNodeView) SetMigrations(v []MaintenanceMigrationView) {
+	o.Migrations = v
+}
+
 // GetName returns the Name field value
 func (o *MaintenanceRunNodeView) GetName() string {
 	if o == nil {
@@ -282,6 +313,38 @@ func (o *MaintenanceRunNodeView) SetStatus(v string) {
 	o.Status = v
 }
 
+// GetStep returns the Step field value if set, zero value otherwise.
+func (o *MaintenanceRunNodeView) GetStep() string {
+	if o == nil || IsNil(o.Step) {
+		var ret string
+		return ret
+	}
+	return *o.Step
+}
+
+// GetStepOk returns a tuple with the Step field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *MaintenanceRunNodeView) GetStepOk() (*string, bool) {
+	if o == nil || IsNil(o.Step) {
+		return nil, false
+	}
+	return o.Step, true
+}
+
+// HasStep returns a boolean if a field has been set.
+func (o *MaintenanceRunNodeView) HasStep() bool {
+	if o != nil && !IsNil(o.Step) {
+		return true
+	}
+
+	return false
+}
+
+// SetStep gets a reference to the given string and assigns it to the Step field.
+func (o *MaintenanceRunNodeView) SetStep(v string) {
+	o.Step = &v
+}
+
 // GetTaskId returns the TaskId field value if set, zero value otherwise.
 func (o *MaintenanceRunNodeView) GetTaskId() string {
 	if o == nil || IsNil(o.TaskId) {
@@ -332,6 +395,9 @@ func (o MaintenanceRunNodeView) ToMap() (map[string]interface{}, error) {
 	}
 	toSerialize["hypervisor_id"] = o.HypervisorId
 	toSerialize["left_cordoned"] = o.LeftCordoned
+	if o.Migrations != nil {
+		toSerialize["migrations"] = o.Migrations
+	}
 	toSerialize["name"] = o.Name
 	if !IsNil(o.Reason) {
 		toSerialize["reason"] = o.Reason
@@ -340,6 +406,9 @@ func (o MaintenanceRunNodeView) ToMap() (map[string]interface{}, error) {
 		toSerialize["started_at"] = o.StartedAt
 	}
 	toSerialize["status"] = o.Status
+	if !IsNil(o.Step) {
+		toSerialize["step"] = o.Step
+	}
 	if !IsNil(o.TaskId) {
 		toSerialize["task_id"] = o.TaskId
 	}
@@ -353,6 +422,7 @@ func (o *MaintenanceRunNodeView) UnmarshalJSON(data []byte) (err error) {
 	requiredProperties := []string{
 		"hypervisor_id",
 		"left_cordoned",
+		"migrations",
 		"name",
 		"status",
 	}

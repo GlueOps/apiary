@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react';
+import { type Dispatch, type SetStateAction, useEffect, useMemo, useState } from 'react';
 
-import { IconPlayerPlay, IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
+import { IconPencil, IconPlayerPlay, IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 
+import { TimezoneCombobox } from '@/components/timezone-combobox';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -32,6 +34,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 import type {
   CreateMaintenanceScheduleRequestBody,
   MaintenanceRunView,
@@ -40,6 +43,7 @@ import type {
 } from '@/sdk';
 import {
   fleetHivesListOptions,
+  fleetHypervisorsListOptions,
   fleetMaintenanceAcknowledgeMutation,
   fleetMaintenanceRunsListOptions,
   fleetMaintenanceRunsListQueryKey,
@@ -124,15 +128,19 @@ function describeBudget(b: { max_nodes_per_run?: number; maintenance_pct?: numbe
     : `${size}; stops at the first failure`;
 }
 
-function RunBadge({ status }: { status: string }) {
+export function RunBadge({ status }: { status: string }) {
   if (status === 'failed') return <Badge variant="destructive">failed</Badge>;
   if (status === 'running') return <Badge>running</Badge>;
   if (status === 'succeeded') return <Badge variant="outline">succeeded</Badge>;
   return <Badge variant="secondary">{status}</Badge>;
 }
 
-function NodeBadge({ status }: { status: string }) {
+export function NodeBadge({ status, step }: { status: string; step?: string }) {
   if (status === 'failed') return <Badge variant="destructive">failed</Badge>;
+  // The first step of a turn whose agent was behind the control plane's build.
+  if (status === 'upgrading' && step === 'agent') return <Badge>upgrading agent</Badge>;
+  if (status === 'upgrading' && step === 'drain') return <Badge>moving guests off</Badge>;
+  if (status === 'upgrading' && step === 'return') return <Badge>moving guests back</Badge>;
   if (status === 'upgrading') return <Badge>upgrading</Badge>;
   if (status === 'succeeded') return <Badge variant="outline">done</Badge>;
   if (status === 'skipped') return <Badge variant="secondary">skipped</Badge>;
@@ -150,7 +158,31 @@ type Draft = {
   reboot: 'if-needed' | 'always' | 'never';
   maxNodes: number;
   pct: number;
+  drainMode: DrainMode;
+  drainTargets: string[];
+  bwlimit: number;
+  network: string;
 };
+
+type DrainMode = 'off' | 'return-home' | 'one-way';
+
+const DRAIN_MODES: { value: DrainMode; label: string; help: string }[] = [
+  {
+    value: 'off',
+    label: 'Off',
+    help: 'Guests go down with their hypervisor while it reboots.',
+  },
+  {
+    value: 'return-home',
+    label: 'Move away and back',
+    help: 'Each hypervisor’s guests are live-migrated to other nodes before it is upgraded, and moved back once it is verified. A guest that cannot go back stays running where it is and is named on the run.',
+  },
+  {
+    value: 'one-way',
+    label: 'Move onto upgraded nodes',
+    help: 'Hypervisors are taken emptiest first; guests move only onto nodes this run has already upgraded, and stay there. Needs an empty hypervisor to start from.',
+  },
+];
 
 function blankDraft(): Draft {
   return {
@@ -164,26 +196,86 @@ function blankDraft(): Draft {
     reboot: 'if-needed',
     maxNodes: 0,
     pct: 0,
+    drainMode: 'off',
+    drainTargets: [],
+    bwlimit: 0,
+    network: '',
+  };
+}
+
+/** A datetime-local value ("YYYY-MM-DDTHH:mm", local time) for an ISO instant. */
+function toLocalInput(iso?: string): string {
+  if (!iso) return '';
+  const t = new Date(iso);
+  if (Number.isNaN(t.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return (
+    `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}` +
+    `T${pad(t.getHours())}:${pad(t.getMinutes())}`
+  );
+}
+
+/** The form, filled from an existing window. */
+function draftFrom(s: MaintenanceScheduleView): Draft {
+  const blank = blankDraft();
+  return {
+    name: s.name,
+    kind: s.kind === 'once' ? 'once' : 'recurring',
+    weekdays: s.weekdays?.length ? [...s.weekdays] : blank.weekdays,
+    startTime: s.start_time || blank.startTime,
+    timezone: s.timezone || blank.timezone,
+    onceAt: toLocalInput(s.once_at),
+    duration: s.duration_minutes,
+    reboot: s.reboot as Draft['reboot'],
+    maxNodes: s.max_nodes_per_run ?? 0,
+    pct: s.maintenance_pct ?? 0,
+    drainMode: (s.drain_mode ?? 'off') as DrainMode,
+    drainTargets: [...(s.drain_targets ?? [])],
+    bwlimit: s.drain_bwlimit_mib ?? 0,
+    network: s.migration_network ?? '',
   };
 }
 
 /**
- * Writing a window. The consequence is stated in the dialog itself, not in a
- * help page: a window reboots hypervisors with their guests on them.
+ * Writing a window — a new one, or, given `editing`, changes to an existing one.
+ * The consequence is stated in the dialog itself, not in a help page: a window
+ * reboots hypervisors with their guests on them.
+ *
+ * AN EDIT APPLIES FROM THE NEXT RUN. A run copies everything it acts on when it
+ * starts (reboot policy, failure budget, its window's start and end, its
+ * nodes), so changing the window cannot reach a run already under way — and
+ * the dialog says so rather than leaving an operator to wonder.
  */
 function WindowDialog({
   open,
   onOpenChange,
   scope,
   scopeName,
+  editing,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   scope: string;
   scopeName: string;
+  editing?: MaintenanceScheduleView;
 }) {
   const qc = useQueryClient();
-  const [d, setD] = useState<Draft>(blankDraft);
+  const [d, setD] = useState<Draft>(() => (editing ? draftFrom(editing) : blankDraft()));
+  // Refilled every time it opens, so a cancelled edit does not linger into the
+  // next one and an edit shows the window as it is now, not as it was.
+  useEffect(() => {
+    if (open) setD(editing ? draftFrom(editing) : blankDraft());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, editing?.id]);
+  const save = useMutation({
+    ...fleetMaintenanceSchedulesUpdateMutation(),
+    onSuccess: () => {
+      toast.success('Saved. The change applies from the next run.');
+      void qc.invalidateQueries({ queryKey: fleetMaintenanceSchedulesListQueryKey() });
+      onOpenChange(false);
+    },
+    onError: (e) => toast.error(errorDetail(e, 'Could not save the window')),
+  });
   const create = useMutation({
     ...fleetMaintenanceSchedulesCreateMutation(),
     onSuccess: (res) => {
@@ -204,7 +296,49 @@ function WindowDialog({
         : [...cur.weekdays, day].sort(),
     }));
 
+  const timing =
+    d.kind === 'recurring'
+      ? { weekdays: d.weekdays, start_time: d.startTime, timezone: d.timezone }
+      : { once_at: d.onceAt ? new Date(d.onceAt).toISOString() : undefined };
+
+  // Draining is cluster-only; a no-cluster window always sends off.
+  const clusterId = editing
+    ? editing.standalone
+      ? ''
+      : (editing.hive_id ?? '')
+    : scope === STANDALONE
+      ? ''
+      : scope;
+  const drainBody = clusterId
+    ? {
+        drain_mode: d.drainMode,
+        drain_targets: d.drainMode === 'off' ? [] : d.drainTargets,
+        drain_bwlimit_mib: d.drainMode === 'off' ? 0 : d.bwlimit,
+        migration_network: d.drainMode === 'off' ? '' : d.network.trim(),
+      }
+    : { drain_mode: 'off' as const };
+
   const submit = () => {
+    if (editing) {
+      // The whole window, because the update replaces it. Scope is not
+      // editable — moving a window to another cluster is a different window —
+      // and enabled is carried over: pausing is its own button.
+      save.mutate({
+        path: { id: editing.id },
+        body: {
+          name: d.name.trim(),
+          kind: d.kind,
+          duration_minutes: d.duration,
+          reboot: d.reboot,
+          enabled: editing.enabled,
+          max_nodes_per_run: d.maxNodes,
+          maintenance_pct: d.pct,
+          ...drainBody,
+          ...timing,
+        },
+      });
+      return;
+    }
     const body: CreateMaintenanceScheduleRequestBody = {
       name: d.name.trim(),
       kind: d.kind,
@@ -213,10 +347,9 @@ function WindowDialog({
       enabled: true,
       max_nodes_per_run: d.maxNodes,
       maintenance_pct: d.pct,
+      ...drainBody,
       ...(scope === STANDALONE ? { standalone: true } : { hive_id: scope }),
-      ...(d.kind === 'recurring'
-        ? { weekdays: d.weekdays, start_time: d.startTime, timezone: d.timezone }
-        : { once_at: d.onceAt ? new Date(d.onceAt).toISOString() : undefined }),
+      ...timing,
     };
     create.mutate({ body });
   };
@@ -225,12 +358,24 @@ function WindowDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>New maintenance window — {scopeName}</DialogTitle>
+          <DialogTitle>
+            {editing
+              ? `Edit maintenance window — ${editing.name}`
+              : `New maintenance window — ${scopeName}`}
+          </DialogTitle>
           <DialogDescription>
             In the window each hypervisor is cordoned, upgraded and rebooted in turn, one at a time.
             Guests on a hypervisor go down with it. One that fails or does not come back stays
             cordoned, and by default stops the run.
           </DialogDescription>
+          {editing ? (
+            <p className="text-sm font-medium" data-testid="edit-applies-next-run">
+              Changes apply from the next run.
+              {editing.open_now
+                ? ' This window is open now: the run already under way keeps the settings it started with.'
+                : ' A run already under way keeps the settings it started with.'}
+            </p>
+          ) : null}
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
@@ -289,11 +434,10 @@ function WindowDialog({
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="mw-tz">Time zone</Label>
-                  <Input
+                  <TimezoneCombobox
                     id="mw-tz"
                     value={d.timezone}
-                    placeholder="Europe/Helsinki"
-                    onChange={(e) => setD({ ...d, timezone: e.target.value })}
+                    onChange={(timezone) => setD((cur) => ({ ...cur, timezone }))}
                   />
                 </div>
               </div>
@@ -372,6 +516,7 @@ function WindowDialog({
             only while the cluster keeps a vote to spare. A hypervisor that fails in two runs in a
             row is skipped until someone acknowledges it.
           </p>
+          <DrainFields d={d} setD={setD} clusterId={clusterId} />
           <p className="text-xs text-muted-foreground">
             A hypervisor already rebooting when the window closes is allowed to finish; no new one
             starts.
@@ -381,12 +526,125 @@ function WindowDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button disabled={create.isPending || !d.name.trim()} onClick={submit}>
-            {create.isPending ? 'Scheduling…' : 'Schedule'}
-          </Button>
+          {editing ? (
+            <Button disabled={save.isPending || !d.name.trim()} onClick={submit}>
+              {save.isPending ? 'Saving…' : 'Save'}
+            </Button>
+          ) : (
+            <Button disabled={create.isPending || !d.name.trim()} onClick={submit}>
+              {create.isPending ? 'Scheduling…' : 'Schedule'}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * Whether, and where, a window moves each hypervisor's guests off before
+ * upgrading it. Only for a cluster: guests live-migrate within one.
+ */
+function DrainFields({
+  d,
+  setD,
+  clusterId,
+}: {
+  d: Draft;
+  setD: Dispatch<SetStateAction<Draft>>;
+  clusterId: string;
+}) {
+  const hvs = useQuery({
+    ...fleetHypervisorsListOptions({ query: { hive_id: clusterId } }),
+    enabled: !!clusterId && d.drainMode !== 'off',
+  });
+  if (!clusterId) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        Guests can only be moved within a cluster, so hypervisors in no cluster are upgraded with
+        their guests on them.
+      </p>
+    );
+  }
+  const mode = DRAIN_MODES.find((m) => m.value === d.drainMode) ?? DRAIN_MODES[0];
+  const nodes = (hvs.data?.hypervisors ?? []).filter((h) => !!h && !!h.name);
+  const toggle = (id: string) =>
+    setD((cur) => ({
+      ...cur,
+      drainTargets: cur.drainTargets.includes(id)
+        ? cur.drainTargets.filter((x) => x !== id)
+        : [...cur.drainTargets, id],
+    }));
+  return (
+    <div className="space-y-3 rounded-lg border p-3">
+      <div className="space-y-2">
+        <Label htmlFor="mw-drain">Move guests first</Label>
+        <Select
+          value={d.drainMode}
+          onValueChange={(v) => setD((cur) => ({ ...cur, drainMode: (v ?? 'off') as DrainMode }))}
+        >
+          <SelectTrigger id="mw-drain" className="w-full">
+            <SelectValue>{mode.label}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {DRAIN_MODES.map((m) => (
+              <SelectItem key={m.value} value={m.value}>
+                {m.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-muted-foreground">{mode.help}</p>
+      </div>
+      {d.drainMode === 'off' ? null : (
+        <>
+          <fieldset className="space-y-1">
+            <legend className="text-sm font-medium">May move to</legend>
+            <p className="text-xs text-muted-foreground">
+              None ticked means any other hypervisor in the cluster. Cordoned hypervisors are never
+              used. A hypervisor with a guest that cannot be moved or placed is not upgraded.
+            </p>
+            <div className="grid max-h-40 grid-cols-1 gap-1 overflow-y-auto sm:grid-cols-2">
+              {hvs.isLoading ? (
+                <p className="text-xs text-muted-foreground">Loading…</p>
+              ) : (
+                nodes.map((h) => (
+                  <label key={h.id} className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={d.drainTargets.includes(h.id)}
+                      onChange={() => toggle(h.id)}
+                    />
+                    <span className="font-mono text-xs">{h.name}</span>
+                  </label>
+                ))
+              )}
+            </div>
+          </fieldset>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label htmlFor="mw-bwlimit">Bandwidth limit (MiB/s)</Label>
+              <Input
+                id="mw-bwlimit"
+                type="number"
+                min={0}
+                value={d.bwlimit}
+                onChange={(e) => setD((cur) => ({ ...cur, bwlimit: Number(e.target.value) }))}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="mw-network">Migration network</Label>
+              <Input
+                id="mw-network"
+                placeholder="cluster default"
+                value={d.network}
+                onChange={(e) => setD((cur) => ({ ...cur, network: e.target.value }))}
+              />
+            </div>
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -470,8 +728,51 @@ function RunNowDialog({
   );
 }
 
+/**
+ * Long text that wraps and, past `threshold` characters, is clamped to a few
+ * lines with a toggle. A dpkg failure runs to a dozen lines; unclamped, and in
+ * a table cell that never wrapped, one failed run widened the whole page.
+ */
+function Clamp({
+  text,
+  lines,
+  threshold,
+  className,
+}: {
+  text: string;
+  lines: 2 | 3;
+  threshold: number;
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > threshold;
+  return (
+    <div className={cn('min-w-0', className)}>
+      <p
+        className={cn(
+          'break-words whitespace-pre-wrap',
+          long && !open && (lines === 3 ? 'line-clamp-3' : 'line-clamp-2'),
+        )}
+        data-clamped={long && !open ? 'true' : undefined}
+      >
+        {text}
+      </p>
+      {long ? (
+        <button
+          type="button"
+          className="mt-1 text-xs font-medium text-foreground underline-offset-2 hover:underline"
+          onClick={() => setOpen((v) => !v)}
+        >
+          {open ? 'Show less' : 'Show more'}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 function ScheduleRow({ s }: { s: MaintenanceScheduleView }) {
   const qc = useQueryClient();
+  const [editingOpen, setEditingOpen] = useState(false);
   const refresh = () =>
     void qc.invalidateQueries({ queryKey: fleetMaintenanceSchedulesListQueryKey() });
   const update = useMutation({
@@ -510,18 +811,25 @@ function ScheduleRow({ s }: { s: MaintenanceScheduleView }) {
 
   return (
     <TableRow>
-      <TableCell className="font-medium">
-        <div className="flex items-center gap-2">
+      <TableCell className="font-medium whitespace-normal">
+        <div className="flex flex-wrap items-center gap-2">
           {s.name}
           {s.open_now ? <Badge>open now</Badge> : null}
         </div>
       </TableCell>
-      <TableCell className="text-sm">{describe(s)}</TableCell>
-      <TableCell className="text-sm text-muted-foreground">
+      <TableCell className="text-sm break-words whitespace-normal">{describe(s)}</TableCell>
+      <TableCell className="text-sm whitespace-normal text-muted-foreground">
         {REBOOTS.find((r) => r.value === s.reboot)?.label ?? s.reboot}
+        {s.drain_mode && s.drain_mode !== 'off' ? (
+          <div className="text-xs">
+            {DRAIN_MODES.find((m) => m.value === s.drain_mode)?.label ?? s.drain_mode}
+          </div>
+        ) : null}
       </TableCell>
-      <TableCell className="text-sm text-muted-foreground">{describeBudget(s)}</TableCell>
-      <TableCell className="text-sm text-muted-foreground tabular-nums">
+      <TableCell className="text-sm break-words whitespace-normal text-muted-foreground">
+        {describeBudget(s)}
+      </TableCell>
+      <TableCell className="text-sm whitespace-normal text-muted-foreground tabular-nums">
         {s.kind === 'once' && s.last_window_at
           ? 'done'
           : s.enabled
@@ -533,6 +841,15 @@ function ScheduleRow({ s }: { s: MaintenanceScheduleView }) {
       <TableCell className="text-right whitespace-nowrap">
         {finishedOnce(s) ? null : (
           <>
+            <Button
+              size="sm"
+              variant="outline"
+              aria-label={`Edit ${s.name}`}
+              onClick={() => setEditingOpen(true)}
+            >
+              <IconPencil className="size-4" />
+              Edit
+            </Button>{' '}
             <Button size="sm" variant="outline" disabled={update.isPending} onClick={toggle}>
               {s.enabled ? 'Pause' : 'Resume'}
             </Button>{' '}
@@ -550,6 +867,13 @@ function ScheduleRow({ s }: { s: MaintenanceScheduleView }) {
         >
           <IconTrash className="size-4" />
         </Button>
+        <WindowDialog
+          open={editingOpen}
+          onOpenChange={setEditingOpen}
+          scope={s.standalone ? STANDALONE : (s.hive_id ?? '')}
+          scopeName={s.hive_name ?? 'hypervisors in no cluster'}
+          editing={s}
+        />
       </TableCell>
     </TableRow>
   );
@@ -585,8 +909,8 @@ function StrikeRow({ h }: { h: MaintenanceStrikesView }) {
           {!h.schedulable ? <Badge variant="outline">cordoned</Badge> : null}
         </div>
       </TableCell>
-      <TableCell className="max-w-md text-xs break-words text-muted-foreground">
-        {when(h.latest_at)}: {h.latest_reason}
+      <TableCell className="max-w-md text-xs whitespace-normal text-muted-foreground">
+        <Clamp text={`${when(h.latest_at)}: ${h.latest_reason}`} lines={2} threshold={160} />
       </TableCell>
       <TableCell className="text-right whitespace-nowrap">
         <Button
@@ -626,17 +950,17 @@ function RunCard({ run }: { run: MaintenanceRunView }) {
   const skipped = nodes.filter((n) => n.status === 'skipped').length;
 
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <CardTitle className="flex items-center gap-2 text-base">
+          <div className="min-w-0">
+            <CardTitle className="flex flex-wrap items-center gap-2 text-base">
               {run.schedule_name || 'Maintenance run'} <RunBadge status={run.status} />
               {run.stop_requested && run.status === 'running' ? (
                 <Badge variant="secondary">stopping</Badge>
               ) : null}
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="break-words">
               Window {when(run.window_start)} – {when(run.window_end)} · {done} of {nodes.length}{' '}
               upgraded
               {skipped ? ` · ${skipped} skipped` : ''} · {describeBudget(run)}
@@ -653,7 +977,20 @@ function RunCard({ run }: { run: MaintenanceRunView }) {
             </Button>
           ) : null}
         </div>
-        {run.error ? <p className="text-sm text-amber-500">{run.error}</p> : null}
+        {run.error ? (
+          // A succeeded run carries a message only for "nothing to do" (every
+          // host on hold), which is information, not a warning.
+          <Clamp
+            text={run.error}
+            lines={3}
+            threshold={240}
+            className={
+              run.status === 'succeeded'
+                ? 'text-sm text-muted-foreground'
+                : 'text-sm text-amber-500'
+            }
+          />
+        ) : null}
       </CardHeader>
       <CardContent>
         {nodes.length === 0 ? (
@@ -674,14 +1011,20 @@ function RunCard({ run }: { run: MaintenanceRunView }) {
                     <TableCell className="font-mono text-sm">{n.name}</TableCell>
                     <TableCell>
                       <div className="flex flex-wrap items-center gap-1">
-                        <NodeBadge status={n.status} />
+                        <NodeBadge status={n.status} step={n.step} />
                         {n.left_cordoned ? <Badge variant="outline">left cordoned</Badge> : null}
                       </div>
                     </TableCell>
-                    <TableCell className="max-w-md text-xs break-words text-muted-foreground">
-                      {n.status === 'upgrading' && n.deadline
-                        ? `in progress; given up on at ${when(n.deadline)}`
-                        : n.reason}
+                    <TableCell className="max-w-md min-w-48 text-xs whitespace-normal text-muted-foreground">
+                      <Clamp
+                        text={
+                          n.status === 'upgrading' && n.deadline
+                            ? `in progress; given up on at ${when(n.deadline)}`
+                            : (n.reason ?? '')
+                        }
+                        lines={2}
+                        threshold={160}
+                      />
                     </TableCell>
                   </TableRow>
                 ))}
@@ -730,11 +1073,16 @@ export const Maintenance = () => {
   const [runningNow, setRunningNow] = useState(false);
 
   const mine = (schedules.data?.schedules ?? []).filter((s) => inScope(scope, s));
+  // Finished one-off windows ("Run now" leaves one behind each time) fold away;
+  // they are kept, and delete still works once shown.
+  const [showFinished, setShowFinished] = useState(false);
+  const finished = mine.filter(finishedOnce);
+  const shownWindows = showFinished ? mine : mine.filter((s) => !finishedOnce(s));
   const myRuns = (runs.data?.runs ?? []).filter((r) => inScope(scope, r));
   const active = myRuns.some((r) => r.status === 'running');
 
   return (
-    <div className="w-full space-y-6 p-6">
+    <div className="w-full min-w-0 space-y-6 p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-heading text-2xl">Maintenance</h1>
@@ -806,9 +1154,16 @@ export const Maintenance = () => {
         </p>
       ) : null}
 
-      <Card>
+      <Card className="min-w-0">
         <CardHeader>
-          <CardTitle className="text-base">Windows</CardTitle>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle className="text-base">Windows</CardTitle>
+            {finished.length > 0 ? (
+              <Button size="sm" variant="ghost" onClick={() => setShowFinished((v) => !v)}>
+                {showFinished ? 'Hide finished' : `Show ${finished.length} finished`}
+              </Button>
+            ) : null}
+          </div>
         </CardHeader>
         <CardContent>
           {schedules.isError ? (
@@ -818,6 +1173,11 @@ export const Maintenance = () => {
           ) : mine.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               No windows for {scopeName}. Nothing here is upgraded on a schedule.
+            </p>
+          ) : shownWindows.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No upcoming windows for {scopeName}; {finished.length} finished one-off window
+              {finished.length === 1 ? '' : 's'} hidden.
             </p>
           ) : (
             <div className="overflow-x-auto">
@@ -833,7 +1193,7 @@ export const Maintenance = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {mine.map((s) => (
+                  {shownWindows.map((s) => (
                     <ScheduleRow key={s.id} s={s} />
                   ))}
                 </TableBody>
@@ -844,7 +1204,7 @@ export const Maintenance = () => {
       </Card>
 
       {myStrikes.length > 0 ? (
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle className="text-base">Needs attention</CardTitle>
             <CardDescription>
@@ -875,7 +1235,15 @@ export const Maintenance = () => {
       ) : null}
 
       <div className="space-y-3">
-        <h2 className="font-heading text-lg">Runs</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-heading text-lg">Runs</h2>
+          <Link
+            to="/fleet/maintenance-logs"
+            className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            All runs in Maintenance logs →
+          </Link>
+        </div>
         {runs.isError ? (
           <LoadError what="Maintenance runs" error={runs.error} />
         ) : runs.isLoading ? (

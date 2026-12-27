@@ -3,6 +3,7 @@ package repo
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -26,6 +27,9 @@ func fleetDB(t *testing.T) *gorm.DB {
 	return testsupport.OpenSchema(t, fleetTestSchema,
 		&tenant.Hive{}, &tenant.Bee{}, &tenant.Hypervisor{},
 		&tenant.FleetTask{}, &tenant.FleetTaskLog{},
+		// Placements, because merging duplicate machine records refuses when
+		// one holds any (ClaimMachineID).
+		&tenant.Swarm{}, &tenant.Slot{}, &tenant.Pool{}, &tenant.Placement{},
 	)
 }
 
@@ -602,5 +606,65 @@ func TestPollingDoesNotReclaimATaskTheBeeAlreadyHolds(t *testing.T) {
 	// The lease is still extended — that is what the shortcut is for.
 	if got.LeaseExpiresAt == nil || !got.LeaseExpiresAt.After(*first.LeaseExpiresAt) {
 		t.Fatal("the lease was not extended, so a long task would lose its claim mid-flight")
+	}
+}
+
+// A task's structured result is stored with its outcome, and a later report
+// that carries none (a progress update, a re-sent status) leaves it in place.
+// Guest migration depends on this: the control plane reads what moved where
+// from the result to bring guests home.
+func TestATaskResultIsStoredAndNotErasedByALaterReport(t *testing.T) {
+	db := fleetDB(t)
+	r := NewFleetRepoGorm(db)
+	hive := fleetSeedHive(t, db, "dc-result")
+	bee := fleetSeedBee(t, db, hive.ID, "hv-r")
+	task := tenant.FleetTask{BeeID: bee.ID, Kind: "fleet.host.migrate-guests",
+		Status: tenant.FleetTaskPending, CreatedByID: ptrUUID(uuid.New())}
+	if err := r.CreateTask(context.Background(), &task); err != nil {
+		t.Fatal(err)
+	}
+	want := `{"moves": [{"to": "hv02", "vmid": "101", "status": "moved"}]}`
+	if _, err := r.ReportTask(context.Background(), ReportTaskInput{BeeID: bee.ID, TaskID: task.ID,
+		Status: tenant.FleetTaskSucceeded, Result: []byte(want), Now: time.Now().UTC()}); err != nil {
+		t.Fatalf("report with result: %v", err)
+	}
+	if _, err := r.ReportTask(context.Background(), ReportTaskInput{BeeID: bee.ID, TaskID: task.ID,
+		Status: tenant.FleetTaskSucceeded, Now: time.Now().UTC()}); err != nil {
+		t.Fatalf("report without result: %v", err)
+	}
+	var got tenant.FleetTask
+	if err := db.First(&got, "id = ?", task.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if string(got.Result) != want {
+		t.Fatalf("result = %s, want %s", got.Result, want)
+	}
+}
+
+// A host's reported addresses are normalised (IPv4-mapped unmapped, duplicates
+// folded) and anything that is not a global address dropped; a heartbeat that
+// carries none (an older agent) leaves what was stored, and an empty node name
+// never erases the stored one.
+func TestRecordObservedHostNormalisesAndKeeps(t *testing.T) {
+	db := fleetDB(t)
+	hive := fleetSeedHive(t, db, "dc-host")
+	bee := fleetSeedBee(t, db, hive.ID, "hv-h")
+	ctx := context.Background()
+	if err := RecordObservedHost(ctx, db, bee.ID, "hel-hv03",
+		[]string{"95.216.40.166", "::ffff:95.216.40.166", "2a01:4f9:2a:1be0::2", "fe80::1", "127.0.0.1", "nonsense"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := RecordObservedHost(ctx, db, bee.ID, "", nil); err != nil {
+		t.Fatal(err)
+	}
+	var got tenant.Bee
+	if err := db.First(&got, "id = ?", bee.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if got.ObservedNode != "hel-hv03" {
+		t.Fatalf("node %q", got.ObservedNode)
+	}
+	if strings.Join(got.ObservedAddresses, ",") != "95.216.40.166,2a01:4f9:2a:1be0::2" {
+		t.Fatalf("addresses %v", got.ObservedAddresses)
 	}
 }
